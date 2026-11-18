@@ -30,6 +30,7 @@ jobs:
       - run: bun run lint
       - run: bun run typecheck
       - run: bun run notices --check
+      - run: bun run lgpl:check
       - run: bun test
         env:
           EXPECT_LUA_VERSION: "5.4"
@@ -88,6 +89,35 @@ jobs:
       - run: test ! -e api/dist
       - run: >-
           bun build --compile --target=bun-linux-x64-baseline
+          --define 'PMR_TARGET="linux-x64-baseline"'
+          --define "PMR_COMMIT=\"${GITHUB_SHA::7}\""
+          --outfile out/pokemon-memory-reader server/src/main.ts
+      - run: bun scripts/smoke.ts out/pokemon-memory-reader "$(jq -r .version server/package.json)"
+
+  # Proves the app can be compiled onto a separately located official Bun and still runs. It does not prove relinking works (amendment 042 §7).
+  rehost-smoke:
+    name: Re-host smoke (linux-x64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - name: Download the official Bun release
+        run: |
+          version="$(jq -r .bunVersion scripts/notices/bun-runtime.json)"
+          base="https://github.com/oven-sh/bun/releases/download/bun-v${version}"
+          mkdir -p "$RUNNER_TEMP/rehost"
+          cd "$RUNNER_TEMP/rehost"
+          curl -fsSL -O "$base/bun-linux-x64-baseline.zip" -O "$base/SHASUMS256.txt"
+          grep ' bun-linux-x64-baseline.zip$' SHASUMS256.txt | sha256sum -c -
+          unzip -q bun-linux-x64-baseline.zip
+      - run: >-
+          bun build --compile
+          --compile-executable-path "$RUNNER_TEMP/rehost/bun-linux-x64-baseline/bun"
           --define 'PMR_TARGET="linux-x64-baseline"'
           --define "PMR_COMMIT=\"${GITHUB_SHA::7}\""
           --outfile out/pokemon-memory-reader server/src/main.ts

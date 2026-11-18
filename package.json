@@ -19,6 +19,8 @@
     "generate:profiles": "bun scripts/generate-profiles/main.ts",
     "generate:reference": "bun scripts/generate-reference/main.ts",
     "notices": "bun scripts/notices.ts",
+    "lgpl:check": "bun scripts/lgpl-check.ts",
+    "lgpl:sources": "bun scripts/lgpl-sources.ts",
     "test:local": "bun scripts/test-local.ts"
   },
   "devDependencies": {
