@@ -16,7 +16,7 @@ Check in the Bun runtime notices manifest that [the 027 amendment](../assets/027
 - The manifest lists every component the pinned Bun binary bundles, each with an SPDX expression the runtime tier accepts and its license text.
 - A test fails when `packageManager` names a Bun version the manifest isn't pinned to.
 
----
+## Answer
 
 `scripts/notices/bun-runtime.json` lists 199 components for Bun 1.4.2 (tag `bun-v1.4.2`), with 265 license texts under `scripts/notices/texts/`. `scripts/notices/bun-runtime.test.ts` fails when `packageManager` names a different Bun version. [Report](../assets/041-bun-runtime-notices-manifest-report.md).
 

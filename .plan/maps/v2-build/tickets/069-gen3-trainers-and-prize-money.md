@@ -20,7 +20,7 @@ Fill `opponent.trainers` and `LastBattle.trainers` for Emerald, following spec Â
 - Link, Tower and Frontier battles give null table-derived fields.
 - No ROM bytes are committed.
 
-## Resolution
+## Answer
 
 `gen3Trainers` (`server/src/format/gen3/trainers.ts`) fills `opponent.trainers` and `LastBattle.trainers` for Emerald. The frame decoder lists each trainer with null table fields, reading `gTrainerBattleOpponent_A` and `_B`. The read loop then reads `gTrainers`, `gTrainerClassNames` and `gTrainerMoneyTable` from ROM once per session (a failed read retries after 5 seconds), and the pure `fill` sets class, class name, name, starting items and prize money. A missing table nulls only its own fields, and `gBattleStruct->moneyMultiplier` (offset 0x4a) is its own read part, so an unreadable struct nulls only the money. Link, Tower, Frontier, e-Reader, Trainer Hill and secret base battles give null table fields and read no ROM. A two-opponent battle lists trainers A and B and splits the party at slot 3. No ROM bytes are committed.
 

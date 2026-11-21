@@ -17,7 +17,7 @@ Spec §11.4. The Battle screen reads the `battle` resource, including the hidden
 - An unrevealed opponent mon shows no species, level or moves anywhere in the DOM.
 - The screen runs against the fake bridge in the compiled executable.
 
-## Resolution
+## Answer
 
 `viewer/src/BattleScreen.tsx` and `battle.ts` render the `battle` resource: both sides' active battlers, the opponent party with `?` tiles for unrevealed mons, Pokémon left per trainer, field badges, and a `lastBattle` summary when inactive. "Show unrevealed opponent Pokémon" is off by default, stored in localStorage, with a `?showUnrevealed=1|0` override that never writes storage. An unrevealed opponent battler renders as a hidden card, and `isHiddenBattler` fails closed on a null `partySlot` or a missing party entry. 92 viewer tests cover the inactive, wild, trainer and double cases. `server/test/e2e/battle-executable.test.ts` runs a wild battle through the compiled executable on the fake bridge, with a step in the compile-smoke job of `ci.yml`. Report: [082 report](../assets/082-viewer-battle-screen-report.md). Claude seat only, approved in round 3 at 8. Gemini and GPT seats skipped (out of quota).
 

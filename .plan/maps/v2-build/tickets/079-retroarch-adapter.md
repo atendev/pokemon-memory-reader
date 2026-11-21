@@ -19,7 +19,7 @@ Test it against a TypeScript fake RetroArch UDP server, in the style of the fake
 - Tests cover the 1 s probe, descriptor-boundary cuts, an all-or-nothing batch with one lost datagram, the 30 s disconnect, and the 2 s re-check seeing a changed game.
 - The party resource works end to end through the fake RetroArch on synthetic Emerald memory.
 
-## Resolution
+## Answer
 
 The RetroArch adapter is built in `server/src/adapter/retroarch/` (`adapter.ts` and the pure `protocol.ts`) on branch `t3/retroarch-adapter`. It implements `ManagedAdapter` with probe, hold and live modes, and `GameInfo` gained an optional `contentName`. Tests against a TypeScript fake RetroArch UDP server cover the 1 s probe, descriptor-boundary and 16 KiB cuts, the all-or-nothing batch with one lost datagram, the 30 s disconnect, the 2 s re-check seeing a changed game, and the party resource on synthetic Emerald memory. 38 tests pass in `server/test/retroarch`. The one failing test in the server suite is the known host Lua 5.5 check. The decision report is [079-retroarch-adapter-report.md](../assets/079-retroarch-adapter-report.md). Council audit: Claude seat approved in round 2 with score 8. Gemini and GPT seats skipped (out of quota).
 

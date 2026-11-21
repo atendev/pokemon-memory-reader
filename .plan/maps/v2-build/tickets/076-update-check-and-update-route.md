@@ -17,7 +17,7 @@ Spec §9.8 and [the 021 amendment](../assets/021-viewer-control-routes.md). The 
 - `/update` follows the route-table test and write guard rules where it writes.
 - No request leaves the process in the default test suite.
 
-## Resolution
+## Answer
 
 `GET /update` is an open read that returns `{ enabled, current, latest, checkedAt }` from the last check and never calls GitHub. The checker in `server/src/update/` lists the releases at startup and every 24 hours, after the server is listening. It keeps only `v` plus semver tags, skips drafts, and orders versions by semver. A stable build compares against non-prerelease releases only, and a prerelease build against all of them. A failed or malformed check changes nothing and logs only under `--debug`. A live `updateCheck` change cancels the next check or schedules one 5 seconds later. A `bun test` preload rejects remote `fetch` and sets `PMR_UPDATE_CHECK=off` for spawned programs, so no request leaves the process in the suite. The council's Claude seat approved in round 1 with 8. The other two seats were out of quota. [Decision report](../assets/076-update-check-and-update-route-report.md).
 

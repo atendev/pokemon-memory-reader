@@ -17,7 +17,7 @@ Spec §11.1 and §11.2 plus the hash routes from [the 021 amendment](../assets/0
 - Hash routes work with a reload, and the sidebar collapses and restores.
 - Component tests follow the viewer's existing setup, and the compile smoke still passes.
 
----
+## Answer
 
 The viewer has a collapsible sidebar (a 72 px icon rail when collapsed, restored from `localStorage`), hash routes for Party, Battle, Boxes, Trainer & bag, Settings and About, and a connection screen for `disconnected`, `no_game`, `unidentified` and `unsupported`. [Report](../assets/081-viewer-shell-report.md).
 

@@ -17,7 +17,7 @@ The clear route that [`/settings` and `/about` routes](./075-settings-and-about-
 - A clear empties the icon cache, and the next `/icons` request fetches again.
 - A LAN reader is refused the same way as for `PUT /settings`.
 
-## Resolution
+## Answer
 
 `POST /settings/icon-cache/clear` is a write-guard row in the route table. It calls `IconService.clearCache()` and answers `{}`, so the next `/icons` request fetches again. A LAN peer, bad Host, foreign Origin or non-JSON body gets `403 write_forbidden`, as for `PUT /settings`. An I/O failure answers `save_failed` (500), since the closed error enum gains no code. A download already in flight can still write its file back after a clear, which is a follow-up in the service. [Report](../assets/099-icon-cache-clear-route-report.md)
 
