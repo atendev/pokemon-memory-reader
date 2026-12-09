@@ -16,18 +16,14 @@ Surfaced by [Convert the viewer to Tailwind](./121-convert-viewer-to-tailwind.md
 - `styles.css` loses the rules the move made unused, and no rule is left that nothing uses.
 - The compiled executable smoke test passes.
 
-## Handoff
+## Answer
 
-Branch `t3/viewer-tailwind-utility-classes-2`, the `wip:` commit holding this section. Code is complete at `3161cc7`. Base `b943d4a`.
+Every viewer component now styles itself with Tailwind utility classes, with shared lists in `viewer/src/ui.ts`. `styles.css` keeps only the `@theme` tokens, four custom variants and the `@layer base` reset (preflight stays off). Tests find elements by `data-*` attributes.
 
-Done: handed-over utility move; tests moved to `data-*` hooks; restored the deleted `@layer base` (new `styles.test.ts`); fixed button weight, Battle column alignment, empty-pocket margin and notice margins. On final code: `bun test viewer` 275 pass, typecheck and lint clean, smoke passed (`bun run notices` first), computed styles over 60 snapshots, 520,980 element comparisons, 0 differences. Full `bun test`: only the known Lua failure.
+A computed-style comparison against the base commit found 0 differences in 520,980 element comparisons. The HP bar behaves the same under both motion preferences. Viewer tests (275), typecheck, lint and the compiled executable smoke test pass. CI and Windows/macOS are untested.
 
-Audit round 1 (last round used: 1): claude (haiku) DISAPPROVE 7, gemini APPROVE 8, gpt APPROVE 9. Open:
-- gemini minor, claude minor: reduced motion unverified; the harness forces `transition-duration: 0s`. `PartyScreen.tsx:52` uses `motion-safe:` for the old `.hp-fill` transition. Prove with CDP `Emulation.setEmulatedMedia`, both preferences, without the override.
-- claude "blocking": it read only about 60% of the diff. Not a defect; give the next claude seat the diff in two parts or by file.
+Excluded: no visual changes. Battle's stage and field badges still carry the Trainer card's 24 px top margin and 60 px tiles, as before.
 
-Left, in order: 1. reduced-motion proof. 2. council round 2. 3. decision report, resolution, delete this section, timing close, push, PR to `wayfinder/v2-build-master`.
+[Report](../assets/123-viewer-tailwind-utility-classes-report.md).
 
-Harness in `assets/123-harness/`: `capture.sh.txt <scratch> <repo>` (scratch/base is `git archive b943d4a` plus `bun install`), `compare.js.txt` as `<scratch>/cmp/main.js` run by `/usr/lib/electron43/electron cmp --ozone-platform=headless` (env `WIDTHS`, `STATES`; about 15 min full), CSS via `Bun.build` of `viewer/src/index.html` to `<scratch>/{base,new}.css`.
-
-Decision report note: harness found the handed-over work visibly different from base. Surface as a ticket: Trainer `.badges`/`.badge` rules also styled Battle's badges (24 px top margin, 60 px tiles); kept as before.
+Timing: wall 1h01m, active 59m, user 0s, wait 1m, blocked 0s | implement 54m, audit 5m (2 rounds) | tools 147 (7 subagent) | limits 0, compactions 0, handoffs 2 | ctx peak 158k | cost $4.53 sonnet-5-5 + $0.03 haiku-5-5
