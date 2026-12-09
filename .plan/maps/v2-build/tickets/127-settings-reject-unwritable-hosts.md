@@ -23,3 +23,5 @@ Yes. The settings schema rejects host names and wildcards for `adapters.mgba.hos
 - **Ticket 122's work.** Settings can no longer reach `scriptRejected`. Remove the wire field from `/adapters` (`internal/src/adapters-route.ts`, `server/src/adapter/selector.ts`), the viewer note and its copy (`SettingsScreen.tsx`, `ConnectionScreen.tsx`), and their tests. Keep `checkSettings` throwing in the bridge builder, since it guards Lua source generation at its own layer, and keep the `main.ts` guard so startup never exits on such a host.
 
 Excluded: changing the spec (it was right; §9.4 already covers the file fallback), and building the change here. The build is a surfaced task ticket. [Report](../assets/127-settings-reject-unwritable-hosts-report.md).
+
+Timing: wall 6m, active 4m, user 0s, wait 1m, blocked 0s | setup 1m, grill 49s, audit 3m (2 rounds) | tools 56 (6 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 120k | cost $2.05 opus-5-5 + $0.01 haiku-5-5 + $0.11 sonnet-5-5
