@@ -10,14 +10,38 @@ import {
   refName,
   speciesName,
 } from "./display";
+import {
+  BODY_MUTED,
+  CAPTION,
+  FACT,
+  FACT_LABEL,
+  FACT_VALUE,
+  FACTS,
+  FOOTNOTE_MUTED,
+  HEADLINE,
+  MON_CARD,
+  MON_NAMES,
+  MON_TITLE,
+  PARTY_GRID,
+  SPLIT_ROW,
+  SUBHEADLINE_MUTED,
+  TITLE,
+} from "./ui";
 import type { Loaded } from "./useResource";
+
+const HP_TONE = {
+  high: "bg-green",
+  mid: "bg-orange",
+  low: "bg-red",
+  none: "bg-gray",
+};
 
 export function HpBar({ mon }: { mon: HpFields }) {
   const percent = hpPercent(mon);
   return (
-    <div className="hp">
+    <div className="flex items-center gap-2">
       <div
-        className="hp-track"
+        className="h-2 flex-1 overflow-hidden rounded-[4px] bg-surface-2"
         role="progressbar"
         aria-label="HP"
         aria-valuemin={0}
@@ -25,11 +49,11 @@ export function HpBar({ mon }: { mon: HpFields }) {
         aria-valuenow={mon.hp ?? undefined}
       >
         <div
-          className={`hp-fill hp-${hpTone(mon)}`}
+          className={`h-full rounded-[4px] motion-safe:transition-[width] motion-safe:duration-250 motion-safe:ease-[cubic-bezier(0.2,0.9,0.3,1)] ${HP_TONE[hpTone(mon)]}`}
           style={{ width: `${percent ?? 0}%` }}
         />
       </div>
-      <span className="caption tabular">
+      <span className={`${CAPTION} tabular-nums`}>
         {orDash(mon.hp)} / {orDash(mon.maxHp)}
       </span>
     </div>
@@ -40,9 +64,10 @@ export function PartyCard({ mon }: { mon: Pokemon }) {
   const title = cardTitle(mon);
   const showSpecies = !mon.isEgg && mon.nickname !== null;
   return (
-    <li className="card mon">
-      <div className="mon-head">
+    <li data-card="mon" className={MON_CARD}>
+      <div className={SPLIT_ROW}>
         <SpeciesArt
+          className="self-center"
           variant="sprite"
           id={mon.species.id}
           name={mon.species.name}
@@ -50,19 +75,21 @@ export function PartyCard({ mon }: { mon: Pokemon }) {
           shiny={mon.shiny}
           egg={mon.isEgg}
         />
-        <div className="mon-names">
-          <h3 className="headline mon-title">{title}</h3>
+        <div className={MON_NAMES}>
+          <h3 className={`${HEADLINE} ${MON_TITLE}`}>{title}</h3>
           {showSpecies ? (
-            <p className="subheadline muted">{speciesName(mon)}</p>
+            <p className={SUBHEADLINE_MUTED}>{speciesName(mon)}</p>
           ) : null}
         </div>
-        <span className="footnote muted tabular">Lv. {orDash(mon.level)}</span>
+        <span className={`${FOOTNOTE_MUTED} tabular-nums`}>
+          Lv. {orDash(mon.level)}
+        </span>
       </div>
       <HpBar mon={mon} />
-      <dl className="facts footnote">
-        <div>
-          <dt className="muted">Item</dt>
-          <dd>
+      <dl className={FACTS}>
+        <div className={FACT}>
+          <dt className={FACT_LABEL}>Item</dt>
+          <dd className={FACT_VALUE}>
             {mon.heldItem ? (
               <ItemArt id={mon.heldItem.id} name={mon.heldItem.name} />
             ) : (
@@ -70,13 +97,15 @@ export function PartyCard({ mon }: { mon: Pokemon }) {
             )}
           </dd>
         </div>
-        <div>
-          <dt className="muted">Ability</dt>
-          <dd>{mon.ability ? refName(mon.ability) : "—"}</dd>
+        <div className={FACT}>
+          <dt className={FACT_LABEL}>Ability</dt>
+          <dd className={FACT_VALUE}>
+            {mon.ability ? refName(mon.ability) : "—"}
+          </dd>
         </div>
-        <div>
-          <dt className="muted">Status</dt>
-          <dd>{mon.status ?? "—"}</dd>
+        <div className={FACT}>
+          <dt className={FACT_LABEL}>Status</dt>
+          <dd className={FACT_VALUE}>{mon.status ?? "—"}</dd>
         </div>
       </dl>
     </li>
@@ -85,8 +114,11 @@ export function PartyCard({ mon }: { mon: Pokemon }) {
 
 function EmptySlot({ slot }: { slot: number }) {
   return (
-    <li className="card slot-empty">
-      <span className="footnote muted">Slot {slot}: empty</span>
+    <li
+      data-slot="empty"
+      className="flex min-h-22 items-center justify-center rounded-[12px] border border-separator border-dashed bg-transparent p-4"
+    >
+      <span className={FOOTNOTE_MUTED}>Slot {slot}: empty</span>
     </li>
   );
 }
@@ -95,20 +127,20 @@ export function PartyScreen({ party }: { party: Loaded<Party> }) {
   if (party.kind === "loading") {
     return (
       <section aria-labelledby="party-title">
-        <h2 id="party-title" className="title-1">
+        <h2 id="party-title" className={TITLE}>
           Party
         </h2>
-        <p className="body muted">Reading the party…</p>
+        <p className={BODY_MUTED}>Reading the party…</p>
       </section>
     );
   }
   if (party.kind === "unavailable") {
     return (
       <section aria-labelledby="party-title">
-        <h2 id="party-title" className="title-1">
+        <h2 id="party-title" className={TITLE}>
           Party
         </h2>
-        <p className="body muted">
+        <p className={BODY_MUTED}>
           The party can't be read right now. It appears as soon as the game
           provides it.
         </p>
@@ -117,10 +149,10 @@ export function PartyScreen({ party }: { party: Loaded<Party> }) {
   }
   return (
     <section aria-labelledby="party-title">
-      <h2 id="party-title" className="title-1">
+      <h2 id="party-title" className={TITLE}>
         Party
       </h2>
-      <ul className="party">
+      <ul className={PARTY_GRID}>
         {partySlots(party.value.pokemon).map((mon, index) =>
           mon === null ? (
             // biome-ignore lint/suspicious/noArrayIndexKey: slots are positional

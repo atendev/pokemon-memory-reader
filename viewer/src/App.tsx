@@ -156,7 +156,11 @@ export function App() {
   const update = useUpdate();
   const [collapsed, toggle] = useSidebarCollapsed();
   return (
-    <div className={collapsed ? "shell shell-collapsed" : "shell"}>
+    <div
+      data-shell=""
+      data-collapsed={collapsed ? "" : undefined}
+      className="flex min-h-screen"
+    >
       <Sidebar
         route={route}
         collapsed={collapsed}
@@ -164,7 +168,7 @@ export function App() {
         status={known}
         battleLive={battleLive}
       />
-      <main className="content">
+      <main className="mx-auto my-0 min-w-0 max-w-[960px] flex-1 px-4 pt-6 pb-8 min-[720px]:px-6 min-[1100px]:collapsed:max-w-[1200px]">
         <UpdateBanner update={update} />
         {status.kind === "loading" ? null : (
           <IconsProvider settings={iconSettings} failures={iconFailures}>

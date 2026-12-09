@@ -138,9 +138,9 @@ describe("the Settings screen", () => {
       },
     });
     const html = view({ body });
-    expect(html).toMatch(/id="set-poll"[^>]*disabled/);
+    expect(html).toMatch(/id="set-poll"[^>]* disabled=""/);
     expect(html).toContain("It can&#x27;t change here while the flag is set.");
-    expect(view()).not.toMatch(/id="set-poll"[^>]*disabled/);
+    expect(view()).not.toMatch(/id="set-poll"[^>]* disabled=""/);
   });
 
   test("warns when the bind address opens the API to the network", () => {

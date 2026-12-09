@@ -105,8 +105,8 @@ describe("the trainer card", () => {
 describe("the badge row", () => {
   test("marks obtained and missing badges in words, not only colour", () => {
     const html = render(ready(player()));
-    expect(html.match(/badge-obtained/g)).toHaveLength(2);
-    expect(html.match(/badge-missing/g)).toHaveLength(6);
+    expect(html.match(/data-badge="obtained"/g)).toHaveLength(2);
+    expect(html.match(/data-badge="missing"/g)).toHaveLength(6);
     expect(html.match(/Obtained/g)).toHaveLength(2);
     expect(html.match(/Not yet/g)).toHaveLength(6);
     expect(html).toContain("2 of 8");
@@ -116,7 +116,7 @@ describe("the badge row", () => {
   test("a Gen 2 player gets two labelled rows of eight", () => {
     const names = Array.from({ length: 16 }, (_, i) => `B${i}`);
     const html = render(ready(player({ badges: badges(names, [0, 8, 9]) })));
-    expect(html.match(/<ul class="badge-row"/g)).toHaveLength(2);
+    expect(html.match(/<ul data-badge-row=/g)).toHaveLength(2);
     expect(html).toContain("Johto");
     expect(html).toContain("Kanto");
     expect(html).toContain("3 of 16");
@@ -152,7 +152,7 @@ describe("the bag", () => {
   test("an empty pocket says Empty", () => {
     const html = render(ready(player()), ready(bag(pocket("keyItems", 30))));
     expect(html).toContain("Key items");
-    expect(html).toContain("pocket-empty");
+    expect(html).toContain('data-pocket="empty"');
     expect(html).toContain("Empty");
     expect(html).not.toContain("Full");
   });
@@ -163,7 +163,7 @@ describe("the bag", () => {
       ready(bag(pocket("balls", 16, stacks(16)))),
     );
     expect(html).toContain("16 / 16 · Full");
-    expect(html).toContain("pocket-full");
+    expect(html).toContain('data-pocket="full"');
   });
 
   test("a pocket one short of full is not flagged", () => {

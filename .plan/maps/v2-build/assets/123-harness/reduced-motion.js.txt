@@ -1,0 +1,55 @@
+// Run: copy to <scratch>/rm/main.js, build <scratch>/{base,new}.css, then electron <scratch>/rm/main.js --ozone-platform=headless
+// Output at b943d4a (base) against the new classes:
+// base no-preference {"reduce":false,"property":"width","duration":"0.25s","easing":"cubic-bezier(0.2, 0.9, 0.3, 1)","delay":"0s","running":["width 250ms linear"],"widthRightAfter":"160px"}
+// base reduce {"reduce":true,"property":"none","duration":"0s","easing":"ease","delay":"0s","running":[],"widthRightAfter":"40px"}
+// new no-preference {"reduce":false,"property":"width","duration":"0.25s","easing":"cubic-bezier(0.2, 0.9, 0.3, 1)","delay":"0s","running":["width 250ms linear"],"widthRightAfter":"160px"}
+// new reduce {"reduce":true,"property":"all","duration":"0s","easing":"ease","delay":"0s","running":[],"widthRightAfter":"40px"}
+const { app, BrowserWindow } = require("electron");
+const fs = require("node:fs");
+const path = require("node:path");
+const S = path.dirname(__dirname);
+app.setPath("userData", path.join(S, "ud-rm"));
+app.disableHardwareAcceleration();
+
+const NEW =
+  "h-full rounded-[4px] motion-safe:transition-[width] motion-safe:duration-250 motion-safe:ease-[cubic-bezier(0.2,0.9,0.3,1)] bg-green";
+const CLASSES = { base: "hp-fill hp-high", new: NEW };
+
+const PROBE = `(async () => {
+  const el = document.getElementById("fill");
+  const cs = getComputedStyle(el);
+  const computed = {
+    reduce: matchMedia("(prefers-reduced-motion: reduce)").matches,
+    property: cs.transitionProperty,
+    duration: cs.transitionDuration,
+    easing: cs.transitionTimingFunction,
+    delay: cs.transitionDelay,
+  };
+  el.style.width = "20%";
+  el.getBoundingClientRect();
+  const running = el.getAnimations().map((a) => a.transitionProperty + " " + a.effect.getTiming().duration + "ms " + a.effect.getKeyframes()[0].easing);
+  const widthRightAfter = getComputedStyle(el).width;
+  el.getAnimations().forEach((a) => a.cancel());
+  el.style.width = "80%";
+  el.getAnimations().forEach((a) => a.cancel());
+  return { ...computed, running, widthRightAfter };
+})()`;
+
+app.whenReady().then(async () => {
+  for (const [side, classes] of Object.entries(CLASSES)) {
+    const win = new BrowserWindow({ show: false, width: 800, height: 600, webPreferences: { offscreen: true } });
+    const page = path.join(S, `rm-${side}.html`);
+    fs.writeFileSync(
+      page,
+      `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="file://${path.join(S, side + ".css")}"><body><div style="width:200px;height:8px"><div id="fill" class="${classes}" style="width:80%"></div></div></body>`,
+    );
+    await win.loadFile(page);
+    const dbg = win.webContents.debugger;
+    dbg.attach("1.3");
+    for (const value of ["no-preference", "reduce"]) {
+      await dbg.sendCommand("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value }] });
+      console.log(side, value, JSON.stringify(await win.webContents.executeJavaScript(PROBE)));
+    }
+  }
+  app.quit();
+});

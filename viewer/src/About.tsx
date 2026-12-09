@@ -2,6 +2,15 @@ import type { AboutBody } from "@pokemon-memory-reader/internal/about";
 import type { UpdateBody } from "@pokemon-memory-reader/internal/update";
 import { joinNames, LGPL_COMPONENTS } from "./lgpl";
 import { safeReleaseUrl } from "./UpdateBanner";
+import {
+  BODY,
+  BODY_MUTED,
+  CARD,
+  FOOTNOTE_MUTED,
+  HEADLINE,
+  STACK,
+  TITLE,
+} from "./ui";
 import type { Polled } from "./useInternal";
 
 const NOTICES_PATH = "/about/third-party-notices.txt";
@@ -11,16 +20,16 @@ const LOADING = { kind: "loading" } as const;
 export function LgplNotice() {
   const names = joinNames(LGPL_COMPONENTS.map((c) => c.displayName));
   return (
-    <section className="card" aria-labelledby="about-lgpl">
-      <h2 className="headline" id="about-lgpl">
+    <section className={CARD} aria-labelledby="about-lgpl">
+      <h2 className={HEADLINE} id="about-lgpl">
         Open-source libraries
       </h2>
-      <p className="body">
+      <p className={BODY}>
         This program includes {names}, used under the GNU LGPL. See{" "}
         <a href={NOTICES_PATH}>third-party notices</a> for the licenses, source
         and relinking steps.
       </p>
-      <ul className="footnote muted">
+      <ul className={FOOTNOTE_MUTED}>
         {LGPL_COMPONENTS.map((c) => (
           <li key={c.displayName}>
             {c.displayName}: {c.copyright}
@@ -33,24 +42,24 @@ export function LgplNotice() {
 
 function VersionCard({ about }: { about: Polled<AboutBody> }) {
   return (
-    <section className="card" aria-labelledby="about-version">
-      <h2 className="headline" id="about-version">
+    <section className={CARD} aria-labelledby="about-version">
+      <h2 className={HEADLINE} id="about-version">
         Version
       </h2>
       {about.kind === "loading" ? (
-        <p className="body muted">Reading the version.</p>
+        <p className={BODY_MUTED}>Reading the version.</p>
       ) : about.kind === "unavailable" ? (
-        <p className="body muted" role="alert">
+        <p className={BODY_MUTED} role="alert">
           The version can't be read right now. {about.message}
         </p>
       ) : (
         <>
-          <p className="body tabular">{about.value.versionLine}</p>
-          <p className="footnote muted">
+          <p className={`${BODY} tabular-nums`}>{about.value.versionLine}</p>
+          <p className={FOOTNOTE_MUTED}>
             Build: {about.value.target}, commit {about.value.commit}
           </p>
           {about.value.notices ? null : (
-            <p className="footnote muted">
+            <p className={FOOTNOTE_MUTED}>
               Third-party notices ship with release builds.
             </p>
           )}
@@ -77,18 +86,18 @@ function UpdateCard({ update }: { update: Polled<UpdateBody> }) {
       ? safeReleaseUrl(update.value.latest.url)
       : null;
   return (
-    <section className="card" aria-labelledby="about-update">
-      <h2 className="headline" id="about-update">
+    <section className={CARD} aria-labelledby="about-update">
+      <h2 className={HEADLINE} id="about-update">
         Updates
       </h2>
       {update.kind === "loading" ? (
-        <p className="body muted">Reading the last update check.</p>
+        <p className={BODY_MUTED}>Reading the last update check.</p>
       ) : update.kind === "unavailable" ? (
-        <p className="body muted" role="alert">
+        <p className={BODY_MUTED} role="alert">
           The last update check can't be read right now. {update.message}
         </p>
       ) : (
-        <p className="body">
+        <p className={BODY}>
           {updateSummary(update.value)}
           {release ? (
             <>
@@ -112,8 +121,8 @@ export function About({
   update?: Polled<UpdateBody>;
 }) {
   return (
-    <div className="stack">
-      <h2 className="title-1">About</h2>
+    <div className={STACK}>
+      <h2 className={TITLE}>About</h2>
       <VersionCard about={about} />
       <UpdateCard update={update} />
       <LgplNotice />

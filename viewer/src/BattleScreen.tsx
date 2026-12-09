@@ -17,11 +17,38 @@ import {
 } from "./battle";
 import { orDash, refName } from "./display";
 import { HpBar } from "./PartyScreen";
+import {
+  BADGE,
+  BADGES,
+  BODY_MUTED,
+  CAPTION_MUTED,
+  CARD,
+  FACT,
+  FACT_LABEL,
+  FACT_VALUE,
+  FACTS,
+  FOCUS_RING,
+  FOOTNOTE,
+  FOOTNOTE_MUTED,
+  HEADLINE,
+  HEADLINE_TYPE,
+  MON_CARD,
+  MON_NAMES,
+  MON_TITLE,
+  MUTED,
+  PLAIN_LIST,
+  READABLE,
+  SPLIT_ROW,
+  SUBHEADLINE_MUTED,
+  TITLE,
+  TOGGLE,
+  VISUALLY_HIDDEN,
+} from "./ui";
 import type { Loaded } from "./useResource";
 
 function Title({ children }: { children: string }) {
   return (
-    <h2 id="battle-title" className="title-1">
+    <h2 id="battle-title" className={TITLE}>
       {children}
     </h2>
   );
@@ -30,7 +57,7 @@ function Title({ children }: { children: string }) {
 function Types({ types }: { types: readonly Type[] | null }) {
   if (types === null || types.length === 0) return <span>—</span>;
   return (
-    <span className="types">
+    <span className="inline-flex flex-wrap gap-2">
       {types.map((type) => (
         <TypeArt key={type} type={type} />
       ))}
@@ -44,37 +71,42 @@ const STATS = ["hp", "atk", "def", "spa", "spd", "spe"] as const;
 function BattlerCard({ battler, full }: { battler: Battler; full: boolean }) {
   const stages = STAGES.filter((key) => battler.statStages[key] !== 0);
   return (
-    <li className="card mon battler">
-      <div className="mon-head">
+    <li data-battler="shown" className={MON_CARD}>
+      <div className={SPLIT_ROW}>
         <SpeciesArt
+          className="self-center"
           variant="sprite"
           id={battler.species.id}
           name={battler.species.name}
           type={battler.types?.[0] ?? null}
         />
-        <div className="mon-names">
-          <h4 className="headline mon-title">{refName(battler.species)}</h4>
+        <div className={MON_NAMES}>
+          <h4 className={`${HEADLINE} ${MON_TITLE}`}>
+            {refName(battler.species)}
+          </h4>
           {battler.owner === "partner" ? (
-            <p className="subheadline muted">Partner</p>
+            <p className={SUBHEADLINE_MUTED}>Partner</p>
           ) : null}
         </div>
-        <span className="footnote muted tabular">Lv. {battler.level}</span>
+        <span className={`${FOOTNOTE_MUTED} tabular-nums`}>
+          Lv. {battler.level}
+        </span>
       </div>
       <HpBar mon={battler} />
-      <dl className="facts footnote">
-        <div>
-          <dt className="muted">Types</dt>
-          <dd>
+      <dl className={FACTS}>
+        <div className={FACT}>
+          <dt className={FACT_LABEL}>Types</dt>
+          <dd className={FACT_VALUE}>
             <Types types={battler.types} />
           </dd>
         </div>
-        <div>
-          <dt className="muted">Status</dt>
-          <dd>{battler.status ?? "—"}</dd>
+        <div className={FACT}>
+          <dt className={FACT_LABEL}>Status</dt>
+          <dd className={FACT_VALUE}>{battler.status ?? "—"}</dd>
         </div>
-        <div>
-          <dt className="muted">Item</dt>
-          <dd>
+        <div className={FACT}>
+          <dt className={FACT_LABEL}>Item</dt>
+          <dd className={FACT_VALUE}>
             {battler.heldItem ? (
               <ItemArt id={battler.heldItem.id} name={battler.heldItem.name} />
             ) : (
@@ -83,18 +115,20 @@ function BattlerCard({ battler, full }: { battler: Battler; full: boolean }) {
           </dd>
         </div>
         {full ? (
-          <div>
-            <dt className="muted">Ability</dt>
-            <dd>{battler.ability ? refName(battler.ability) : "—"}</dd>
+          <div className={FACT}>
+            <dt className={FACT_LABEL}>Ability</dt>
+            <dd className={FACT_VALUE}>
+              {battler.ability ? refName(battler.ability) : "—"}
+            </dd>
           </div>
         ) : null}
       </dl>
-      <ul className="moves footnote">
+      <ul className={`${PLAIN_LIST} grid gap-1 ${FOOTNOTE}`}>
         {battler.moves.map((move, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: move slots are positional
-          <li key={index}>
+          <li key={index} className="flex justify-between gap-2">
             <span>{refName(move)}</span>
-            <span className="muted tabular">
+            <span className={`${MUTED} tabular-nums`}>
               {move.pp}
               {move.maxPp === null ? "" : ` / ${move.maxPp}`}
             </span>
@@ -103,18 +137,21 @@ function BattlerCard({ battler, full }: { battler: Battler; full: boolean }) {
       </ul>
       {full ? (
         <>
-          <dl className="stats footnote tabular">
+          <dl
+            data-stats=""
+            className={`m-0 grid grid-cols-[repeat(6,1fr)] gap-2 ${FOOTNOTE} tabular-nums`}
+          >
             {STATS.map((key) => (
               <div key={key}>
-                <dt className="muted">{key.toUpperCase()}</dt>
-                <dd>{battler.stats[key]}</dd>
+                <dt className={`text-[11px] ${MUTED}`}>{key.toUpperCase()}</dt>
+                <dd className="m-0">{battler.stats[key]}</dd>
               </div>
             ))}
           </dl>
           {stages.length > 0 ? (
-            <p className="badges footnote">
+            <p className={`${BADGES} ${FOOTNOTE}`}>
               {stages.map((key) => (
-                <span key={key} className="badge tabular">
+                <span key={key} className={`${BADGE} tabular-nums`}>
                   {key.toUpperCase()} {battler.statStages[key] > 0 ? "+" : ""}
                   {battler.statStages[key]}
                 </span>
@@ -130,10 +167,13 @@ function BattlerCard({ battler, full }: { battler: Battler; full: boolean }) {
 /** An opponent battler whose party mon is unrevealed says nothing about it, like a hidden tile. */
 function HiddenBattlerCard() {
   return (
-    <li className="card mon battler battler-hidden">
+    <li
+      data-battler="hidden"
+      className={`${MON_CARD} min-h-22 items-center justify-center ${MUTED}`}
+    >
       <BallIcon />
-      <span className="headline">?</span>
-      <span className="visually-hidden">Unrevealed Pokémon</span>
+      <span className={HEADLINE}>?</span>
+      <span className={VISUALLY_HIDDEN}>Unrevealed Pokémon</span>
     </li>
   );
 }
@@ -151,9 +191,9 @@ function Side({
   hidden?: (battler: Battler) => boolean;
 }) {
   return (
-    <section className="side" aria-label={label}>
-      <h3 className="headline">{label}</h3>
-      <ul className="battlers">
+    <section aria-label={label}>
+      <h3 className={`mx-0 mt-0 mb-2 ${HEADLINE_TYPE}`}>{label}</h3>
+      <ul className={`${PLAIN_LIST} grid gap-4`}>
         {battlers.map((battler) =>
           hidden(battler) ? (
             <HiddenBattlerCard key={`${battler.owner}-${battler.position}`} />
@@ -172,22 +212,28 @@ function Side({
 
 function Meta({ battle }: { battle: ActiveBattle }) {
   return (
-    <dl className="facts footnote">
-      <div>
-        <dt className="muted">Kind</dt>
-        <dd>{battle.kind === "wild" ? "Wild" : "Trainer"}</dd>
+    <dl className={FACTS}>
+      <div className={FACT}>
+        <dt className={FACT_LABEL}>Kind</dt>
+        <dd className={FACT_VALUE}>
+          {battle.kind === "wild" ? "Wild" : "Trainer"}
+        </dd>
       </div>
-      <div>
-        <dt className="muted">Format</dt>
-        <dd>{battle.format === "double" ? "Double" : "Single"}</dd>
+      <div className={FACT}>
+        <dt className={FACT_LABEL}>Format</dt>
+        <dd className={FACT_VALUE}>
+          {battle.format === "double" ? "Double" : "Single"}
+        </dd>
       </div>
-      <div>
-        <dt className="muted">Modes</dt>
-        <dd>{battle.modes.length > 0 ? battle.modes.join(", ") : "—"}</dd>
+      <div className={FACT}>
+        <dt className={FACT_LABEL}>Modes</dt>
+        <dd className={FACT_VALUE}>
+          {battle.modes.length > 0 ? battle.modes.join(", ") : "—"}
+        </dd>
       </div>
-      <div>
-        <dt className="muted">Turn</dt>
-        <dd>{orDash(battle.turn)}</dd>
+      <div className={FACT}>
+        <dt className={FACT_LABEL}>Turn</dt>
+        <dd className={FACT_VALUE}>{orDash(battle.turn)}</dd>
       </div>
     </dl>
   );
@@ -196,8 +242,8 @@ function Meta({ battle }: { battle: ActiveBattle }) {
 /** The wild header, or the stand-in for a trainer battle that has no trainer entry to carry the facts. */
 function BattleHeader({ battle }: { battle: ActiveBattle }) {
   return (
-    <li className="card trainer">
-      <h3 className="headline">
+    <li className={CARD}>
+      <h3 className={HEADLINE}>
         {battle.kind === "wild" ? "Wild encounter" : "Trainer battle"}
       </h3>
       <Meta battle={battle} />
@@ -215,26 +261,28 @@ function TrainerCard({
   battle: ActiveBattle | null;
 }) {
   return (
-    <li className="card trainer">
-      <div className="mon-names">
-        <h3 className="headline mon-title">{trainerTitle(trainer)}</h3>
+    <li className={CARD}>
+      <div className={MON_NAMES}>
+        <h3 className={`${HEADLINE} ${MON_TITLE}`}>{trainerTitle(trainer)}</h3>
         {trainer.name !== null && trainer.className !== null ? (
-          <p className="subheadline muted">{trainer.className}</p>
+          <p className={SUBHEADLINE_MUTED}>{trainer.className}</p>
         ) : null}
       </div>
       {battle ? <Meta battle={battle} /> : null}
-      <dl className="facts footnote">
-        <div>
-          <dt className="muted">Prize money</dt>
-          <dd className="tabular">{orDash(trainer.prizeMoney)}</dd>
+      <dl className={FACTS}>
+        <div className={FACT}>
+          <dt className={FACT_LABEL}>Prize money</dt>
+          <dd className={`${FACT_VALUE} tabular-nums`}>
+            {orDash(trainer.prizeMoney)}
+          </dd>
         </div>
-        <div>
-          <dt className="muted">Pokémon left</dt>
-          <dd className="tabular">{orDash(left)}</dd>
+        <div className={FACT}>
+          <dt className={FACT_LABEL}>Pokémon left</dt>
+          <dd className={`${FACT_VALUE} tabular-nums`}>{orDash(left)}</dd>
         </div>
-        <div>
-          <dt className="muted">Items</dt>
-          <dd>
+        <div className={FACT}>
+          <dt className={FACT_LABEL}>Items</dt>
+          <dd className={FACT_VALUE}>
             {trainer.items === null
               ? "—"
               : trainer.items.length === 0
@@ -250,7 +298,7 @@ function TrainerCard({
 function BallIcon() {
   return (
     <svg
-      className="ball"
+      data-ball=""
       viewBox="0 0 24 24"
       width="24"
       height="24"
@@ -266,20 +314,29 @@ function BallIcon() {
   );
 }
 
+const TILE = "flex flex-col gap-1 rounded-[8px] border-2 bg-surface-2 p-2";
+
 function Tile({ mon, active }: { mon: OpponentMon; active: boolean }) {
   return (
-    <li className={active ? "tile tile-active" : "tile"}>
+    <li
+      data-tile="shown"
+      data-active={active ? "" : undefined}
+      className={`${TILE} ${active ? "border-blue" : "border-transparent"}`}
+    >
       <SpeciesArt
+        className="self-start"
         variant="menu"
         id={mon.species.id}
         name={mon.species.name}
         type={mon.types?.[0] ?? null}
         egg={mon.isEgg}
       />
-      <span className="headline mon-title">{refName(mon.species)}</span>
-      <span className="footnote muted tabular">Lv. {orDash(mon.level)}</span>
+      <span className={`${HEADLINE} ${MON_TITLE}`}>{refName(mon.species)}</span>
+      <span className={`${FOOTNOTE_MUTED} tabular-nums`}>
+        Lv. {orDash(mon.level)}
+      </span>
       <HpBar mon={mon} />
-      <span className="footnote">{mon.status ?? ""}</span>
+      <span className={FOOTNOTE}>{mon.status ?? ""}</span>
     </li>
   );
 }
@@ -290,10 +347,13 @@ function Tile({ mon, active }: { mon: OpponentMon; active: boolean }) {
  */
 function HiddenTile() {
   return (
-    <li className="tile tile-hidden">
+    <li
+      data-tile="hidden"
+      className={`${TILE} min-h-22 items-center justify-center border-transparent ${MUTED}`}
+    >
       <BallIcon />
-      <span className="headline">?</span>
-      <span className="visually-hidden">Unrevealed Pokémon</span>
+      <span className={HEADLINE}>?</span>
+      <span className={VISUALLY_HIDDEN}>Unrevealed Pokémon</span>
     </li>
   );
 }
@@ -318,14 +378,15 @@ export function OpponentPartyView({
     (a, b) => a.partySlot - b.partySlot,
   );
   return (
-    <section className="card opponent-party" aria-labelledby="party-heading">
-      <div className="mon-head">
-        <h3 id="party-heading" className="headline">
+    <section className={`${CARD} mb-4`} aria-labelledby="party-heading">
+      <div className={SPLIT_ROW}>
+        <h3 id="party-heading" className={HEADLINE}>
           Opponent party
         </h3>
-        <label className="footnote toggle">
+        <label className={`${FOOTNOTE} ${TOGGLE}`}>
           <input
             type="checkbox"
+            className={FOCUS_RING}
             checked={show}
             disabled={overridden}
             onChange={(event) => onChange(event.currentTarget.checked)}
@@ -334,9 +395,9 @@ export function OpponentPartyView({
         </label>
       </div>
       {overridden ? (
-        <p className="caption muted">Set by the page address for this load.</p>
+        <p className={CAPTION_MUTED}>Set by the page address for this load.</p>
       ) : null}
-      <ul className="tiles">
+      <ul className="mx-0 mt-2 mb-0 grid list-none grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-2 p-0">
         {party.map((mon) =>
           mon.revealed || show ? (
             <Tile
@@ -358,11 +419,11 @@ function Field({ field }: { field: ActiveBattle["field"] }) {
   if (shared.length + player.length + opponent.length === 0) return null;
   const group = (label: string, items: typeof shared) =>
     items.length === 0 ? null : (
-      <div className="field-group">
-        <span className="footnote muted">{label}</span>
-        <span className="badges">
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <span className={FOOTNOTE_MUTED}>{label}</span>
+        <span className={BADGES}>
           {items.map((item) => (
-            <span key={item.key} className="badge">
+            <span key={item.key} className={BADGE}>
               {item.label}
             </span>
           ))}
@@ -370,8 +431,8 @@ function Field({ field }: { field: ActiveBattle["field"] }) {
       </div>
     );
   return (
-    <section className="card field" aria-label="Field">
-      <h3 className="headline">Field</h3>
+    <section className={`${CARD} mb-4`} aria-label="Field">
+      <h3 className={HEADLINE}>Field</h3>
       {group("Field", shared)}
       {group("Your side", player)}
       {group("Opponent's side", opponent)}
@@ -401,9 +462,12 @@ function ActiveView({ battle }: { battle: ActiveBattle }) {
   return (
     <>
       <Title>Battle</Title>
-      <div className="versus">
+      <div className="mx-0 my-4 grid grid-cols-[1fr] [align-items:start] gap-4 min-[1100px]:grid-cols-[1fr_auto_1fr]">
         <Side label="You" battlers={battle.player.active} full />
-        <span className="vs headline" aria-hidden="true">
+        <span
+          className={`justify-self-center ${HEADLINE} ${MUTED}`}
+          aria-hidden="true"
+        >
           VS
         </span>
         <Side
@@ -413,7 +477,7 @@ function ActiveView({ battle }: { battle: ActiveBattle }) {
           hidden={(battler) => isHiddenBattler(battle, battler, show)}
         />
       </div>
-      <ul className="trainers">
+      <ul className="mx-0 mt-0 mb-4 grid list-none grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4 p-0">
         {battle.kind === "wild" || trainers.length === 0 ? (
           <BattleHeader battle={battle} />
         ) : (
@@ -453,14 +517,14 @@ function InactiveView({
 }) {
   const last = battle.lastBattle;
   return (
-    <section className="empty" aria-labelledby="battle-title">
+    <section className={READABLE} aria-labelledby="battle-title">
       <Title>No battle</Title>
-      <p className="body muted">
+      <p className={BODY_MUTED}>
         Nothing is being fought. The battle appears here as soon as one starts.
       </p>
       {last ? (
-        <p className="footnote">
-          <span className="muted">Last battle: </span>
+        <p className={FOOTNOTE}>
+          <span className={MUTED}>Last battle: </span>
           {lastBattleSummary(last)}
           {" · "}
           <time dateTime={last.endedAt}>
@@ -478,7 +542,7 @@ export function BattleScreen({ battle }: { battle: Loaded<Battle> }) {
     return (
       <section aria-labelledby="battle-title">
         <Title>Battle</Title>
-        <p className="body muted">Reading the battle…</p>
+        <p className={BODY_MUTED}>Reading the battle…</p>
       </section>
     );
   }
@@ -486,7 +550,7 @@ export function BattleScreen({ battle }: { battle: Loaded<Battle> }) {
     return (
       <section aria-labelledby="battle-title">
         <Title>Battle</Title>
-        <p className="body muted">
+        <p className={BODY_MUTED}>
           The battle can't be read right now. It appears as soon as the game
           provides it.
         </p>
@@ -494,7 +558,7 @@ export function BattleScreen({ battle }: { battle: Loaded<Battle> }) {
     );
   }
   return battle.value.active ? (
-    <section aria-labelledby="battle-title" className="battle">
+    <section aria-labelledby="battle-title">
       <ActiveView battle={battle.value} />
     </section>
   ) : (

@@ -1,0 +1,17 @@
+import json,sys,re,os
+S=os.path.dirname(os.path.abspath(__file__))
+from html.parser import HTMLParser
+base=[json.loads(l) for l in open(S+"/base.jsonl")]; new=[json.loads(l) for l in open(S+"/new.jsonl")]
+VOID={"img","input","br","hr","meta","link"}
+class P(HTMLParser):
+    def __init__(s): super().__init__(); s.els=[]
+    def handle_starttag(s,t,a):
+        if t!="link": s.els.append((t,dict(a).get("class","")))
+for spec in sys.argv[1:]:
+    f,i=map(int,spec.split(":"))
+    for name,src in (("base",base),("new",new)):
+        p=P(); p.feed(re.sub(r"^(<link\b[^>]*/>)+","",src[f]))
+        shell=src[f].startswith("<div class=\"shell") or "data-shell" in src[f][:30]
+        off=0 if shell else (1 if src[f].startswith("<aside") else 2)
+        k=i-off
+        print(name, p.els[k][0], p.els[k][1][:170] if k>=0 else "wrapper", "| parent-ish:", p.els[k-1][0], p.els[k-1][1][:60])

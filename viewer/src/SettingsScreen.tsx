@@ -31,6 +31,31 @@ import {
   validate,
 } from "./settings-form";
 import {
+  ADAPTER_LIST,
+  ADAPTER_NOTE,
+  ADAPTER_ROW,
+  BODY_MUTED,
+  BUTTON,
+  BUTTON_QUIET,
+  CAPTION,
+  CARD,
+  FOCUS_RING,
+  FOOTNOTE_MUTED,
+  FORM_GRID,
+  HEADLINE,
+  INPUT,
+  MUTED,
+  NOTICE_ERROR,
+  NOTICE_OK,
+  SETTING,
+  SETTING_LABEL,
+  SETTING_NOTE,
+  STACK,
+  SUBHEADLINE,
+  TITLE,
+  TOGGLE,
+} from "./ui";
+import {
   type Polled,
   UPDATE_REFRESH_EVENT,
   useAdapters,
@@ -45,11 +70,11 @@ export type { Notice };
 export function NoticeView({ notice }: { notice: Notice | null }) {
   if (notice === null) return null;
   return notice.kind === "ok" ? (
-    <p className="notice notice-ok" role="status">
+    <p className={NOTICE_OK} role="status">
       {notice.message}
     </p>
   ) : (
-    <div className="notice notice-error" role="alert">
+    <div className={NOTICE_ERROR} role="alert">
       {notice.title ? <strong>{notice.title}. </strong> : null}
       {notice.message}
     </div>
@@ -78,12 +103,12 @@ function Field({
   children: ReactNode;
 }) {
   return (
-    <div className="setting">
-      <label className="setting-label" htmlFor={id}>
+    <div data-setting="" className={SETTING}>
+      <label className={SETTING_LABEL} htmlFor={id}>
         {label}
       </label>
       {children}
-      <p className="footnote muted" id={`${id}-note`}>
+      <p className={`${SETTING_NOTE} ${MUTED}`} id={`${id}-note`}>
         {sourceLabel(source)}.
         {locked ? " It can't change here while the flag is set." : ""}
         {restart ? " Restart to apply." : ""}
@@ -91,9 +116,13 @@ function Field({
           ? ` Saved as ${pending}, which applies after a restart.`
           : ""}
       </p>
-      {hint ? <p className="footnote">{hint}</p> : null}
+      {hint ? <p className={SETTING_NOTE}>{hint}</p> : null}
       {error ? (
-        <p className="field-error" id={`${id}-error`} role="alert">
+        <p
+          className="mx-0 mt-1 mb-0 text-[13px]/[18px] text-red"
+          id={`${id}-error`}
+          role="alert"
+        >
           {error}
         </p>
       ) : null}
@@ -119,7 +148,7 @@ function TextInput({
   return (
     <input
       id={id}
-      className="input"
+      className={INPUT}
       type="text"
       inputMode={inputMode}
       value={value}
@@ -145,10 +174,11 @@ function ToggleInput({
   locked: boolean;
 }) {
   return (
-    <label className="toggle" htmlFor={id}>
+    <label className={TOGGLE} htmlFor={id}>
       <input
         id={id}
         type="checkbox"
+        className={FOCUS_RING}
         checked={checked}
         disabled={locked}
         aria-describedby={`${id}-note`}
@@ -206,10 +236,10 @@ export function AdapterList({
   onSwitch: (id: AdapterKey) => void;
 }) {
   if (adapters.kind === "loading")
-    return <p className="body muted">Looking for emulators.</p>;
+    return <p className={BODY_MUTED}>Looking for emulators.</p>;
   if (adapters.kind === "unavailable")
     return (
-      <p className="body muted" role="alert">
+      <p className={BODY_MUTED} role="alert">
         The adapter list can't be read right now. {adapters.message}
       </p>
     );
@@ -217,24 +247,24 @@ export function AdapterList({
   const pinned = mode === "pinned";
   return (
     <>
-      <ul className="adapter-list">
+      <ul className={ADAPTER_LIST}>
         {list.map((adapter) => {
           const { result, problem } = adapter.probe;
           const key = adapter.id as AdapterKey;
           return (
-            <li key={adapter.id} className="adapter-row">
+            <li key={adapter.id} className={ADAPTER_ROW}>
               <div>
                 <strong>{ADAPTER_LABELS[key] ?? adapter.id}</strong>
-                <span className="footnote muted">
+                <span className={FOOTNOTE_MUTED}>
                   {" "}
                   {adapter.endpoint.host}:{adapter.endpoint.port}
                 </span>
-                <p className="footnote">
+                <p className={ADAPTER_NOTE}>
                   {PROBE_TEXT[result] ?? result}
                   {problem ? `: ${PROBLEM_TEXT[problem] ?? problem}` : ""}
                 </p>
                 {scriptNote(adapter) ? (
-                  <p className="footnote" role="status">
+                  <p className={ADAPTER_NOTE} role="status">
                     {scriptNote(adapter)}
                   </p>
                 ) : null}
@@ -242,7 +272,7 @@ export function AdapterList({
               {result === "usable" && !adapter.live ? (
                 <button
                   type="button"
-                  className="button button-quiet"
+                  className={BUTTON_QUIET}
                   disabled={busy || pinned}
                   onClick={() => onSwitch(key)}
                 >
@@ -254,7 +284,7 @@ export function AdapterList({
         })}
       </ul>
       {pinned ? (
-        <p className="footnote muted">
+        <p className={FOOTNOTE_MUTED}>
           Pinned to one adapter. Set the pin to Auto and save to switch or check
           again.
         </p>
@@ -262,13 +292,13 @@ export function AdapterList({
         <>
           <button
             type="button"
-            className="button button-quiet"
+            className={BUTTON_QUIET}
             disabled={busy}
             onClick={onProbe}
           >
             Check again
           </button>
-          <p className="footnote muted">
+          <p className={FOOTNOTE_MUTED}>
             A switch lasts until the program restarts. Pin an adapter above to
             keep it.
           </p>
@@ -306,14 +336,14 @@ export function SettingsForm({
   const lan = isLanHost(draft.host);
   return (
     <form
-      className="settings-form"
+      className={FORM_GRID}
       onSubmit={(event) => {
         event.preventDefault();
         onSave();
       }}
     >
-      <section className="card" aria-labelledby="set-connection">
-        <h3 className="headline" id="set-connection">
+      <section className={CARD} aria-labelledby="set-connection">
+        <h3 className={HEADLINE} id="set-connection">
           Program address
         </h3>
         <Field
@@ -326,7 +356,7 @@ export function SettingsForm({
           error={errors.host}
           hint={
             lan ? (
-              <span className="warning">
+              <span className="text-orange">
                 Other devices on your network can read your game data at this
                 address. Use 127.0.0.1 to keep it on this computer.
               </span>
@@ -351,7 +381,7 @@ export function SettingsForm({
           error={errors.port}
           hint={
             portChanged(settings, draft) ? (
-              <span className="warning">
+              <span className="text-orange">
                 Changing the port means overlays that use the default address
                 need the new URL.
               </span>
@@ -386,8 +416,8 @@ export function SettingsForm({
         </Field>
       </section>
 
-      <section className="card" aria-labelledby="set-adapters">
-        <h3 className="headline" id="set-adapters">
+      <section className={CARD} aria-labelledby="set-adapters">
+        <h3 className={HEADLINE} id="set-adapters">
           Emulator connection
         </h3>
         <Field
@@ -399,7 +429,7 @@ export function SettingsForm({
         >
           <select
             id="set-adapter"
-            className="input"
+            className={INPUT}
             value={draft.adapter}
             disabled={locked("adapter")}
             aria-describedby="set-adapter-note"
@@ -417,8 +447,14 @@ export function SettingsForm({
           </select>
         </Field>
         {ADAPTER_KEYS.map((key) => (
-          <fieldset key={key} className="endpoint">
-            <legend className="subheadline">{ADAPTER_LABELS[key]}</legend>
+          <fieldset
+            key={key}
+            data-endpoint=""
+            className="m-0 min-w-0 border-0 border-t border-separator px-0 pt-3 pb-0 [:is([data-setting],[data-endpoint])+&]:mt-4"
+          >
+            <legend className={`${SUBHEADLINE} py-0 pr-2 pl-0`}>
+              {ADAPTER_LABELS[key]}
+            </legend>
             <Field
               id={`set-${key}-host`}
               label="Host"
@@ -475,8 +511,8 @@ export function SettingsForm({
         ))}
       </section>
 
-      <section className="card" aria-labelledby="set-updates">
-        <h3 className="headline" id="set-updates">
+      <section className={CARD} aria-labelledby="set-updates">
+        <h3 className={HEADLINE} id="set-updates">
           Updates
         </h3>
         <Field
@@ -496,8 +532,12 @@ export function SettingsForm({
         </Field>
       </section>
 
-      <details className="card advanced">
-        <summary className="headline">Advanced</summary>
+      <details className={CARD}>
+        <summary
+          className={`${HEADLINE} flex min-h-11 cursor-pointer items-center`}
+        >
+          Advanced
+        </summary>
         <Field
           id="set-poll"
           label="Poll rate (reads per second)"
@@ -517,13 +557,13 @@ export function SettingsForm({
         </Field>
       </details>
 
-      <div className="form-actions">
-        <button type="submit" className="button" disabled={!dirty || saving}>
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" className={BUTTON} disabled={!dirty || saving}>
           {saving ? "Saving" : "Save changes"}
         </button>
         <button
           type="button"
-          className="button button-quiet"
+          className={BUTTON_QUIET}
           disabled={!dirty || saving}
           onClick={onDiscard}
         >
@@ -538,11 +578,11 @@ export function SettingsForm({
 export function PathsSection({ paths }: { paths: SettingsBody["paths"] }) {
   if (paths === null) {
     return (
-      <section className="card" aria-labelledby="set-paths">
-        <h3 className="headline" id="set-paths">
+      <section className={CARD} aria-labelledby="set-paths">
+        <h3 className={HEADLINE} id="set-paths">
           Paths
         </h3>
-        <p className="body muted">
+        <p className={BODY_MUTED}>
           Open the viewer on this machine to see the path.
         </p>
       </section>
@@ -555,15 +595,15 @@ export function PathsSection({ paths }: { paths: SettingsBody["paths"] }) {
     ["Bridges folder", paths.bridges],
   ];
   return (
-    <section className="card" aria-labelledby="set-paths">
-      <h3 className="headline" id="set-paths">
+    <section className={CARD} aria-labelledby="set-paths">
+      <h3 className={HEADLINE} id="set-paths">
         Paths
       </h3>
-      <dl className="paths">
+      <dl className="m-0 grid gap-2">
         {rows.map(([name, value]) => (
           <div key={name}>
-            <dt>{name}</dt>
-            <dd className="tabular">{value}</dd>
+            <dt className={CAPTION}>{name}</dt>
+            <dd className="m-0 wrap-anywhere tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>
@@ -613,10 +653,10 @@ export function SettingsView({
 }) {
   const banner = savesBanner(body);
   return (
-    <div className="stack">
-      <h2 className="title-1">Settings</h2>
+    <div className={STACK}>
+      <h2 className={TITLE}>Settings</h2>
       {banner ? (
-        <p className="notice notice-error" role="alert">
+        <p className={NOTICE_ERROR} role="alert">
           {banner}
         </p>
       ) : null}
@@ -631,8 +671,8 @@ export function SettingsView({
         onSave={onSave}
         onDiscard={onDiscard}
       />
-      <section className="card" aria-labelledby="set-live">
-        <h3 className="headline" id="set-live">
+      <section className={CARD} aria-labelledby="set-live">
+        <h3 className={HEADLINE} id="set-live">
           Adapters now
         </h3>
         <AdapterList
@@ -686,15 +726,15 @@ export function SettingsScreen({ status }: { status: StatusResource | null }) {
   if (settings.state.kind === "loading" || loaded === null || draft === null) {
     return settings.state.kind === "unavailable" ? (
       <>
-        <h2 className="title-1">Settings</h2>
-        <p className="notice notice-error" role="alert">
+        <h2 className={TITLE}>Settings</h2>
+        <p className={NOTICE_ERROR} role="alert">
           Settings can't be read right now. {settings.state.message}
         </p>
       </>
     ) : (
       <>
-        <h2 className="title-1">Settings</h2>
-        <p className="body muted">Reading the settings.</p>
+        <h2 className={TITLE}>Settings</h2>
+        <p className={BODY_MUTED}>Reading the settings.</p>
       </>
     );
   }

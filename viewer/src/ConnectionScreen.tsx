@@ -5,6 +5,18 @@ import type { SettingsBody } from "@pokemon-memory-reader/internal/settings-rout
 import { CopyButton } from "./CopyButton";
 import { PROBE_TEXT, PROBLEM_TEXT, scriptNote } from "./SettingsScreen";
 import { ADAPTER_LABELS } from "./settings-form";
+import {
+  ADAPTER_LIST,
+  ADAPTER_NOTE,
+  ADAPTER_ROW,
+  BODY_MUTED,
+  BUTTON,
+  CARD,
+  FOOTNOTE_MUTED,
+  HEADLINE,
+  READABLE,
+  TITLE,
+} from "./ui";
 import type { Polled } from "./useInternal";
 
 const BRIDGE_PATH = "/bridges/mgba.lua";
@@ -120,21 +132,23 @@ function DataFolder({ settings }: { settings: Polled<SettingsBody> }) {
   if (settings.kind !== "ready") return null;
   const { paths } = settings.value;
   return (
-    <section className="card" aria-labelledby="conn-folder">
-      <h3 className="headline" id="conn-folder">
+    <section className={CARD} aria-labelledby="conn-folder">
+      <h3 className={HEADLINE} id="conn-folder">
         Data folder
       </h3>
       {paths === null ? (
-        <p className="body muted">
+        <p className={BODY_MUTED}>
           Open the viewer on this machine to see the path.
         </p>
       ) : (
         <>
-          <p className="footnote muted">
+          <p className={FOOTNOTE_MUTED}>
             The bridge scripts are in its bridges folder.
           </p>
-          <p className="conn-path">
-            <code className="tabular">{paths.dataFolder}</code>
+          <p className="mx-0 mt-2 mb-0 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <code className="flex-[1_1_240px] wrap-anywhere tabular-nums">
+              {paths.dataFolder}
+            </code>
             <CopyButton
               text={paths.dataFolder}
               label="Copy the data folder path"
@@ -171,31 +185,31 @@ function AdapterSummary({
   programProtocol: number | null;
 }) {
   return (
-    <section className="card" aria-labelledby="conn-adapters">
-      <h3 className="headline" id="conn-adapters">
+    <section className={CARD} aria-labelledby="conn-adapters">
+      <h3 className={HEADLINE} id="conn-adapters">
         Adapters
       </h3>
       {adapters.kind === "loading" ? (
-        <p className="body muted">Looking for emulators.</p>
+        <p className={BODY_MUTED}>Looking for emulators.</p>
       ) : adapters.kind === "unavailable" ? (
-        <p className="body muted" role="alert">
+        <p className={BODY_MUTED} role="alert">
           The adapter list can't be read right now. {adapters.message}
         </p>
       ) : (
-        <ul className="adapter-list">
+        <ul className={ADAPTER_LIST}>
           {adapters.value.adapters.map((entry) => (
-            <li key={entry.id} className="adapter-row">
+            <li key={entry.id} className={ADAPTER_ROW}>
               <div>
                 <strong>{ADAPTER_LABELS[entry.id] ?? entry.id}</strong>
-                <span className="footnote muted">
+                <span className={FOOTNOTE_MUTED}>
                   {" "}
                   {entry.endpoint.host}:{entry.endpoint.port}
                 </span>
-                <p className="footnote">
+                <p className={ADAPTER_NOTE}>
                   {adapterNote(entry, programProtocol)}
                 </p>
                 {scriptNote(entry) ? (
-                  <p className="footnote" role="status">
+                  <p className={ADAPTER_NOTE} role="status">
                     {scriptNote(entry)}
                   </p>
                 ) : null}
@@ -237,22 +251,24 @@ export function ConnectionScreen({
       adapters.value.adapters.some((entry) => entry.scriptRejected !== null)
     );
   return (
-    <section className="empty" aria-labelledby="empty-title">
-      <h2 id="empty-title" className="title-1">
+    <section className={READABLE} aria-labelledby="empty-title">
+      <h2 id="empty-title" className={TITLE}>
         {copy.title}
       </h2>
-      <p className="body muted">{copy.body}</p>
+      <p className={BODY_MUTED}>{copy.body}</p>
       {showInstall ? (
-        <div className="card">
-          <h3 className="headline">Load the mGBA bridge</h3>
-          <ol className="steps">
-            <li>
-              <a className="button" href={BRIDGE_PATH} download="mgba.lua">
+        <div className={CARD}>
+          <h3 className={HEADLINE}>Load the mGBA bridge</h3>
+          <ol className="mx-0 mt-2 mb-0 pl-6">
+            <li className="mx-0 my-2">
+              <a className={BUTTON} href={BRIDGE_PATH} download="mgba.lua">
                 Download mgba.lua
               </a>
             </li>
-            <li>In mGBA, open Tools &gt; Scripting.</li>
-            <li>Choose File &gt; Load script and pick the downloaded file.</li>
+            <li className="mx-0 my-2">In mGBA, open Tools &gt; Scripting.</li>
+            <li className="mx-0 my-2">
+              Choose File &gt; Load script and pick the downloaded file.
+            </li>
           </ol>
         </div>
       ) : null}

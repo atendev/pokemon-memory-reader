@@ -1,0 +1,118 @@
+const { app, BrowserWindow } = require("electron");
+const fs = require("node:fs");
+const path = require("node:path");
+const S = path.dirname(__dirname);
+const LIMIT = Number(process.env.LIMIT || 0);
+const T0 = Date.now();
+const log = (m) => fs.appendFileSync(path.join(S, "progress.log"), `${((Date.now() - T0) / 1000).toFixed(1)}s ${m}\n`);
+app.setPath("userData", path.join(S, "ud"));
+app.disableHardwareAcceleration();
+
+const read = (f) => fs.readFileSync(path.join(S, f), "utf8").trim().split("\n").map(JSON.parse);
+const frags = { base: read("base.jsonl"), new: read("new.jsonl") };
+const NEW_MAIN = "mx-auto my-0 min-w-0 max-w-[960px] flex-1 px-4 pt-6 pb-8 min-[720px]:px-6 min-[1100px]:collapsed:max-w-[1200px]";
+
+function wrap(side, html, collapsed) {
+  const body = html.replace(/^(<link\b[^>]*\/>)+/, "");
+  if (/^<div (class="shell|data-shell)/.test(body)) return body;
+  const inner = body.startsWith("<aside") ? body
+    : side === "base" ? `<main class="content">${body}</main>` : `<main class="${NEW_MAIN}">${body}</main>`;
+  return side === "base"
+    ? `<div class="shell${collapsed ? " shell-collapsed" : ""}">${inner}</div>`
+    : `<div data-shell=""${collapsed ? ' data-collapsed=""' : ""} class="flex min-h-screen">${inner}</div>`;
+}
+
+const SNAP = `(() => {
+  const out = [];
+  const pseudos = [null, "::before", "::after", "::marker", "::placeholder"];
+  for (const root of document.querySelectorAll("#frags > section")) {
+    const r0 = root.getBoundingClientRect();
+    let i = 0;
+    for (const el of root.querySelectorAll("*")) {
+      if (el.tagName === "LINK") continue;
+      const parts = {};
+      for (const p of pseudos) {
+        if (p === "::placeholder" && el.tagName !== "INPUT") continue;
+        if (p === "::marker" && !["LI", "SUMMARY"].includes(el.tagName)) continue;
+        const cs = getComputedStyle(el, p);
+        if ((p === "::before" || p === "::after") && cs.content === "none") continue;
+        for (const name of cs) if (!name.startsWith("--")) parts[(p || "") + name] = cs.getPropertyValue(name);
+      }
+      const LOGICAL = { top: "block-start", bottom: "block-end", left: "inline-start", right: "inline-end" };
+      for (const [side, logical] of Object.entries(LOGICAL)) {
+        if (parts["border-" + side + "-width"] !== "0px") continue;
+        for (const k of [side, logical]) { delete parts["border-" + k + "-style"]; delete parts["border-" + k + "-color"]; }
+      }
+      if (parts["outline-style"] === "none") { delete parts["outline-color"]; delete parts["outline-width"]; delete parts["outline-offset"]; }
+      const r = el.getBoundingClientRect();
+      parts.rect = [r.x - r0.x, r.y - r0.y, r.width, r.height].map((n) => n.toFixed(1)).join(",");
+      out.push([root.id, i++, el.tagName, parts]);
+    }
+  }
+  window.__snap = out;
+  return out.map(([id, i, tag, parts]) => id + "|" + i + "|" + tag + "|" + JSON.stringify(parts));
+})()`;
+
+async function open(side) {
+  const win = new BrowserWindow({ show: false, width: 1400, height: 900, webPreferences: { offscreen: true } });
+  const css = path.join(S, side + ".css");
+  const page = path.join(S, side + ".html");
+  fs.writeFileSync(page, `<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="dark"><link rel="stylesheet" href="file://${css}"><style>*{transition-duration:0s!important}</style><body><div id="frags"></div></body>`);
+  await win.loadFile(page);
+  const dbg = win.webContents.debugger;
+  dbg.attach("1.3");
+  return { win, dbg, js: (c) => win.webContents.executeJavaScript(c) };
+}
+
+app.whenReady().then(async () => {
+  log("ready");
+  const sides = { base: await open("base"), new: await open("new") };
+  log("opened");
+  const diffs = new Map();
+  let compared = 0, snapshots = 0;
+  const widths = (process.env.WIDTHS || "400,481,719,720,1100,1400").split(",").map(Number);
+  for (const collapsed of [false, true]) {
+    for (const [side, w] of Object.entries(sides)) {
+      const html = (LIMIT ? frags[side].slice(0, LIMIT) : frags[side]).map((f, i) => `<section id="f${i}">${wrap(side, f, collapsed)}</section>`).join("");
+      await w.js(`document.getElementById("frags").innerHTML = ${JSON.stringify(html)}; 0`);
+    }
+    for (const width of widths) {
+      for (const state of (process.env.STATES || "none,hover,focus,active,open").split(",")) {
+        const got = {};
+        for (const [side, w] of Object.entries(sides)) {
+          await w.dbg.sendCommand("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
+          await w.js(`document.querySelectorAll("details").forEach((d) => { if (d.dataset.wasOpen === undefined) d.dataset.wasOpen = d.open; d.open = ${state === "open"} || d.dataset.wasOpen === "true"; }); 0`);
+          await w.dbg.sendCommand("DOM.enable");
+          await w.dbg.sendCommand("CSS.enable");
+          const { root } = await w.dbg.sendCommand("DOM.getDocument", { depth: -1 });
+          const { nodeIds } = await w.dbg.sendCommand("DOM.querySelectorAll", { nodeId: root.nodeId, selector: "button,a,input,select,summary,label,li,textarea" });
+          const forced = { hover: ["hover"], focus: ["focus", "focus-visible"], active: ["active"] }[state] ?? [];
+          await Promise.all(nodeIds.map((nodeId) => w.dbg.sendCommand("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: forced })));
+          got[side] = await w.js(SNAP);
+        }
+        snapshots++;
+        log(`${collapsed} ${width} ${state} elements=${got.base.length}`);
+        if (got.base.length !== got.new.length) diffs.set("COUNT " + got.base.length + " vs " + got.new.length, []);
+        const n = Math.min(got.base.length, got.new.length);
+        for (let k = 0; k < n; k++) {
+          compared++;
+          if (got.base[k] === got.new[k]) continue;
+          const [id, i, tag, ...a] = got.base[k].split("|");
+          const [id2, i2, tag2, ...b] = got.new[k].split("|");
+          if (id !== id2 || tag !== tag2) { diffs.set("STRUCT " + id + " " + tag + " vs " + id2 + " " + tag2, []); break; }
+          const pa = JSON.parse(a.join("|")), pb = JSON.parse(b.join("|"));
+          const keys = [...new Set([...Object.keys(pa), ...Object.keys(pb)])].filter((p) => pa[p] !== pb[p]);
+          const sig = tag + " " + keys.filter((p) => p !== "rect").map((p) => `${p}: ${pa[p]} -> ${pb[p]}`).join("; ") + (keys.includes("rect") ? " [rect]" : "");
+          const where = `${id}:${i}@${width}${collapsed ? "c" : ""}:${state} ${keys.includes("rect") ? pa.rect + " -> " + pb.rect : ""}`;
+          if (!diffs.has(sig)) diffs.set(sig, []);
+          diffs.get(sig).push(where);
+        }
+      }
+    }
+    console.log("done collapsed=" + collapsed);
+  }
+  const lines = [...diffs].sort((a, b) => b[1].length - a[1].length).map(([sig, w]) => `${w.length}x ${sig}\n    e.g. ${w.slice(0, 3).join(" | ")}`);
+  fs.writeFileSync(path.join(S, "diffs.txt"), lines.join("\n"));
+  console.log(`snapshots ${snapshots}, element comparisons ${compared}, distinct differences ${diffs.size}`);
+  app.quit();
+});

@@ -1,6 +1,20 @@
 import type { StatusResource } from "@pokemon-memory-reader/api/schemas";
 import type { ManualPicksBody } from "@pokemon-memory-reader/internal/manual-picks-route";
 import { useState } from "react";
+import {
+  BODY,
+  BODY_MUTED,
+  BUTTON,
+  BUTTON_QUIET,
+  CARD,
+  FOCUS_RING,
+  FORM_GRID,
+  HEADLINE,
+  INPUT,
+  SETTING,
+  SETTING_LABEL,
+  TOGGLE,
+} from "./ui";
 import type { Polled } from "./useInternal";
 
 type Candidate = ManualPicksBody["candidates"][number];
@@ -48,23 +62,23 @@ function Candidates({
   const baseAllowed = selected?.baseEligible === true;
   if (body.candidates.length === 0)
     return (
-      <p className="body muted">No profile is a candidate for this ROM.</p>
+      <p className={BODY_MUTED}>No profile is a candidate for this ROM.</p>
     );
   return (
     <form
-      className="pick-form"
+      className={FORM_GRID}
       onSubmit={(event) => {
         event.preventDefault();
         if (selected) onPick(selected.id, baseAllowed ? scope : "rom");
       }}
     >
-      <div className="setting">
-        <label className="setting-label" htmlFor="pick-profile">
+      <div data-setting="" className={SETTING}>
+        <label className={SETTING_LABEL} htmlFor="pick-profile">
           Profile
         </label>
         <select
           id="pick-profile"
-          className="input"
+          className={INPUT}
           value={chosen}
           onChange={(event) => setChosen(event.target.value)}
         >
@@ -77,20 +91,22 @@ function Candidates({
         </select>
       </div>
       {baseAllowed ? (
-        <fieldset className="setting">
-          <legend className="setting-label">Remember it for</legend>
-          <label className="toggle">
+        <fieldset data-setting="" className={SETTING}>
+          <legend className={SETTING_LABEL}>Remember it for</legend>
+          <label className={TOGGLE}>
             <input
               type="radio"
+              className={FOCUS_RING}
               name="pick-scope"
               checked={scope === "rom"}
               onChange={() => setScope("rom")}
             />
             This ROM only
           </label>
-          <label className="toggle">
+          <label className={TOGGLE}>
             <input
               type="radio"
+              className={FOCUS_RING}
               name="pick-scope"
               checked={scope === "base"}
               onChange={() => setScope("base")}
@@ -99,7 +115,7 @@ function Candidates({
           </label>
         </fieldset>
       ) : null}
-      <button type="submit" className="button" disabled={busy || !selected}>
+      <button type="submit" className={BUTTON} disabled={busy || !selected}>
         Use this profile
       </button>
     </form>
@@ -127,18 +143,18 @@ export function ManualPickSection({
   const block = pickBlock(status);
   const manual = status?.state === "game" && status.game?.match === "manual";
   return (
-    <section className="card" aria-labelledby="set-pick">
-      <h3 className="headline" id="set-pick">
+    <section className={CARD} aria-labelledby="set-pick">
+      <h3 className={HEADLINE} id="set-pick">
         Game profile
       </h3>
       {manual ? (
-        <div className="pick-current">
-          <p className="body">
+        <div className="mb-4">
+          <p className={BODY}>
             Using {status?.game?.name} because you picked it.
           </p>
           <button
             type="button"
-            className="button button-quiet"
+            className={BUTTON_QUIET}
             disabled={busy}
             onClick={onForget}
           >
@@ -147,11 +163,11 @@ export function ManualPickSection({
         </div>
       ) : null}
       {block !== null ? (
-        <p className="body muted">{block}</p>
+        <p className={BODY_MUTED}>{block}</p>
       ) : picks === null ? null : picks.kind === "loading" ? (
-        <p className="body muted">Reading the candidate profiles.</p>
+        <p className={BODY_MUTED}>Reading the candidate profiles.</p>
       ) : picks.kind === "unavailable" ? (
-        <p className="body muted" role="alert">
+        <p className={BODY_MUTED} role="alert">
           The candidate profiles can't be read right now. {picks.message}
         </p>
       ) : (

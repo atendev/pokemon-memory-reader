@@ -11,10 +11,16 @@ const PATHS: Record<ScreenId | "about", string> = {
 };
 
 /** A 24 px line icon for the sidebar. Decorative: the link's text or label names it. */
-export function Icon({ name }: { name: ScreenId | "about" }) {
+export function Icon({
+  name,
+  className = "",
+}: {
+  name: ScreenId | "about";
+  className?: string;
+}) {
   return (
     <svg
-      className="icon"
+      className={`flex-none ${className}`}
       viewBox="0 0 24 24"
       width="24"
       height="24"
