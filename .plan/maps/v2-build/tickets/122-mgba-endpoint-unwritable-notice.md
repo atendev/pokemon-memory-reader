@@ -1,6 +1,8 @@
 ---
 type: task
 blocked_by: []
+claimed_by: wfm-v2-build-master-1796782451
+claimed_at: 2026-12-09T02:33:05Z
 ---
 
 # Tell the owner when the mGBA endpoint can't be written into a script
