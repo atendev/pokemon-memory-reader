@@ -18,8 +18,6 @@ import {
 import { orDash, refName } from "./display";
 import { HpBar } from "./PartyScreen";
 import {
-  BADGE,
-  BADGES,
   BODY_MUTED,
   CAPTION_MUTED,
   CARD,
@@ -67,6 +65,9 @@ function Types({ types }: { types: readonly Type[] | null }) {
 
 const STAGES = ["atk", "def", "spa", "spd", "spe", "acc", "eva"] as const;
 const STATS = ["hp", "atk", "def", "spa", "spd", "spe"] as const;
+
+const BATTLE_BADGES = "m-0 flex flex-wrap gap-2";
+const BATTLE_BADGE = `rounded-[8px] bg-surface-2 px-2 py-1 wrap-anywhere ${FOOTNOTE}`;
 
 function BattlerCard({ battler, full }: { battler: Battler; full: boolean }) {
   const stages = STAGES.filter((key) => battler.statStages[key] !== 0);
@@ -149,9 +150,13 @@ function BattlerCard({ battler, full }: { battler: Battler; full: boolean }) {
             ))}
           </dl>
           {stages.length > 0 ? (
-            <p className={`${BADGES} ${FOOTNOTE}`}>
+            <p data-badges="stage" className={BATTLE_BADGES}>
               {stages.map((key) => (
-                <span key={key} className={`${BADGE} tabular-nums`}>
+                <span
+                  key={key}
+                  data-badge="stage"
+                  className={`${BATTLE_BADGE} tabular-nums`}
+                >
                   {key.toUpperCase()} {battler.statStages[key] > 0 ? "+" : ""}
                   {battler.statStages[key]}
                 </span>
@@ -421,9 +426,9 @@ function Field({ field }: { field: ActiveBattle["field"] }) {
     items.length === 0 ? null : (
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <span className={FOOTNOTE_MUTED}>{label}</span>
-        <span className={BADGES}>
+        <span data-badges="field" className={BATTLE_BADGES}>
           {items.map((item) => (
-            <span key={item.key} className={BADGE}>
+            <span key={item.key} data-badge="field" className={BATTLE_BADGE}>
               {item.label}
             </span>
           ))}

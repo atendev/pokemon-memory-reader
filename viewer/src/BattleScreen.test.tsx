@@ -19,6 +19,20 @@ function artClasses(html: string, kind: "tile" | "dot"): string[] {
     .flatMap((tag) => /class="([^"]*)"/.exec(tag)?.[1]?.split(" ") ?? []);
 }
 
+/** The class list of every Battle badge of one kind, and of each row that holds them. */
+function badgeClasses(html: string, kind: "stage" | "field") {
+  const classesOf = (marker: string) =>
+    [
+      ...html.matchAll(
+        new RegExp(`<\\w+ ${marker}="${kind}" class="([^"]*)"`, "g"),
+      ),
+    ].map((match) => match[1]?.split(" ") ?? []);
+  return {
+    badges: classesOf("data-badge"),
+    rows: classesOf("data-badges"),
+  };
+}
+
 const ready = (value: Battle) => ({ kind: "ready", value }) as const;
 const render = (battle: Battle) =>
   renderToStaticMarkup(<BattleScreen battle={ready(battle)} />);
@@ -174,6 +188,18 @@ describe("a wild battle", () => {
     expect(html).toContain("Oran Berry");
     expect(html).toContain("poison");
     expect(html.match(/data-stats=/g)).toHaveLength(1);
+  });
+
+  test("stat stage badges are chips, without the Trainer card's margin and tile height", () => {
+    const { badges, rows } = badgeClasses(html, "stage");
+    expect(badges).toHaveLength(2);
+    expect(rows).toHaveLength(1);
+    for (const classes of badges) {
+      expect(classes).toContain("py-1");
+      expect(classes).not.toContain("min-h-15");
+    }
+    expect(rows[0]).toContain("m-0");
+    expect(rows[0]).not.toContain("mt-6");
   });
 
   test("shows no field card while nothing is active", () => {
@@ -410,6 +436,20 @@ describe("a double battle", () => {
     expect(html).toContain("Spikes ×3");
     expect(html).not.toContain("Reflect");
     expect(html).not.toContain("Terrain");
+  });
+
+  test("field badges are chips, without the Trainer card's margin and tile height", () => {
+    const { badges, rows } = badgeClasses(html, "field");
+    expect(badges).toHaveLength(3);
+    expect(rows).toHaveLength(3);
+    for (const classes of badges) {
+      expect(classes).toContain("py-1");
+      expect(classes).not.toContain("min-h-15");
+    }
+    for (const classes of rows) {
+      expect(classes).toContain("m-0");
+      expect(classes).not.toContain("mt-6");
+    }
   });
 
   test("still hides the unrevealed mon", () => {

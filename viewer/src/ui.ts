@@ -61,9 +61,5 @@ export const FACT = "min-w-0";
 export const FACT_LABEL = `${CAPTION} ${MUTED}`;
 export const FACT_VALUE = "m-0 wrap-anywhere";
 
-export const BADGES = "mx-0 mt-6 mb-0 flex flex-wrap gap-2";
-export const BADGE =
-  "flex min-h-15 min-w-0 flex-col items-center justify-center gap-0.5 rounded-[8px] bg-surface-2 p-1 text-center wrap-anywhere";
-
 export const VISUALLY_HIDDEN =
   "absolute h-px w-px overflow-hidden whitespace-nowrap [clip-path:inset(50%)]";
