@@ -122,31 +122,41 @@ describe("release-api.yml", () => {
     expect(workflow.jobs.publish?.needs).toContain("package");
     expect(text.match(/gh release create/g)).toHaveLength(1);
   });
+  const body = (tag: string, ...extra: string[]) =>
+    Bun.spawnSync(
+      [
+        "bun",
+        "scripts/check-release-ref.ts",
+        "body",
+        "--tag",
+        tag,
+        "--kind",
+        "api",
+        "--repo",
+        "a/b",
+        "--notes",
+        "api/release-notes.md",
+        "--out",
+        join(tmpdir(), "release-api-body-test.md"),
+        ...extra,
+      ],
+      { cwd: root },
+    );
   test("a real run fails on a tag whose changelog section is missing, and a dry run builds a placeholder", () => {
-    const body = (...extra: string[]) =>
-      Bun.spawnSync(
-        [
-          "bun",
-          "scripts/check-release-ref.ts",
-          "body",
-          "--tag",
-          "api-v9.9.9-test.1",
-          "--kind",
-          "api",
-          "--repo",
-          "a/b",
-          "--notes",
-          "api/release-notes.md",
-          "--out",
-          join(tmpdir(), "release-api-body-test.md"),
-          ...extra,
-        ],
-        { cwd: root },
-      );
-    const real = body();
+    const real = body("api-v9.9.9-test.1");
     expect(real.exitCode).toBe(1);
     expect(real.stderr.toString()).toContain("api/CHANGELOG.md has no section");
-    expect(body("--dry-run").exitCode).toBe(0);
+    expect(body("api-v9.9.9-test.1", "--dry-run").exitCode).toBe(0);
+  });
+  test("api/CHANGELOG.md has a section for the package version and for the beta, so a real run finds it", () => {
+    const { version } = JSON.parse(
+      readFileSync(join(root, "api/package.json"), "utf8"),
+    ) as { version: string };
+    for (const v of [version, "2.0.0-beta.1"]) {
+      const real = body(`api-v${v}`);
+      expect(real.stderr.toString()).toBe("");
+      expect(real.exitCode).toBe(0);
+    }
   });
 });
 
