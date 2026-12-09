@@ -462,7 +462,7 @@ function ActiveView({ battle }: { battle: ActiveBattle }) {
   return (
     <>
       <Title>Battle</Title>
-      <div className="mx-0 my-4 grid grid-cols-[1fr] items-start gap-4 min-[1100px]:grid-cols-[1fr_auto_1fr]">
+      <div className="mx-0 my-4 grid grid-cols-[1fr] items-[start] gap-4 min-[1100px]:grid-cols-[1fr_auto_1fr]">
         <Side label="You" battlers={battle.player.active} full />
         <span
           className={`justify-self-center ${HEADLINE} ${MUTED}`}

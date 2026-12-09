@@ -3,11 +3,10 @@
  * the web: 8 px grid, 16 px page margin (24 px from 720 px), 12 px card radius, 44 px minimum hit
  * target, 11 px type floor.
  *
- * Tailwind 4 through bun-plugin-tailwind (scripts/build-exe.ts). The theme and utilities layers
- * load, so utility classes work in components and the tokens below become `bg-surface`,
- * `text-label-2` and the like. Preflight does not load: this sheet already carries its own reset
- * and the viewer's look depends on it. The component rules sit in `@layer components`, which a
- * utility class overrides.
+ * Tailwind 4 through bun-plugin-tailwind (scripts/build-exe.ts). Components style themselves with
+ * utility classes, shared lists live in ui.ts, and the tokens below become `bg-surface`,
+ * `text-label-2` and the like. Preflight does not load: the base layer is the reset and the
+ * viewer's look depends on it.
  */
 @layer theme, base, utilities;
 @import "tailwindcss/theme.css" layer(theme);
@@ -36,4 +35,23 @@
   --font-sans:
     -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI",
     Roboto, system-ui, sans-serif;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--color-label);
+    font: 400 17px / 22px var(--font-sans);
+    letter-spacing: -0.024em;
+    -webkit-font-smoothing: antialiased;
+  }
 }
