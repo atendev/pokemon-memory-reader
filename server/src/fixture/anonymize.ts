@@ -119,7 +119,10 @@ const KEY_PROBES = [
  * random key, and a byte that did not change in the game does not change in the file. Nothing
  * stores the key, so the original IDs stay hidden. The player's trainer ID is tried first, then
  * the lead party Pokémon's OT ID. Returns `undefined` when neither is in both captures or they
- * differ by nothing (a different save, or a sequence that was not anonymized).
+ * differ by nothing (a different save, or a sequence that was not anonymized). It is best effort:
+ * if the lead Pokémon changed between captures and no trainer ID is declared, the party probe
+ * returns a key that is not frame 0's. The frame is still anonymized, with a key of its own, and
+ * only the file gets more patches.
  */
 export function recoverGen3Key(
   { regions, located }: Capture,
