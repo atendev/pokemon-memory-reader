@@ -184,8 +184,12 @@ describe("replay", () => {
 
   test("decodes each frame, carrying on from the one before", async () => {
     const decoded = await decodeSequence(await threeFrames());
-    const partySize = (i: number) =>
-      (decoded[i]?.resources.party as { pokemon: unknown[] }).pokemon.length;
+    const partySize = (i: number) => {
+      const party = decoded[i]?.resources.party as
+        | { pokemon: unknown[] }
+        | undefined;
+      return party?.pokemon.length;
+    };
     expect([0, 1, 2].map(partySize)).toEqual([1, 1, 2]);
   });
 
@@ -246,9 +250,12 @@ describe("fixture:capture --append", () => {
     const sequence = await loadSequence(seqPath("walk"));
     expect(sequence.anonymized).toBe(true);
     const decoded = await decodeSequence(sequence);
-    const otName = (i: number) =>
-      (decoded[i]?.resources.party as { pokemon: { ot: { name: string } }[] })
-        .pokemon[0]?.ot.name;
+    const otName = (i: number) => {
+      const party = decoded[i]?.resources.party as
+        | { pokemon: { ot: { name: string } }[] }
+        | undefined;
+      return party?.pokemon.at(0)?.ot.name;
+    };
     expect(otName(0)).toBe(otName(1));
     expect(otName(0)).not.toBe("BRENDAN");
   });
