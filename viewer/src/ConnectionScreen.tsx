@@ -3,7 +3,7 @@ import type { AboutBody } from "@pokemon-memory-reader/internal/about";
 import type { AdaptersBody } from "@pokemon-memory-reader/internal/adapters-route";
 import type { SettingsBody } from "@pokemon-memory-reader/internal/settings-route";
 import { CopyButton } from "./CopyButton";
-import { PROBE_TEXT, PROBLEM_TEXT, STALE_SCRIPT_TEXT } from "./SettingsScreen";
+import { PROBE_TEXT, PROBLEM_TEXT, scriptNote } from "./SettingsScreen";
 import { ADAPTER_LABELS } from "./settings-form";
 import type { Polled } from "./useInternal";
 
@@ -194,9 +194,9 @@ function AdapterSummary({
                 <p className="footnote">
                   {adapterNote(entry, programProtocol)}
                 </p>
-                {entry.scriptStale ? (
+                {scriptNote(entry) ? (
                   <p className="footnote" role="status">
-                    {STALE_SCRIPT_TEXT}
+                    {scriptNote(entry)}
                   </p>
                 ) : null}
               </div>
@@ -229,7 +229,13 @@ export function ConnectionScreen({
 }) {
   const programProtocol = about.kind === "ready" ? about.value.protocol : null;
   const copy = copyFor(status, unsupported, programProtocol);
-  const showInstall = status?.state === "disconnected";
+  // With a rejected host there is no script to download that would connect.
+  const showInstall =
+    status?.state === "disconnected" &&
+    !(
+      adapters.kind === "ready" &&
+      adapters.value.adapters.some((entry) => entry.scriptRejected !== null)
+    );
   return (
     <section className="empty" aria-labelledby="empty-title">
       <h2 id="empty-title" className="title-1">

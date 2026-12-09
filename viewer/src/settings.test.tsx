@@ -37,6 +37,7 @@ const adaptersBody = (
         endpoint: { host: "127.0.0.1", port: 7426 },
         live: true,
         scriptStale: false,
+        scriptRejected: null,
         probe: probe("live"),
       },
       {
@@ -44,6 +45,7 @@ const adaptersBody = (
         endpoint: { host: "127.0.0.1", port: 55355 },
         live: false,
         scriptStale: false,
+        scriptRejected: null,
         probe: probe("usable"),
       },
       {
@@ -51,6 +53,7 @@ const adaptersBody = (
         endpoint: { host: "127.0.0.1", port: 7427 },
         live: false,
         scriptStale: false,
+        scriptRejected: null,
         probe: probe("refused"),
       },
     ],
@@ -244,6 +247,30 @@ describe("the adapter list", () => {
         : body;
     expect(list(stale)).toContain("made for the old endpoint");
     expect(list(body)).not.toContain("made for the old endpoint");
+  });
+
+  test("names a host the script can't carry instead of asking for a reload", () => {
+    const body = adaptersBody("auto");
+    if (body.kind !== "ready") throw new Error("expected a ready body");
+    const html = list({
+      kind: "ready",
+      value: {
+        ...body.value,
+        adapters: body.value.adapters.map((a) =>
+          a.id === "mgba"
+            ? {
+                ...a,
+                endpoint: { host: "emulator-pc", port: 7426 },
+                scriptStale: true,
+                scriptRejected: "host_name" as const,
+              }
+            : a,
+        ),
+      },
+    });
+    expect(html).toContain("can&#x27;t be written for the host emulator-pc");
+    expect(html).toContain("not a host name");
+    expect(html).not.toContain("Load mgba.lua again");
   });
 
   test("in auto mode lists each adapter, offers a switch to a ready one and a recheck", () => {

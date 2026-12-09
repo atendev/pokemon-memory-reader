@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { join } from "node:path";
+import { hostRejection } from "../../bridges/src/build";
 import viewer from "../../viewer/src/index.html";
 import { LGPL_COMPONENTS } from "../../viewer/src/lgpl";
 import { createBridgeAdapter } from "./adapter/bridge/adapter";
@@ -118,7 +119,12 @@ async function run(
       .join(", ")}`,
   );
 
-  let bridges = await generateBridges({ mgba: settings.adapters.mgba });
+  // A host the script can't carry must not stop the program: `/adapters` tells the owner.
+  let bridges: Readonly<Record<string, string>> = {};
+  const { host } = settings.adapters.mgba;
+  if (hostRejection(host) === null)
+    bridges = await generateBridges({ mgba: settings.adapters.mgba });
+  else log.warn(`the mGBA bridge can't be written for the host ${host}`);
   await installBridges(dataFolder, bridges, log);
 
   const icons = createIconService({
@@ -223,9 +229,10 @@ async function run(
     );
   }
   console.log(`Viewer: ${url}`);
-  console.log(
-    `mGBA bridge: ${join(dataFolder, "bridges", "mgba.lua")} or ${url}/bridges/mgba.lua`,
-  );
+  if (bridges.mgba !== undefined)
+    console.log(
+      `mGBA bridge: ${join(dataFolder, "bridges", "mgba.lua")} or ${url}/bridges/mgba.lua`,
+    );
   if (settings.openBrowser) openInBrowser(url);
   // The server is listening, so the check never delays startup.
   update.start();
