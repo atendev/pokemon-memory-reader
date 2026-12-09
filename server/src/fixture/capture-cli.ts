@@ -71,12 +71,13 @@ function parse(argv: readonly string[]): Request {
     throw new UsageError("--anonymize only knows Gen 3.");
   const dumps = new Map<Domain, string>();
   for (const entry of values["from-dump"] ?? []) {
-    const [domain, ...path] = entry.split("=");
-    if (!isRamDomain(domain) || path.length === 0)
+    const [domain, ...rest] = entry.split("=");
+    const path = rest.join("=");
+    if (!isRamDomain(domain) || path === "")
       throw new UsageError(
         `--from-dump takes <domain>=<file> for a RAM domain, not ${entry}`,
       );
-    dumps.set(domain, path.join("="));
+    dumps.set(domain, path);
   }
   return {
     profile,
