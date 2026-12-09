@@ -435,3 +435,27 @@ test("a changed host alone marks the script stale", () => {
   selector.refreshEndpoints();
   expect(stale(selector).mgba).toBe(true);
 });
+
+const rejected = (selector: ReturnType<typeof buildLive>["selector"]) =>
+  Object.fromEntries(
+    selector.list().adapters.map((a) => [a.id, a.scriptRejected]),
+  );
+
+test.each<[string, "host_name" | "wildcard" | null]>([
+  ["emulator-pc", "host_name"],
+  ["0.0.0.0", "wildcard"],
+  ["::", "wildcard"],
+  ["192.168.1.20", null],
+])("an mGBA host of %s is reported as %p", (host, reason) => {
+  const { endpoints, selector } = buildLive("auto", ["mgba"]);
+  endpoints.mgba = { host, port: 5000 };
+  selector.refreshEndpoints();
+  expect(rejected(selector)).toEqual({ mgba: reason, retroarch: null });
+});
+
+test("a host name is no rejection for an adapter with no script", () => {
+  const { endpoints, selector } = buildLive("auto", ["mgba"]);
+  endpoints.retroarch = { host: "emulator-pc", port: 55355 };
+  selector.refreshEndpoints();
+  expect(rejected(selector).retroarch).toBeNull();
+});

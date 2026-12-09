@@ -118,7 +118,13 @@ async function run(
       .join(", ")}`,
   );
 
-  let bridges = await generateBridges({ mgba: settings.adapters.mgba });
+  // A host the script can't carry must not stop the program: `/adapters` tells the owner.
+  let bridges: Readonly<Record<string, string>> = await generateBridges({
+    mgba: settings.adapters.mgba,
+  }).catch((error) => {
+    log.warn("could not generate the mGBA bridge", { error });
+    return {};
+  });
   await installBridges(dataFolder, bridges, log);
 
   const icons = createIconService({
@@ -223,9 +229,10 @@ async function run(
     );
   }
   console.log(`Viewer: ${url}`);
-  console.log(
-    `mGBA bridge: ${join(dataFolder, "bridges", "mgba.lua")} or ${url}/bridges/mgba.lua`,
-  );
+  if (bridges.mgba !== undefined)
+    console.log(
+      `mGBA bridge: ${join(dataFolder, "bridges", "mgba.lua")} or ${url}/bridges/mgba.lua`,
+    );
   if (settings.openBrowser) openInBrowser(url);
   // The server is listening, so the check never delays startup.
   update.start();

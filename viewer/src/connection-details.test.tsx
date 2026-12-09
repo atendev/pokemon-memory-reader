@@ -33,6 +33,7 @@ const entry = (
   endpoint: { host: "127.0.0.1", port },
   live: false,
   scriptStale: false,
+  scriptRejected: null,
   probe: {
     result: "no_reply",
     bridge: null,
@@ -147,6 +148,31 @@ describe("the adapter list", () => {
     });
     expect(html.match(/made for the old endpoint/g)).toHaveLength(1);
   });
+
+  test.each([
+    ["emulator-pc", "host_name", "not a host name"],
+    ["0.0.0.0", "wildcard", "not a wildcard"],
+  ] as const)(
+    "says mgba.lua can't be written for %s, and asks for no reload or download",
+    (host, scriptRejected, reason) => {
+      const html = render({
+        status: status("disconnected"),
+        adapters: adapters([
+          {
+            ...entry("mgba"),
+            endpoint: { host, port: 7426 },
+            scriptStale: true,
+            scriptRejected,
+          },
+        ]),
+      });
+      expect(html).toContain(`can&#x27;t be written for the host ${host}`);
+      expect(html).toContain(reason);
+      expect(html).not.toContain("made for the old endpoint");
+      expect(html).not.toContain("Load mgba.lua again");
+      expect(html).not.toContain("Download mgba.lua");
+    },
+  );
 
   test("says while it is loading and when the list can't be read", () => {
     expect(render({ status: status("disconnected") })).toContain(

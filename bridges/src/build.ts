@@ -26,10 +26,16 @@ function isWildcard(host: string): boolean {
   }
 }
 
+/** Why a bridge can't carry `host`, or null when it can. */
+export function hostRejection(host: string): "host_name" | "wildcard" | null {
+  if (isWildcard(host)) return "wildcard";
+  return isIP(host) === 0 ? "host_name" : null;
+}
+
 /** Throws on settings that would not survive being written into Lua source. */
 export function checkSettings(settings: BridgeSettings): void {
   const { host, port, build } = settings;
-  if (isIP(host) === 0 || isWildcard(host)) {
+  if (hostRejection(host) !== null) {
     throw new Error(
       `bridge host must be an IPv4 or IPv6 literal, not a name or a wildcard: ${host}`,
     );

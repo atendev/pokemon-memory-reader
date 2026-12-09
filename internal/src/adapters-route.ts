@@ -36,6 +36,8 @@ export const adaptersBody = z.object({
       live: z.boolean(),
       /** The adapter's bridge script was installed for an earlier endpoint and no script has connected to the current one since. Always false for an adapter with no script. */
       scriptStale: z.boolean(),
+      /** Why the bridge script can't be written for `endpoint.host`, so the served and installed script is not for it. Null when it can, and for an adapter with no script. */
+      scriptRejected: z.enum(["host_name", "wildcard"]).nullable(),
       probe: z.object({
         result: probeResult,
         bridge: hello.nullable(),

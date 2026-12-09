@@ -269,3 +269,56 @@ test("a live mGBA endpoint change regenerates the served and installed script an
     await rm(dataDir, { recursive: true, force: true });
   }
 }, 30_000);
+
+test("a host the script can't carry starts anyway, is reported on /adapters, and clears on a valid address", async () => {
+  const dataDir = await mkdtemp(join(tmpdir(), "pmr-main-"));
+  const port = await freePort();
+  const bridgePort = await freePort();
+  await writeFile(
+    join(dataDir, "config.json"),
+    JSON.stringify({
+      version: 1,
+      adapters: { mgba: { host: "localhost", port: bridgePort } },
+    }),
+  );
+  const { child } = await startWith([
+    "--port",
+    String(port),
+    "--data-dir",
+    dataDir,
+  ]);
+  const base = `http://127.0.0.1:${port}`;
+  const rejected = async () =>
+    (
+      (await (await fetch(`${base}/adapters`)).json()) as {
+        adapters: { id: string; scriptRejected: string | null }[];
+      }
+    ).adapters.find((a) => a.id === "mgba")?.scriptRejected;
+  const script = () => fetch(`${base}/bridges/mgba.lua`);
+  const setHost = (host: string) =>
+    fetch(`${base}/settings`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ adapters: { mgba: { host } } }),
+    });
+  try {
+    expect(await rejected()).toBe("host_name");
+    expect((await script()).status).toBe(404);
+
+    expect((await setHost("127.0.0.1")).status).toBe(200);
+    const deadline = Date.now() + 5000;
+    while ((await script()).status !== 200) {
+      if (Date.now() > deadline) throw new Error("the script never appeared");
+      await Bun.sleep(50);
+    }
+    expect(await rejected()).toBeNull();
+
+    expect((await setHost("0.0.0.0")).status).toBe(200);
+    expect(await rejected()).toBe("wildcard");
+    expect(await (await script()).text()).toContain("127.0.0.1");
+  } finally {
+    child.kill("SIGKILL");
+    await child.exited;
+    await rm(dataDir, { recursive: true, force: true });
+  }
+}, 30_000);
