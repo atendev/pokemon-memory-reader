@@ -1,6 +1,6 @@
 # Changelog
 
-Release notes for `@pokemon-memory-reader/api`. Each `api-v*` release takes the section with its version in the heading, and the release workflow fails if that section is missing. Before you tag, set the same version in `api/package.json` and write its section here.
+Release notes for `@pokemon-memory-reader/api`. Each `api-v*` release takes the section with its version in the heading, and the release workflow fails if that section is missing or still has a "To do." line. Before you tag, set the same version in `api/package.json` and write its section here.
 
 ## 2.0.0-beta.1
 

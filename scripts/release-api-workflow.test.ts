@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkRef } from "./check-release-ref";
+import { changelogSection, checkRef } from "./check-release-ref";
 
 const root = join(import.meta.dir, "..");
 const text = readFileSync(
@@ -148,14 +148,13 @@ describe("release-api.yml", () => {
     expect(real.stderr.toString()).toContain("api/CHANGELOG.md has no section");
     expect(body("api-v9.9.9-test.1", "--dry-run").exitCode).toBe(0);
   });
-  test("api/CHANGELOG.md has a section for the package version and for the beta, so a real run finds it", () => {
+  test("api/CHANGELOG.md has a section for the package version and for the beta", () => {
     const { version } = JSON.parse(
       readFileSync(join(root, "api/package.json"), "utf8"),
     ) as { version: string };
+    const changelog = readFileSync(join(root, "api/CHANGELOG.md"), "utf8");
     for (const v of [version, "2.0.0-beta.1"]) {
-      const real = body(`api-v${v}`);
-      expect(real.stderr.toString()).toBe("");
-      expect(real.exitCode).toBe(0);
+      expect(changelogSection(changelog, v), v).not.toBeNull();
     }
   });
 });

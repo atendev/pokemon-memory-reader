@@ -151,13 +151,16 @@ export function changelogSection(
   return section === "" ? null : section;
 }
 
+/** A line left over from the changelog stubs: `To do.`, with or without a list marker. */
+const STUB_LINE = /^\s*(?:(?:[-*+]|\d+\.)\s+)?to do\.?\s*$/im;
+
 export interface BodyInput {
   tag: string;
   kind: ReleaseKind;
   repo: string;
   changelog: string | null;
   notes: string;
-  /** A dry run has no changelog section to find, so it gets a placeholder instead of an error. */
+  /** A dry run may have a missing or unfilled changelog section: it gets a placeholder or the stub instead of an error. */
   dryRun: boolean;
 }
 
@@ -169,6 +172,11 @@ export function buildBody(input: BodyInput): string {
     input.changelog === null
       ? null
       : changelogSection(input.changelog, parsed.version);
+  if (section !== null && !input.dryRun && STUB_LINE.test(section)) {
+    throw new Error(
+      `${CHANGELOG_FILE[input.kind]} still has a "To do." line in the section for ${parsed.version}. Replace it with the release notes before tagging.`,
+    );
+  }
   let main = section;
   if (main === null) {
     if (!input.dryRun) {
