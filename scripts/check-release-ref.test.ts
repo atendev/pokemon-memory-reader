@@ -1,8 +1,17 @@
-import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { afterAll, describe, expect, test } from "bun:test";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   buildBody,
+  CHANGELOG_FILE,
   changelogSection,
   checkRef,
   lintBodyLinks,
@@ -174,6 +183,35 @@ describe("release body", () => {
     });
     expect(body).toBe("First beta.\n\n### Running this build\n\n- note\n");
   });
+  test("a real release fails on a To do line left in its section, for the app and the API", () => {
+    const stubs = [
+      "- To do.",
+      "To do.",
+      "  * to do",
+      "+ To do.  ",
+      "1. To do.",
+    ];
+    for (const [kind, tag, file] of [
+      ["app", "v2.0.0-beta.1", "CHANGELOG.md"],
+      ["api", "api-v2.0.0-beta.1", "api/CHANGELOG.md"],
+    ] as const) {
+      for (const line of stubs) {
+        const changelog = `## 2.0.0-beta.1\r\n\r\n### Fixes\r\n\r\n${line}\r\n`;
+        const input = { ...base, kind, tag, changelog };
+        expect(() => buildBody(input), line).toThrow(
+          `${file} still has a "To do." line in the section for 2.0.0-beta.1`,
+        );
+        expect(buildBody({ ...input, dryRun: true })).toContain("### Fixes");
+      }
+    }
+  });
+  test("prose about things to do, and a stub in another section, pass", () => {
+    const changelog =
+      "## 2.0.0-beta.1\n\n- Nothing left to do.\n- To do lists now save.\n\n## 2.0.0-alpha.0\n\n- To do.\n";
+    expect(buildBody({ ...base, changelog })).toContain(
+      "To do lists now save.",
+    );
+  });
   test("a bad link in the section fails the body", () => {
     const changelog = `## 2.0.0-beta.1\n\nSee https://github.com/${repo}/blob/main/README.md`;
     expect(() => buildBody({ ...base, changelog })).toThrow(
@@ -186,7 +224,7 @@ describe("the committed changelog and notes", () => {
   const root = join(import.meta.dir, "..");
   const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8");
 
-  test("CHANGELOG.md has a section for the beta that the body step finds", () => {
+  test("CHANGELOG.md has a section for the beta that a dry run puts in the body", () => {
     expect(changelogSection(changelog, "2.0.0-beta.1")).not.toBeNull();
     const body = buildBody({
       tag: "v2.0.0-beta.1",
@@ -194,7 +232,7 @@ describe("the committed changelog and notes", () => {
       repo: "atendev/pokemon-memory-reader",
       changelog,
       notes: readFileSync(join(root, "scripts/release-notes.md"), "utf8"),
-      dryRun: false,
+      dryRun: true,
     });
     expect(body).not.toContain("{{");
   });
@@ -216,12 +254,66 @@ describe("the committed changelog and notes", () => {
       repo: "atendev/pokemon-memory-reader",
       changelog,
       notes: readFileSync(join(root, "scripts/release-notes.md"), "utf8"),
-      dryRun: false,
+      dryRun: true,
     });
     const links = [
       ...body.matchAll(/https:\/\/github\.com\/[^\s)]*\/README\.md#([\w-]+)/g),
     ].map((m) => m[1] as string);
     expect(links).toContain("windows-smartscreen");
     for (const anchor of links) expect(anchors.has(anchor)).toBe(true);
+  });
+});
+
+describe("the body command", () => {
+  const root = join(import.meta.dir, "..");
+  const run = (cwd: string, tag: string, kind: string, ...extra: string[]) =>
+    Bun.spawnSync(
+      [
+        "bun",
+        join(root, "scripts/check-release-ref.ts"),
+        "body",
+        "--tag",
+        tag,
+        "--kind",
+        kind,
+        "--repo",
+        "a/b",
+        "--notes",
+        join(root, "scripts/release-notes.md"),
+        "--out",
+        join(dir, `${kind}${extra.join("")}-body.md`),
+        ...extra,
+      ],
+      { cwd },
+    );
+  const dir = mkdtempSync(join(tmpdir(), "release-stub-"));
+  mkdirSync(join(dir, "api"));
+  for (const file of Object.values(CHANGELOG_FILE)) {
+    writeFileSync(join(dir, file), "## 2.0.0-beta.1\n\n- To do.\n");
+  }
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  test.each([
+    ["app", "v2.0.0-beta.1"],
+    ["api", "api-v2.0.0-beta.1"],
+  ] as const)(
+    "a tagged %s release with an unfilled stub fails and writes no body",
+    (kind, tag) => {
+      const real = run(dir, tag, kind);
+      expect(real.exitCode).toBe(1);
+      expect(real.stderr.toString()).toContain(
+        `error: ${CHANGELOG_FILE[kind]} still has a "To do." line`,
+      );
+      expect(existsSync(join(dir, `${kind}-body.md`))).toBe(false);
+    },
+  );
+
+  test.each([
+    ["app", "v2.0.0-beta.1"],
+    ["api", "api-v2.0.0-beta.1"],
+  ] as const)("a dry run of the committed %s changelog passes", (kind, tag) => {
+    const dry = run(root, tag, kind, "--dry-run");
+    expect(dry.stderr.toString()).toBe("");
+    expect(dry.exitCode).toBe(0);
   });
 });
