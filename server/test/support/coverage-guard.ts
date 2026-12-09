@@ -8,6 +8,7 @@ import {
   requiredFor,
   SMOKE_STATES,
 } from "../fixtures/coverage";
+import { verifiedProblems } from "./golden-checks";
 
 /** What the fixture folder holds for one state of one profile. */
 export interface FoundState {
@@ -18,6 +19,8 @@ export interface FoundState {
   readonly verified: readonly string[] | null;
   /** Why the golden couldn't be read. */
   readonly goldenProblem: string | null;
+  /** What is wrong with the `verified` list itself, from `verifiedProblems`. */
+  readonly verifiedProblems: readonly string[];
 }
 
 /** `<profile-id>` to `<slug>` to what was found. */
@@ -58,6 +61,7 @@ export async function scanFixtures(root: string): Promise<FixtureIndex> {
         draft: false,
         verified: null,
         goldenProblem: null,
+        verifiedProblems: [],
       };
       let next: FoundState = { ...prior, [kind[1]]: true };
       if (kind[1] === "golden") {
@@ -69,7 +73,14 @@ export async function scanFixtures(root: string): Promise<FixtureIndex> {
             verified.some((v) => typeof v !== "string")
           )
             throw new Error("`verified` isn't a list of strings");
-          next = { ...next, verified: verified as string[] };
+          next = {
+            ...next,
+            verified: verified as string[],
+            verifiedProblems: verifiedProblems(
+              verified as string[],
+              json.resources,
+            ),
+          };
         } catch (error) {
           next = { ...next, goldenProblem: (error as Error).message };
         }
@@ -161,6 +172,8 @@ export function checkCoverage(inputs: CoverageInputs): CoverageReport {
         failures.push(
           `${id}/${slug}: the golden is unreadable (${found.goldenProblem})`,
         );
+      for (const problem of found.verifiedProblems)
+        failures.push(`${id}/${slug}: ${problem}`);
     }
     if (format === null) continue;
     for (const state of required(format, 1))
