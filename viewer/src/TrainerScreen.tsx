@@ -15,8 +15,6 @@ import {
   pocketLabel,
 } from "./trainer";
 import {
-  BADGE,
-  BADGES,
   BODY_MUTED,
   CAPTION,
   CAPTION_MUTED,
@@ -31,6 +29,10 @@ import {
   TITLE,
 } from "./ui";
 import type { Loaded } from "./useResource";
+
+const BADGES = "mx-0 mt-6 mb-0 flex flex-wrap gap-2";
+const BADGE =
+  "flex min-h-15 min-w-0 flex-col items-center justify-center gap-0.5 rounded-[8px] bg-surface-2 p-1 text-center wrap-anywhere";
 
 function Heading() {
   return (
