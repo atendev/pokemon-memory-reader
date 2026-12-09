@@ -7,12 +7,15 @@
 /** A path into a golden's `resources`, written the way `diffValues` writes it: `party.pokemon[0].level`. */
 const STEP = /([^.[\]]+)|\[(\d+)\]/g;
 
+const WELL_FORMED = /^[^.[\]]+(\.[^.[\]]+|\[\d+\])*$/;
+
 export type Resolved =
   | { readonly found: true; readonly value: unknown }
   | { readonly found: false };
 
 /** Follows a `verified` path through the resources. `found` is false when a key or index isn't there. */
 export function resolvePath(root: unknown, path: string): Resolved {
+  if (!WELL_FORMED.test(path)) return { found: false };
   let value: unknown = root;
   for (const [, key, index] of path.matchAll(STEP)) {
     if (index !== undefined) {

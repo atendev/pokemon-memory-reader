@@ -30,6 +30,15 @@ describe("resolvePath", () => {
     expect(resolvePath(resources, "party.nope").found).toBe(false);
     expect(resolvePath(resources, "party.pokemon.level").found).toBe(false);
     expect(resolvePath(resources, "battle.active.deeper").found).toBe(false);
+    for (const bad of [
+      "",
+      ".party",
+      "party..pokemon",
+      "party.pokemon[]",
+      "party[0",
+      "party pokemon!",
+    ])
+      expect(resolvePath(resources, bad).found, bad).toBe(false);
   });
 });
 
