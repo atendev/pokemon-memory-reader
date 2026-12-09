@@ -1265,3 +1265,51 @@ test("without a picks dependency the manual-picks routes do not exist", async ()
   );
   expect(response.status).toBe(404);
 });
+
+test.each([
+  ["mgba", "emulator-pc", "must be an IP address, not a host name"],
+  [
+    "mgba",
+    "0.0.0.0",
+    "must be a specific address, not a wildcard like 0.0.0.0 or ::",
+  ],
+  ["bizhawk", "localhost", "must be an IP address, not a host name"],
+  [
+    "bizhawk",
+    "::",
+    "must be a specific address, not a wildcard like 0.0.0.0 or ::",
+  ],
+])(
+  "a save of %s host %s is refused with the reason and writes nothing",
+  async (adapter, host, reason) => {
+    const app = await everything();
+    const response = await app.request(
+      "/settings",
+      put({ adapters: { [adapter]: { host } } }),
+      loopback,
+    );
+    expect(response.status).toBe(400);
+    expect(internalErrorBody.parse(await response.json()).error).toEqual({
+      code: "invalid_setting",
+      message: `adapters.${adapter}.host: ${reason}`,
+    });
+    expect(await Bun.file(paths().configFile).exists()).toBe(false);
+  },
+);
+
+test.each(["emulator-pc", "0.0.0.0"])(
+  "a save of the RetroArch host %s is accepted",
+  async (host) => {
+    const app = await everything();
+    const response = await app.request(
+      "/settings",
+      put({ adapters: { retroarch: { host } } }),
+      loopback,
+    );
+    expect(response.status).toBe(200);
+    const file = (await readFileJson()) as {
+      adapters: { retroarch: { host: string } };
+    };
+    expect(file.adapters.retroarch.host).toBe(host);
+  },
+);

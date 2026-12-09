@@ -211,3 +211,57 @@ test("mergeSettings patches one level into adapters and icons without touching t
   });
   expect(DEFAULT_SETTINGS.pollHz).toBe(20);
 });
+
+const NOT_A_NAME = "must be an IP address, not a host name";
+const NOT_A_WILDCARD =
+  "must be a specific address, not a wildcard like 0.0.0.0 or ::";
+
+test.each([
+  ["mgba", "emulator-pc", NOT_A_NAME],
+  ["mgba", "0.0.0.0", NOT_A_WILDCARD],
+  ["mgba", "0:0::0", NOT_A_WILDCARD],
+  ["bizhawk", "localhost", NOT_A_NAME],
+  ["bizhawk", "::", NOT_A_WILDCARD],
+  ["bizhawk", "::ffff:0.0.0.0", NOT_A_WILDCARD],
+] as const)(
+  "a %s host of %s falls back to loopback with one warning and keeps the port",
+  (adapter, host, reason) => {
+    const parsed = parseConfigText(
+      JSON.stringify({ adapters: { [adapter]: { host, port: 9000 } } }),
+    );
+    expect(parsed.settings.adapters[adapter]).toEqual({
+      host: "127.0.0.1",
+      port: 9000,
+    });
+    expect(parsed.issues).toEqual([
+      {
+        level: "warn",
+        message: `adapters.${adapter}.host is invalid (${reason}), got ${JSON.stringify(host)}, using "127.0.0.1"`,
+      },
+    ]);
+    expect(parsed.refusal).toBeNull();
+  },
+);
+
+test.each(["192.168.1.20", "::1"])(
+  "an IP literal such as %s is kept for the mGBA and BizHawk hosts",
+  (host) => {
+    const parsed = parseConfigText(
+      JSON.stringify({ adapters: { mgba: { host }, bizhawk: { host } } }),
+    );
+    expect(parsed.settings.adapters.mgba.host).toBe(host);
+    expect(parsed.settings.adapters.bizhawk.host).toBe(host);
+    expect(parsed.issues).toEqual([]);
+  },
+);
+
+test.each(["emulator-pc", "0.0.0.0"])(
+  "the RetroArch host stays any non-empty string, such as %s",
+  (host) => {
+    const parsed = parseConfigText(
+      JSON.stringify({ adapters: { retroarch: { host } } }),
+    );
+    expect(parsed.settings.adapters.retroarch.host).toBe(host);
+    expect(parsed.issues).toEqual([]);
+  },
+);

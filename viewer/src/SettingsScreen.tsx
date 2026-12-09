@@ -193,20 +193,6 @@ function ToggleInput({
 export const STALE_SCRIPT_TEXT =
   "The script loaded in the emulator was made for the old endpoint. Load mgba.lua again.";
 
-const REJECTION_TEXT = {
-  host_name: "it needs an IP address, not a host name",
-  wildcard: "it needs one IP address, not a wildcard",
-} as const;
-
-/** The note under an adapter about its script. A rejected host wins, since loading the script again would change nothing. */
-export function scriptNote(
-  entry: AdaptersBody["adapters"][number],
-): string | null {
-  if (entry.scriptRejected !== null)
-    return `mgba.lua can't be written for the host ${entry.endpoint.host}: ${REJECTION_TEXT[entry.scriptRejected]}. Set an IP address for mGBA in Settings.`;
-  return entry.scriptStale ? STALE_SCRIPT_TEXT : null;
-}
-
 export const PROBE_TEXT: Readonly<Record<string, string>> = {
   live: "Connected",
   usable: "Ready",
@@ -263,9 +249,9 @@ export function AdapterList({
                   {PROBE_TEXT[result] ?? result}
                   {problem ? `: ${PROBLEM_TEXT[problem] ?? problem}` : ""}
                 </p>
-                {scriptNote(adapter) ? (
+                {adapter.scriptStale ? (
                   <p className={ADAPTER_NOTE} role="status">
-                    {scriptNote(adapter)}
+                    {STALE_SCRIPT_TEXT}
                   </p>
                 ) : null}
               </div>

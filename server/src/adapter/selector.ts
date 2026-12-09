@@ -3,7 +3,6 @@ import type {
   ProbeResult,
 } from "@pokemon-memory-reader/internal/adapters-route";
 import type { InternalErrorCode } from "@pokemon-memory-reader/internal/errors";
-import { hostRejection } from "../../../bridges/src/build";
 import type { Clock } from "../clock";
 import type { Log } from "../log";
 import type {
@@ -511,9 +510,6 @@ export function createSelector(deps: SelectorDeps): Selector {
         endpoint: { ...deps.endpoint(id) },
         live: live?.id === id,
         scriptStale: scriptStale(id),
-        scriptRejected: scriptFor.has(id)
-          ? hostRejection(deps.endpoint(id).host)
-          : null,
         probe: probeOf(id),
       })),
     };
