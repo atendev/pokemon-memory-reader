@@ -626,7 +626,7 @@ active = {
 - `prizeMoney` is the expected payout on a win, null when any input is missing or `gBattleStruct` can't be read. "Last mon" is the trainer's highest occupied party slot. Pay Day money is not included.
   - Gen 1: `wTrainerBaseMoney` (BCD) × last mon's level.
   - Gen 2: `wEnemyTrainerBaseReward` × last mon's level.
-  - Gen 3 and CFRU (`GetTrainerMoneyToGive`): `4 × lastMonLevel × gBattleStruct->moneyMultiplier × gTrainerMoneyTable[classId].value`, × 2 when `BATTLE_TYPE_DOUBLE` is set. Each trainer in a two-opponent battle gets its own amount.
+  - Gen 3 and CFRU (`GetTrainerMoneyToGive`): `4 × lastMonLevel × gBattleStruct->moneyMultiplier × gTrainerMoneyTable[classId].value`, × 2 only in a double battle against one trainer (`BATTLE_TYPE_DOUBLE` set and one opponent). A two-opponent battle is also a double battle, but each trainer gets its own amount, undoubled.
   - The Gen 1-2 formulas come from game knowledge and are confirmed by fixture against `wAmountMoneyWon` and `wBattleReward` after a win. Until then Gen 1-2 `prizeMoney` is null.
 - `items` holds the remaining items in Gen 2, the starting list in Gen 3, and null in Gen 1. `.describe()` says which.
 
