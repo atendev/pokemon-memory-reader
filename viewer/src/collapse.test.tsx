@@ -83,14 +83,15 @@ describe("the app on load", () => {
 
   test("renders the shell with the sidebar and the Party link", () => {
     const page = html(null);
-    expect(page).toContain('class="shell"');
+    expect(page).toContain('data-shell=""');
+    expect(page).not.toContain("data-collapsed");
     expect(page).toContain('href="#/party"');
     expect(page).toContain('aria-expanded="true"');
   });
 
   test("restores a collapsed sidebar from storage", () => {
     const page = html("1");
-    expect(page).toContain("shell shell-collapsed");
+    expect(page).toContain('data-collapsed=""');
     expect(page).toContain('aria-expanded="false"');
   });
 });

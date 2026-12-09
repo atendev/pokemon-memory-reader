@@ -150,10 +150,10 @@ describe("a wild battle", () => {
   test("has a Wild encounter header with kind, format, modes and turn, and no trainer card", () => {
     expect(html).toContain("Wild encounter");
     expect(html).toContain("<dt");
-    expect(html).toMatch(/Kind<\/dt><dd>Wild</);
-    expect(html).toMatch(/Format<\/dt><dd>Single</);
-    expect(html).toMatch(/Modes<\/dt><dd>safari</);
-    expect(html).toMatch(/Turn<\/dt><dd>3</);
+    expect(html).toMatch(/Kind<\/dt><dd[^>]*>Wild</);
+    expect(html).toMatch(/Format<\/dt><dd[^>]*>Single</);
+    expect(html).toMatch(/Modes<\/dt><dd[^>]*>safari</);
+    expect(html).toMatch(/Turn<\/dt><dd[^>]*>3</);
     expect(html).not.toContain("Prize money");
   });
 
@@ -165,7 +165,7 @@ describe("a wild battle", () => {
     expect(html).toContain("Poochyena");
     expect(html).toContain("Oran Berry");
     expect(html).toContain("poison");
-    expect(html.match(/class="stats /g)).toHaveLength(1);
+    expect(html.match(/data-stats=/g)).toHaveLength(1);
   });
 
   test("shows no field card while nothing is active", () => {
@@ -212,9 +212,9 @@ describe("a trainer battle with unrevealed mons", () => {
 
   test("hidden tiles keep their place: the tile count is the party size", () => {
     const html = render(battle);
-    expect(html.match(/class="tile[ "]/g)).toHaveLength(3);
+    expect(html.match(/data-tile=/g)).toHaveLength(3);
     expect(html.match(/tile-hidden/g)).toHaveLength(2);
-    expect(html.match(/class="ball"/g)).toHaveLength(2);
+    expect(html.match(/data-ball=/g)).toHaveLength(2);
     expect(html).toContain("?");
   });
 
@@ -234,7 +234,7 @@ describe("a trainer battle with unrevealed mons", () => {
     expect(html).toContain("Potion");
     // Three mons with HP above 0, one revealed and two not: the count includes the hidden ones.
     expect(html).toMatch(/Pokémon left<\/dt><dd[^>]*>3</);
-    expect(html).toMatch(/Kind<\/dt><dd>Trainer</);
+    expect(html).toMatch(/Kind<\/dt><dd[^>]*>Trainer</);
   });
 
   test("with the setting on, unrevealed tiles render like revealed ones", () => {
@@ -292,7 +292,7 @@ describe("trainer card fallbacks", () => {
     expect(html).toContain(">LASS<");
     expect(html).toContain(">Trainer<");
     expect(html).toMatch(/Prize money<\/dt><dd[^>]*>—</);
-    expect(html).toMatch(/Items<\/dt><dd>—</);
+    expect(html).toMatch(/Items<\/dt><dd[^>]*>—</);
   });
 
   test("kind, format, modes and turn go on the first card only", () => {
@@ -303,7 +303,7 @@ describe("trainer card fallbacks", () => {
   test("a trainer battle with no trainer entry still shows its facts", () => {
     const html = base([]);
     expect(html).toContain("Trainer battle");
-    expect(html).toMatch(/Kind<\/dt><dd>Trainer</);
+    expect(html).toMatch(/Kind<\/dt><dd[^>]*>Trainer</);
   });
 });
 
@@ -383,9 +383,9 @@ describe("a double battle", () => {
     for (const name of ["Treecko", "Torchic", "Poochyena", "Zigzagoon"]) {
       expect(html).toContain(name);
     }
-    expect(html.match(/class="card mon battler"/g)).toHaveLength(4);
+    expect(html.match(/data-battler="shown"/g)).toHaveLength(4);
     expect(html).toContain("Partner");
-    expect(html).toMatch(/Format<\/dt><dd>Double</);
+    expect(html).toMatch(/Format<\/dt><dd[^>]*>Double</);
   });
 
   test("shows one trainer card per entry, with Pokémon left split between them", () => {
@@ -607,7 +607,7 @@ describe("the Battle screen's art", () => {
 
   test("unrevealed tiles request no image at all", () => {
     const html = renderWithIcons(hidden);
-    const tiles = html.match(/<li class="tile tile-hidden">.*?<\/li>/g) ?? [];
+    const tiles = html.match(/<li data-tile="hidden"[^>]*>.*?<\/li>/g) ?? [];
     expect(tiles).toHaveLength(2);
     for (const tile of tiles) expect(tile).not.toContain("<img");
   });

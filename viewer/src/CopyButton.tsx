@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { type CopyOutcome, copyText } from "./copy";
+import { BUTTON_QUIET } from "./ui";
 
 const RESET_MS = 2000;
 
@@ -14,7 +15,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
   return (
     <button
       type="button"
-      className="button button-quiet"
+      className={BUTTON_QUIET}
       aria-label={label}
       onClick={() => void copyText(text).then(setOutcome)}
     >

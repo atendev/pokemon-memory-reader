@@ -1,0 +1,14 @@
+import { mock } from "bun:test";
+import { appendFileSync } from "node:fs";
+import * as server from "react-dom/server";
+
+const real = server.renderToStaticMarkup;
+const exports = { ...server };
+mock.module("react-dom/server", () => ({
+  ...exports,
+  renderToStaticMarkup: (...args: Parameters<typeof real>) => {
+    const html = real(...args);
+    appendFileSync(process.env.CAP as string, `${JSON.stringify(html)}\n`);
+    return html;
+  },
+}));

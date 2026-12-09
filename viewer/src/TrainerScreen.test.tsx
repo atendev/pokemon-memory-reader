@@ -116,7 +116,7 @@ describe("the badge row", () => {
   test("a Gen 2 player gets two labelled rows of eight", () => {
     const names = Array.from({ length: 16 }, (_, i) => `B${i}`);
     const html = render(ready(player({ badges: badges(names, [0, 8, 9]) })));
-    expect(html.match(/<ul class="badge-row"/g)).toHaveLength(2);
+    expect(html.match(/<ul data-badge-row=/g)).toHaveLength(2);
     expect(html).toContain("Johto");
     expect(html).toContain("Kanto");
     expect(html).toContain("3 of 16");

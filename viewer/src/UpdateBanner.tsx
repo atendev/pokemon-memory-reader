@@ -1,5 +1,6 @@
 import type { UpdateBody } from "@pokemon-memory-reader/internal/update";
 import { useCallback, useState } from "react";
+import { BUTTON_QUIET } from "./ui";
 import type { Polled } from "./useInternal";
 
 export const DISMISSED_KEY = "pmr.update.dismissed";
@@ -60,8 +61,12 @@ export function UpdateBannerView({
   if (release === null || update === null) return null;
   const href = safeReleaseUrl(release.url);
   return (
-    <aside className="banner" role="status" aria-label="Update available">
-      <p className="banner-text">
+    <aside
+      className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[12px] border border-blue bg-surface px-4 py-2"
+      role="status"
+      aria-label="Update available"
+    >
+      <p className="m-0">
         Version {release.version} is available. You have {update.current}.
         {href ? (
           <>
@@ -74,7 +79,7 @@ export function UpdateBannerView({
       </p>
       <button
         type="button"
-        className="button button-quiet"
+        className={BUTTON_QUIET}
         onClick={() => onDismiss(release.version)}
       >
         Dismiss

@@ -50,7 +50,7 @@ describe("the party screen", () => {
         party={ready({ pokemon: [mon({ nickname: "LEAFY" }), mon()] })}
       />,
     );
-    expect(html.match(/class="card mon"/g)).toHaveLength(2);
+    expect(html.match(/data-card="mon"/g)).toHaveLength(2);
     expect(html.match(/slot-empty/g)).toHaveLength(4);
     expect(html).toContain("LEAFY");
     expect(html).toContain("Lv. 5");
@@ -88,6 +88,6 @@ describe("the party screen", () => {
       />,
     );
     expect(html).toContain("be read right now");
-    expect(html).not.toContain('class="card mon"');
+    expect(html).not.toContain('data-card="mon"');
   });
 });

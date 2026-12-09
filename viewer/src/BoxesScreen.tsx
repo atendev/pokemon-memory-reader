@@ -11,18 +11,34 @@ import {
 } from "./boxes";
 import { cardTitle, orDash } from "./display";
 import { PartyCard } from "./PartyScreen";
+import {
+  BODY_MUTED,
+  CAPTION_MUTED,
+  CARD,
+  FOOTNOTE,
+  FOOTNOTE_MUTED,
+  HEADLINE,
+  MUTED,
+  PARTY_GRID,
+  READABLE,
+  SELECT_BASE,
+  SUBHEADLINE,
+  TITLE,
+} from "./ui";
 import type { Loaded } from "./useResource";
 
 function Heading() {
   return (
-    <h2 id="boxes-title" className="title-1">
+    <h2 id="boxes-title" className={TITLE}>
       Boxes
     </h2>
   );
 }
 
 function Note({ children }: { children: string }) {
-  return <p className="footnote muted box-note">{children}</p>;
+  return (
+    <p className={`mx-0 mt-2 mb-0 ${READABLE} ${FOOTNOTE_MUTED}`}>{children}</p>
+  );
 }
 
 /** What an unreadable box says depends on why it can't be read in that generation (spec §7.9). */
@@ -31,6 +47,8 @@ function unreadableNote(stale: boolean): string {
     ? "This box can't be read. Without save RAM access only the box the game has open can be read."
     : "This box can't be read. The game's PC storage couldn't be decoded.";
 }
+
+const SLOT = "flex min-h-15 min-w-0 rounded-[8px]";
 
 export function BoxGrid({
   box,
@@ -43,7 +61,8 @@ export function BoxGrid({
 }) {
   return (
     <ul
-      className="box-grid"
+      data-box-grid=""
+      className="mx-0 mt-4 mb-0 grid list-none gap-2 p-0"
       style={{ gridTemplateColumns: `repeat(${gridColumns(box)}, 1fr)` }}
     >
       {box.slots.map((_, slot) => {
@@ -52,9 +71,16 @@ export function BoxGrid({
         const number = slot + 1;
         if (mon === null) {
           return (
-            // biome-ignore lint/suspicious/noArrayIndexKey: slots are positional
-            <li key={slot} className={`box-slot box-slot-${kind}`}>
-              <span className="footnote">
+            <li
+              // biome-ignore lint/suspicious/noArrayIndexKey: slots are positional
+              key={slot}
+              className={`${SLOT} items-center justify-center p-2 text-center ${
+                kind === "corrupt"
+                  ? "border-2 border-red text-red"
+                  : `border border-separator border-dashed ${MUTED}`
+              }`}
+            >
+              <span className={FOOTNOTE}>
                 {kind === "corrupt" ? `Slot ${number}: corrupt` : "Empty"}
               </span>
             </li>
@@ -62,25 +88,26 @@ export function BoxGrid({
         }
         return (
           // biome-ignore lint/suspicious/noArrayIndexKey: slots are positional
-          <li key={slot} className="box-slot box-slot-mon">
+          <li key={slot} className={`${SLOT} bg-surface`}>
             <button
               type="button"
-              className={
-                selected === slot ? "box-mon box-mon-selected" : "box-mon"
-              }
+              className={`flex min-h-15 min-w-0 flex-1 cursor-pointer flex-col gap-0.5 rounded-[8px] border-2 bg-transparent p-2 text-left text-label [font:inherit] ${selected === slot ? "border-blue" : "border-transparent"}`}
               aria-pressed={selected === slot}
               aria-label={`Slot ${number}: ${cardTitle(mon)}, level ${orDash(mon.level)}`}
               onClick={() => onSelect?.(slot)}
             >
               <SpeciesArt
+                className="self-start"
                 variant="menu"
                 id={mon.species.id}
                 name={mon.species.name}
                 type={mon.types?.[0] ?? null}
                 egg={mon.isEgg}
               />
-              <span className="footnote box-mon-name">{cardTitle(mon)}</span>
-              <span className="caption muted tabular">
+              <span className={`${FOOTNOTE} wrap-anywhere`}>
+                {cardTitle(mon)}
+              </span>
+              <span className={`${CAPTION_MUTED} tabular-nums`}>
                 Lv. {orDash(mon.level)}
               </span>
             </button>
@@ -115,7 +142,7 @@ export function BoxesScreen({
     return (
       <section aria-labelledby="boxes-title">
         <Heading />
-        <p className="body muted">Reading the boxes…</p>
+        <p className={BODY_MUTED}>Reading the boxes…</p>
       </section>
     );
   }
@@ -123,7 +150,7 @@ export function BoxesScreen({
     return (
       <section aria-labelledby="boxes-title">
         <Heading />
-        <p className="body muted">
+        <p className={BODY_MUTED}>
           The boxes can't be read right now. They appear as soon as the game
           provides them.
         </p>
@@ -136,7 +163,7 @@ export function BoxesScreen({
     return (
       <section aria-labelledby="boxes-title">
         <Heading />
-        <p className="body muted">The game reports no boxes.</p>
+        <p className={BODY_MUTED}>The game reports no boxes.</p>
       </section>
     );
   }
@@ -145,13 +172,13 @@ export function BoxesScreen({
   return (
     <section aria-labelledby="boxes-title">
       <Heading />
-      <div className="box-bar">
-        <label className="subheadline" htmlFor="box-select">
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <label className={SUBHEADLINE} htmlFor="box-select">
           Box
         </label>
         <select
           id="box-select"
-          className="box-select"
+          className={`${SELECT_BASE} bg-surface`}
           value={box.index}
           onChange={(event) => setChosen(Number(event.target.value))}
         >
@@ -164,7 +191,7 @@ export function BoxesScreen({
           ))}
         </select>
         {box.wallpaper === null ? null : (
-          <span className="footnote muted">Wallpaper {box.wallpaper}</span>
+          <span className={FOOTNOTE_MUTED}>Wallpaper {box.wallpaper}</span>
         )}
       </div>
       {stale ? (
@@ -187,14 +214,16 @@ export function BoxesScreen({
           ) : null}
         </>
       ) : (
-        <p className="card box-unreadable body">{unreadableNote(stale)}</p>
+        <p className={`${CARD} mx-0 mt-4 mb-4 ${READABLE}`}>
+          {unreadableNote(stale)}
+        </p>
       )}
       {mon === null ? null : (
-        <div className="box-detail">
-          <h3 className="headline">
+        <div className={`mt-6 ${READABLE}`}>
+          <h3 className={HEADLINE}>
             {boxName(box)}, slot {(slot ?? 0) + 1}
           </h3>
-          <ul className="party">
+          <ul className={PARTY_GRID}>
             <PartyCard mon={mon} />
           </ul>
         </div>
