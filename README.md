@@ -27,6 +27,21 @@ The macOS builds are ad-hoc signed and not notarized. After unpacking, run `xatt
 
 Windows x64 and Linux x64 are the supported targets. Linux arm64, macOS (x64 and arm64) and Windows arm64 are best effort.
 
+### Update check
+
+The program looks for a newer release when it starts and every 24 hours after that. The check is on by default. It runs once the server is already listening, so it never blocks or delays startup. If you're offline or GitHub refuses the request, it fails quietly.
+
+- **What it sends:** one request to GitHub for this project's release list, `https://api.github.com/repos/atendev/pokemon-memory-reader/releases?per_page=100`. The `User-Agent` header names the program and its version. No game data, settings or account details are sent. GitHub sees your IP address, as it does for any request.
+- **What it receives:** the public list of releases. The program reads each release's version tag, page address, and draft and prerelease flags.
+
+When there's a newer version, the program prints a line in its console and the viewer shows a banner that links to the release page. It never downloads or installs anything.
+
+To turn the check off, open **Settings** in the viewer, clear **Look for a newer release once a day** and select **Save changes**. This applies right away. You can also add `"updateCheck": false` to `config.json` and restart the program. The program prints that file's path when it starts. If it also says the file isn't created yet, create it with this content:
+
+```json
+{ "updateCheck": false }
+```
+
 ## Development
 
 v2 is a Bun workspace with `server/`, `viewer/`, `api/`, `internal/` and `bridges/`. Use the Bun version pinned in `package.json`.
