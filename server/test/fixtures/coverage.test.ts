@@ -11,7 +11,12 @@ import {
   renderCoverage,
   scanFixtures,
 } from "../support/coverage-guard";
-import { COVERAGE_DOC, repoCoverage } from "../support/coverage-report";
+import {
+  COVERAGE_DOC,
+  FIXTURES_ROOT,
+  repoCoverage,
+} from "../support/coverage-report";
+import { limitProblems } from "../support/fixture-limits";
 import { ALL_SUPPORTED } from "../support/supported";
 import {
   PRIMARY_REVISIONS,
@@ -41,6 +46,7 @@ const found = (over: Partial<FoundState> = {}): FoundState => ({
   draft: false,
   verified: ["party.pokemon"],
   goldenProblem: null,
+  verifiedProblems: [],
   ...over,
 });
 
@@ -144,6 +150,22 @@ describe("the coverage guard", () => {
     );
   });
 
+  test("the verified list's own problems fail, each under its fixture", () => {
+    const { failures } = checkCoverage(
+      inputs({
+        profiles: [],
+        index: index({
+          "emerald-us-1.0": {
+            party: found({ verifiedProblems: ["the verified list is odd"] }),
+          },
+        }),
+      }),
+    );
+    expect(failures).toEqual([
+      "emerald-us-1.0/party: the verified list is odd",
+    ]);
+  });
+
   test("a profile's fixture level is checked against its folder", () => {
     const profiles = (fixture: "full" | "smoke" | "none") => [
       { id: "emerald-us-1.0", dataFormat: "gen3", fixture } as const,
@@ -211,6 +233,9 @@ describe("scanFixtures", () => {
       draft: true,
     });
     expect(folder?.get("bad")?.goldenProblem).toContain("verified");
+    expect(folder?.get("party")?.verifiedProblems).toEqual([
+      "the verified list names a, which isn't in the golden's resources",
+    ]);
     expect([...scanned.keys()]).toEqual(["emerald-us-1.0"]);
   });
 
@@ -244,6 +269,14 @@ describe("the repo's fixtures", () => {
   test("the guard finds no failure, which is also the support gate for every format flagged supported", async () => {
     const { report } = await repoCoverage();
     expect(report.failures).toEqual([]);
+  });
+
+  test("every file under fixtures/ is a known kind and within its cap", () => {
+    const testDir = join(FIXTURES_ROOT, "..");
+    expect([
+      ...limitProblems(FIXTURES_ROOT, testDir, true),
+      ...limitProblems(join(testDir, "fixture", "synthetic"), testDir),
+    ]).toEqual([]);
   });
 
   test("docs/coverage.md is generated from the matrix and isn't stale", async () => {

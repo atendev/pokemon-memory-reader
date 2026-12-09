@@ -1,13 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
   buildFixture,
-  FIXTURE_MAX_BYTES,
   type FixtureMeta,
   loadFixture,
   parseFixture,
-  SEQUENCE_MAX_BYTES,
   serializeFixture,
 } from "../../src/fixture/file";
 
@@ -119,36 +116,5 @@ describe("fixture file format", () => {
       ),
     ).toThrow();
     expect(() => parseFixture("{", "x.json")).toThrow(/x\.json: not JSON/);
-  });
-});
-
-describe("committed fixture sizes", () => {
-  const caps: [string, number][] = [
-    [".fixture.json", FIXTURE_MAX_BYTES],
-    [".sequence.json", SEQUENCE_MAX_BYTES],
-  ];
-  test("every committed fixture and sequence file is within its cap", () => {
-    const dirs = [
-      join(import.meta.dir, "..", "fixtures"),
-      join(import.meta.dir, "synthetic"),
-    ];
-    const walk = (dir: string): string[] => {
-      let names: string[];
-      try {
-        names = readdirSync(dir);
-      } catch {
-        return [];
-      }
-      return names.flatMap((name) => {
-        const path = join(dir, name);
-        return statSync(path).isDirectory() ? walk(path) : [path];
-      });
-    };
-    for (const path of dirs.flatMap(walk)) {
-      for (const [suffix, cap] of caps) {
-        if (path.endsWith(suffix))
-          expect(statSync(path).size).toBeLessThanOrEqual(cap);
-      }
-    }
   });
 });
