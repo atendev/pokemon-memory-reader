@@ -1,6 +1,8 @@
 ---
 type: task
 blocked_by: []
+claimed_by: wfm-v2-build-master-1796782451
+claimed_at: 2026-12-09T02:14:27Z
 ---
 
 # `api/CHANGELOG.md` stub for the API package release
