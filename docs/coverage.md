@@ -10,7 +10,7 @@ A data format's `supported` flag may be true only when every primary revision ha
 | --- | --- | --- | --- |
 | gen1 | no | red-us-1.0 | red-us-1.0 0/8 |
 | gen2 | no | crystal-us-1.1 | crystal-us-1.1 0/8 |
-| gen3 | no | emerald-us-1.0, firered-us-1.0, ruby-us-1.0 | emerald-us-1.0 0/8, firered-us-1.0 0/8, ruby-us-1.0 0/8 |
+| gen3 | no | emerald-us-1.0, firered-us-1.0, ruby-us-1.0 | emerald-us-1.0 1/8, firered-us-1.0 0/8, ruby-us-1.0 0/8 |
 | cfru | no | radical-red-4.1 | radical-red-4.1 0/8 |
 
 ## Required states
@@ -48,7 +48,7 @@ Tier 1 states must exist for every primary revision of a supported format. Tier 
 
 | Profile | Data format | Fixture | Fixtures found |
 | --- | --- | --- | --- |
-| emerald-us-1.0 | gen3 | none | 0 |
+| emerald-us-1.0 | gen3 | smoke | 3 |
 | firered-us-1.0 | gen3 | none | 0 |
 | firered-us-1.1 | gen3 | none | 0 |
 | leafgreen-us-1.0 | gen3 | none | 0 |
@@ -63,7 +63,6 @@ Tier 1 states must exist for every primary revision of a supported format. Tier 
 ## Profiles and primary revisions with no fixture
 
 - crystal-us-1.1
-- emerald-us-1.0
 - firered-us-1.0
 - firered-us-1.1
 - leafgreen-us-1.0

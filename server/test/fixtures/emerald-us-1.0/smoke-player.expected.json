@@ -1,0 +1,1222 @@
+{
+  "resources": {
+    "party": {
+      "pokemon": [
+        {
+          "species": {
+            "id": 280,
+            "dex": 255,
+            "name": "TORCHIC"
+          },
+          "nickname": "AA",
+          "ot": {
+            "name": "AAA",
+            "id": 24115,
+            "secretId": 7745,
+            "gender": "male"
+          },
+          "isEgg": false,
+          "eggCycles": null,
+          "level": 8,
+          "experience": 418,
+          "friendship": 93,
+          "types": ["fire"],
+          "hp": 11,
+          "maxHp": 25,
+          "stats": {
+            "hp": 25,
+            "atk": 17,
+            "def": 9,
+            "spa": 17,
+            "spd": 14,
+            "spe": 13
+          },
+          "ivs": {
+            "hp": 4,
+            "atk": 23,
+            "def": 6,
+            "spe": 20,
+            "spa": 17,
+            "spd": 24
+          },
+          "evs": {
+            "hp": 0,
+            "atk": 2,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 4
+          },
+          "status": "poison",
+          "ability": {
+            "id": 66,
+            "name": "BLAZE"
+          },
+          "heldItem": null,
+          "nature": "lonely",
+          "ball": {
+            "id": 4,
+            "name": "POKé BALL"
+          },
+          "pokerus": "none",
+          "moves": [
+            {
+              "id": 10,
+              "name": "SCRATCH",
+              "type": "normal",
+              "pp": 35,
+              "maxPp": 35,
+              "ppUps": 0
+            },
+            {
+              "id": 45,
+              "name": "GROWL",
+              "type": "normal",
+              "pp": 33,
+              "maxPp": 40,
+              "ppUps": 0
+            },
+            {
+              "id": 116,
+              "name": "FOCUS ENERGY",
+              "type": "normal",
+              "pp": 30,
+              "maxPp": 30,
+              "ppUps": 0
+            }
+          ],
+          "met": {
+            "location": {
+              "id": 16,
+              "name": "ROUTE 101"
+            },
+            "level": 5,
+            "game": "emerald",
+            "timeOfDay": null
+          },
+          "personality": 1366610326,
+          "language": 2,
+          "shiny": false,
+          "gender": "male",
+          "hiddenPower": {
+            "type": "rock",
+            "power": 33
+          }
+        },
+        {
+          "species": {
+            "id": 290,
+            "dex": 265,
+            "name": "WURMPLE"
+          },
+          "nickname": "WURMPLE",
+          "ot": {
+            "name": "AAA",
+            "id": 24115,
+            "secretId": 7745,
+            "gender": "male"
+          },
+          "isEgg": false,
+          "eggCycles": null,
+          "level": 4,
+          "experience": 82,
+          "friendship": 83,
+          "types": ["bug"],
+          "hp": 17,
+          "maxHp": 17,
+          "stats": {
+            "hp": 17,
+            "atk": 8,
+            "def": 8,
+            "spa": 6,
+            "spd": 7,
+            "spe": 7
+          },
+          "ivs": {
+            "hp": 8,
+            "atk": 5,
+            "def": 16,
+            "spe": 11,
+            "spa": 2,
+            "spd": 11
+          },
+          "evs": {
+            "hp": 1,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "status": "none",
+          "ability": {
+            "id": 19,
+            "name": "SHIELD DUST"
+          },
+          "heldItem": null,
+          "nature": "quirky",
+          "ball": {
+            "id": 4,
+            "name": "POKé BALL"
+          },
+          "pokerus": "none",
+          "moves": [
+            {
+              "id": 33,
+              "name": "TACKLE",
+              "type": "normal",
+              "pp": 35,
+              "maxPp": 35,
+              "ppUps": 0
+            },
+            {
+              "id": 81,
+              "name": "STRING SHOT",
+              "type": "bug",
+              "pp": 40,
+              "maxPp": 40,
+              "ppUps": 0
+            }
+          ],
+          "met": {
+            "location": {
+              "id": 16,
+              "name": "ROUTE 101"
+            },
+            "level": 3,
+            "game": "emerald",
+            "timeOfDay": null
+          },
+          "personality": 3387086724,
+          "language": 2,
+          "shiny": false,
+          "gender": "male",
+          "hiddenPower": {
+            "type": "grass",
+            "power": 65
+          }
+        },
+        {
+          "species": {
+            "id": 286,
+            "dex": 261,
+            "name": "POOCHYENA"
+          },
+          "nickname": "POOCHYENA",
+          "ot": {
+            "name": "AAA",
+            "id": 24115,
+            "secretId": 7745,
+            "gender": "male"
+          },
+          "isEgg": false,
+          "eggCycles": null,
+          "level": 3,
+          "experience": 27,
+          "friendship": 79,
+          "types": ["dark"],
+          "hp": 15,
+          "maxHp": 15,
+          "stats": {
+            "hp": 15,
+            "atk": 7,
+            "def": 7,
+            "spa": 6,
+            "spd": 7,
+            "spe": 7
+          },
+          "ivs": {
+            "hp": 0,
+            "atk": 13,
+            "def": 19,
+            "spe": 17,
+            "spa": 6,
+            "spd": 20
+          },
+          "evs": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "status": "none",
+          "ability": {
+            "id": 50,
+            "name": "RUN AWAY"
+          },
+          "heldItem": null,
+          "nature": "timid",
+          "ball": {
+            "id": 4,
+            "name": "POKé BALL"
+          },
+          "pokerus": "none",
+          "moves": [
+            {
+              "id": 33,
+              "name": "TACKLE",
+              "type": "normal",
+              "pp": 35,
+              "maxPp": 35,
+              "ppUps": 0
+            }
+          ],
+          "met": {
+            "location": {
+              "id": 16,
+              "name": "ROUTE 101"
+            },
+            "level": 3,
+            "game": "emerald",
+            "timeOfDay": null
+          },
+          "personality": 445946885,
+          "language": 2,
+          "shiny": false,
+          "gender": "female",
+          "hiddenPower": {
+            "type": "ground",
+            "power": 42
+          }
+        },
+        {
+          "species": {
+            "id": 309,
+            "dex": 278,
+            "name": "WINGULL"
+          },
+          "nickname": "WINGULL",
+          "ot": {
+            "name": "AAA",
+            "id": 24115,
+            "secretId": 7745,
+            "gender": "male"
+          },
+          "isEgg": false,
+          "eggCycles": null,
+          "level": 2,
+          "experience": 8,
+          "friendship": 73,
+          "types": ["water", "flying"],
+          "hp": 13,
+          "maxHp": 13,
+          "stats": {
+            "hp": 13,
+            "atk": 6,
+            "def": 6,
+            "spa": 7,
+            "spd": 5,
+            "spe": 8
+          },
+          "ivs": {
+            "hp": 11,
+            "atk": 7,
+            "def": 18,
+            "spe": 9,
+            "spa": 27,
+            "spd": 24
+          },
+          "evs": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "status": "none",
+          "ability": {
+            "id": 51,
+            "name": "KEEN EYE"
+          },
+          "heldItem": null,
+          "nature": "naughty",
+          "ball": {
+            "id": 4,
+            "name": "POKé BALL"
+          },
+          "pokerus": "none",
+          "moves": [
+            {
+              "id": 45,
+              "name": "GROWL",
+              "type": "normal",
+              "pp": 40,
+              "maxPp": 40,
+              "ppUps": 0
+            },
+            {
+              "id": 55,
+              "name": "WATER GUN",
+              "type": "water",
+              "pp": 25,
+              "maxPp": 25,
+              "ppUps": 0
+            }
+          ],
+          "met": {
+            "location": {
+              "id": 18,
+              "name": "ROUTE 103"
+            },
+            "level": 2,
+            "game": "emerald",
+            "timeOfDay": null
+          },
+          "personality": 2427348929,
+          "language": 2,
+          "shiny": false,
+          "gender": "male",
+          "hiddenPower": {
+            "type": "ghost",
+            "power": 44
+          }
+        },
+        {
+          "species": {
+            "id": 286,
+            "dex": 261,
+            "name": "POOCHYENA"
+          },
+          "nickname": "POOCHYENA",
+          "ot": {
+            "name": "AAA",
+            "id": 24115,
+            "secretId": 7745,
+            "gender": "male"
+          },
+          "isEgg": false,
+          "eggCycles": null,
+          "level": 2,
+          "experience": 8,
+          "friendship": 76,
+          "types": ["dark"],
+          "hp": 13,
+          "maxHp": 13,
+          "stats": {
+            "hp": 13,
+            "atk": 7,
+            "def": 6,
+            "spa": 6,
+            "spd": 6,
+            "spe": 6
+          },
+          "ivs": {
+            "hp": 25,
+            "atk": 15,
+            "def": 29,
+            "spe": 18,
+            "spa": 24,
+            "spd": 15
+          },
+          "evs": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "status": "none",
+          "ability": {
+            "id": 50,
+            "name": "RUN AWAY"
+          },
+          "heldItem": null,
+          "nature": "bashful",
+          "ball": {
+            "id": 4,
+            "name": "POKé BALL"
+          },
+          "pokerus": "none",
+          "moves": [
+            {
+              "id": 33,
+              "name": "TACKLE",
+              "type": "normal",
+              "pp": 35,
+              "maxPp": 35,
+              "ppUps": 0
+            }
+          ],
+          "met": {
+            "location": {
+              "id": 18,
+              "name": "ROUTE 103"
+            },
+            "level": 2,
+            "game": "emerald",
+            "timeOfDay": null
+          },
+          "personality": 3425936443,
+          "language": 2,
+          "shiny": false,
+          "gender": "female",
+          "hiddenPower": {
+            "type": "water",
+            "power": 56
+          }
+        },
+        {
+          "species": {
+            "id": 295,
+            "dex": 270,
+            "name": "LOTAD"
+          },
+          "nickname": "LOTAD",
+          "ot": {
+            "name": "AAA",
+            "id": 24115,
+            "secretId": 7745,
+            "gender": "male"
+          },
+          "isEgg": false,
+          "eggCycles": null,
+          "level": 4,
+          "experience": 96,
+          "friendship": 71,
+          "types": ["water", "grass"],
+          "hp": 18,
+          "maxHp": 18,
+          "stats": {
+            "hp": 18,
+            "atk": 7,
+            "def": 8,
+            "spa": 8,
+            "spd": 9,
+            "spe": 7
+          },
+          "ivs": {
+            "hp": 29,
+            "atk": 18,
+            "def": 15,
+            "spe": 7,
+            "spa": 3,
+            "spd": 9
+          },
+          "evs": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "status": "none",
+          "ability": {
+            "id": 44,
+            "name": "RAIN DISH"
+          },
+          "heldItem": null,
+          "nature": "timid",
+          "ball": {
+            "id": 4,
+            "name": "POKé BALL"
+          },
+          "pokerus": "none",
+          "moves": [
+            {
+              "id": 310,
+              "name": "ASTONISH",
+              "type": "ghost",
+              "pp": 15,
+              "maxPp": 15,
+              "ppUps": 0
+            },
+            {
+              "id": 45,
+              "name": "GROWL",
+              "type": "normal",
+              "pp": 40,
+              "maxPp": 40,
+              "ppUps": 0
+            }
+          ],
+          "met": {
+            "location": {
+              "id": 17,
+              "name": "ROUTE 102"
+            },
+            "level": 4,
+            "game": "emerald",
+            "timeOfDay": null
+          },
+          "personality": 333478835,
+          "language": 2,
+          "shiny": false,
+          "gender": "male",
+          "hiddenPower": {
+            "type": "dragon",
+            "power": 49
+          }
+        }
+      ]
+    },
+    "player": {
+      "name": "AAA",
+      "trainerId": 24115,
+      "secretId": 7745,
+      "money": 1492,
+      "badges": [
+        {
+          "id": 0,
+          "name": "Stone",
+          "obtained": false
+        },
+        {
+          "id": 1,
+          "name": "Knuckle",
+          "obtained": false
+        },
+        {
+          "id": 2,
+          "name": "Dynamo",
+          "obtained": false
+        },
+        {
+          "id": 3,
+          "name": "Heat",
+          "obtained": false
+        },
+        {
+          "id": 4,
+          "name": "Balance",
+          "obtained": false
+        },
+        {
+          "id": 5,
+          "name": "Feather",
+          "obtained": false
+        },
+        {
+          "id": 6,
+          "name": "Mind",
+          "obtained": false
+        },
+        {
+          "id": 7,
+          "name": "Rain",
+          "obtained": false
+        }
+      ],
+      "location": {
+        "mapGroup": 24,
+        "mapNumber": 11,
+        "x": 19,
+        "y": 33,
+        "section": {
+          "id": 59,
+          "name": "PETALBURG WOODS"
+        }
+      },
+      "playTime": {
+        "hours": 4,
+        "minutes": 18,
+        "seconds": 29,
+        "frames": 6
+      }
+    },
+    "bag": {
+      "pockets": [
+        {
+          "id": "items",
+          "capacity": 30,
+          "items": []
+        },
+        {
+          "id": "keyItems",
+          "capacity": 30,
+          "items": []
+        },
+        {
+          "id": "balls",
+          "capacity": 16,
+          "items": [
+            {
+              "item": {
+                "id": 4,
+                "name": "POKé BALL"
+              },
+              "quantity": 3
+            },
+            {
+              "item": {
+                "id": 12,
+                "name": "PREMIER BALL"
+              },
+              "quantity": 1
+            }
+          ]
+        },
+        {
+          "id": "tmhm",
+          "capacity": 64,
+          "items": []
+        },
+        {
+          "id": "berries",
+          "capacity": 46,
+          "items": []
+        }
+      ]
+    },
+    "boxes": {
+      "currentBox": 0,
+      "boxes": [
+        {
+          "index": 0,
+          "name": "BOX1",
+          "wallpaper": 0,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 1,
+          "name": "BOX2",
+          "wallpaper": 1,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 2,
+          "name": "BOX3",
+          "wallpaper": 2,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 3,
+          "name": "BOX4",
+          "wallpaper": 3,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 4,
+          "name": "BOX5",
+          "wallpaper": 0,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 5,
+          "name": "BOX6",
+          "wallpaper": 1,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 6,
+          "name": "BOX7",
+          "wallpaper": 2,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 7,
+          "name": "BOX8",
+          "wallpaper": 3,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 8,
+          "name": "BOX9",
+          "wallpaper": 0,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 9,
+          "name": "BOX10",
+          "wallpaper": 1,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 10,
+          "name": "BOX11",
+          "wallpaper": 2,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 11,
+          "name": "BOX12",
+          "wallpaper": 3,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 12,
+          "name": "BOX13",
+          "wallpaper": 0,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 13,
+          "name": "BOX14",
+          "wallpaper": 1,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        }
+      ]
+    },
+    "battle": {
+      "active": false,
+      "lastBattle": null
+    }
+  },
+  "verified": ["player.name", "player.trainerId", "player.money"]
+}

@@ -212,7 +212,7 @@ export const definitions: readonly ProfileDefinition[] = [
     name: "Pokémon Emerald (US 1.0)",
     dataFormat: "gen3",
     artVersion: "emerald",
-    fixture: "none",
+    fixture: "smoke",
     sha1: {
       commit: "1959b1afccf726b1145d7a07d9c5e678eaea158a",
       file: "rom.sha1",

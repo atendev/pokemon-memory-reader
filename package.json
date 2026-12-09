@@ -23,7 +23,8 @@
     "coverage": "bun scripts/coverage.ts",
     "notices": "bun scripts/notices.ts",
     "lgpl-sources": "bun scripts/lgpl-sources.ts",
-    "test:local": "bun scripts/test-local.ts"
+    "test:local": "bun scripts/test-local.ts",
+    "fixture:capture": "bun scripts/fixture-capture.ts"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.5",
