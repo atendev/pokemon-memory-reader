@@ -147,6 +147,7 @@ export function SpeciesArt({
       } ${typeColor(type)}`}
       style={{ width: size, height: size }}
       aria-hidden="true"
+      data-art="tile"
     >
       {label}
     </span>
@@ -181,6 +182,7 @@ export function TypeArt({ type }: { type: Type }) {
     <span className="inline-flex items-center gap-1 capitalize">
       {url === null ? (
         <span
+          data-art="dot"
           className={`size-2 rounded-[50%] ${typeColor(type)}`}
           aria-hidden="true"
         />

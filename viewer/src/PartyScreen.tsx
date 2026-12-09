@@ -114,7 +114,10 @@ export function PartyCard({ mon }: { mon: Pokemon }) {
 
 function EmptySlot({ slot }: { slot: number }) {
   return (
-    <li className="flex min-h-22 items-center justify-center rounded-[12px] border border-separator border-dashed bg-transparent p-4">
+    <li
+      data-slot="empty"
+      className="flex min-h-22 items-center justify-center rounded-[12px] border border-separator border-dashed bg-transparent p-4"
+    >
       <span className={FOOTNOTE_MUTED}>Slot {slot}: empty</span>
     </li>
   );

@@ -11,6 +11,14 @@ import {
 import { IconFailures, type IconSettings } from "./icons";
 import { activeBattle, battler, opponentMon, status, trainer } from "./testing";
 
+/** The classes of every fallback tile or type dot in the markup. */
+function artClasses(html: string, kind: "tile" | "dot"): string[] {
+  return [...html.matchAll(/<span\b[^>]*>/g)]
+    .map(([tag]) => tag)
+    .filter((tag) => tag.includes(`data-art="${kind}"`))
+    .flatMap((tag) => /class="([^"]*)"/.exec(tag)?.[1]?.split(" ") ?? []);
+}
+
 const ready = (value: Battle) => ({ kind: "ready", value }) as const;
 const render = (battle: Battle) =>
   renderToStaticMarkup(<BattleScreen battle={ready(battle)} />);
@@ -213,17 +221,15 @@ describe("a trainer battle with unrevealed mons", () => {
   test("hidden tiles keep their place: the tile count is the party size", () => {
     const html = render(battle);
     expect(html.match(/data-tile=/g)).toHaveLength(3);
-    expect(html.match(/tile-hidden/g)).toHaveLength(2);
+    expect(html.match(/data-tile="hidden"/g)).toHaveLength(2);
     expect(html.match(/data-ball=/g)).toHaveLength(2);
     expect(html).toContain("?");
   });
 
   test("the active tile is highlighted", () => {
     const html = render(battle);
-    expect(html.match(/tile-active/g)).toHaveLength(1);
-    expect(html).toMatch(
-      /tile tile-active"(?:(?!<\/li>).)*?mon-title">Poochyena/,
-    );
+    expect(html.match(/data-active=/g)).toHaveLength(1);
+    expect(html).toMatch(/data-active=""(?:(?!<\/li>).)*?>Poochyena</);
   });
 
   test("the trainer card carries class, name, prize money, items and Pokémon left", () => {
@@ -248,7 +254,7 @@ describe("a trainer battle with unrevealed mons", () => {
     );
     expect(html).toContain("Mewtwo");
     expect(html).toContain("Lv. 77");
-    expect(html).not.toContain("tile-hidden");
+    expect(html).not.toContain('data-tile="hidden"');
     expect(html).toContain("checked");
   });
 
@@ -435,7 +441,7 @@ describe("an unrevealed opponent battler", () => {
   test("shows no species, level or moves on its battler card either", () => {
     const html = render(battle);
     for (const word of SECRET_WORDS) expect(html).not.toContain(word);
-    expect(html).toContain("battler-hidden");
+    expect(html).toContain('data-battler="hidden"');
   });
 
   test("shows the battler once the setting is on", () => {
@@ -470,7 +476,7 @@ describe("an unrevealed opponent battler", () => {
   test("renders the battler card once the page address turns the setting on", () => {
     const html = withLocation("?showUnrevealed=1", () => render(battle));
     expect(html).toContain("Mewtwo");
-    expect(html).not.toContain("battler-hidden");
+    expect(html).not.toContain('data-battler="hidden"');
   });
 });
 
@@ -553,8 +559,8 @@ describe("the Battle screen's art", () => {
       failures.fail(url);
     const html = renderWithIcons(revealed, EMERALD, failures);
     expect(imageAttributes(html)).toHaveLength(0);
-    expect(html).toContain("art-tile type-grass");
-    expect(html).toContain("type-dot type-dark");
+    expect(artClasses(html, "tile")).toContain("bg-[#30d158]");
+    expect(artClasses(html, "dot")).toContain("bg-[#5a4a42]");
     expect(html).toContain("Poochyena");
   });
 
@@ -593,11 +599,11 @@ describe("the Battle screen's art", () => {
 
   test("an unrevealed opponent battler renders no sprite, alt text, icon URL or type icon naming its species", () => {
     const html = renderWithIcons(hidden);
-    expect(html).toContain("battler-hidden");
+    expect(html).toContain('data-battler="hidden"');
     for (const word of SECRET_WORDS) expect(html).not.toContain(word);
     expect(html).not.toMatch(/\/icons\/[^"]*\/(pokemon|icon)\/150/);
     expect(html).not.toContain("/type/psychic");
-    expect(html).not.toContain("art-tile type-psychic");
+    expect(artClasses(html, "tile")).not.toContain("bg-[#ff5fa2]");
     for (const tag of imageAttributes(html)) {
       expect(tag).not.toContain("150");
       expect(tag).not.toContain("Mewtwo");

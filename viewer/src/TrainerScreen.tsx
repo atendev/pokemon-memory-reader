@@ -73,6 +73,7 @@ function Badges({ badges }: { badges: Player["badges"] }) {
               {row.map((badge) => (
                 <li
                   key={badge.id}
+                  data-badge={badge.obtained ? "obtained" : "missing"}
                   className={
                     badge.obtained
                       ? `${BADGE} border-2 border-green`
@@ -127,6 +128,7 @@ function PocketCard({ pocket }: { pocket: Pocket }) {
   const fill = pocketFill(pocket);
   return (
     <li
+      data-pocket={fill}
       className={`${CARD} ${fill === "full" ? "border-2 border-orange" : ""}`}
     >
       <div className={SPLIT_ROW}>

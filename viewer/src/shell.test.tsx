@@ -56,8 +56,8 @@ describe("the sidebar", () => {
   });
 
   test("shows the red battle dot only while a battle is live", () => {
-    expect(sidebar()).not.toContain("live-dot");
-    expect(sidebar({ battleLive: true })).toContain("live-dot");
+    expect(sidebar()).not.toContain("data-live-dot");
+    expect(sidebar({ battleLive: true })).toContain("data-live-dot");
   });
 
   test("the status block names the connection and the adapter", () => {

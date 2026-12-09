@@ -16,6 +16,14 @@ import {
 import { PartyCard } from "./PartyScreen";
 import { activeBattle, mon, opponentMon } from "./testing";
 
+/** The classes of every fallback tile or type dot in the markup. */
+function artClasses(html: string, kind: "tile" | "dot"): string[] {
+  return [...html.matchAll(/<span\b[^>]*>/g)]
+    .map(([tag]) => tag)
+    .filter((tag) => tag.includes(`data-art="${kind}"`))
+    .flatMap((tag) => /class="([^"]*)"/.exec(tag)?.[1]?.split(" ") ?? []);
+}
+
 const emerald: IconSettings = {
   profileId: "emerald-us-1.0",
   generation: 3,
@@ -94,7 +102,7 @@ describe("a found icon", () => {
     expect(html).toContain('src="/icons/emerald-us-1.0/pokemon/252"');
     expect(html).toContain('width="64" height="64"');
     expect(html).toContain("width:64px;height:64px");
-    expect(html).not.toContain("art-tile");
+    expect(html).not.toContain('data-art="tile"');
   });
 
   test("a shiny Pokémon asks for the shiny route", () => {
@@ -135,7 +143,9 @@ describe("a missing icon", () => {
       missing(),
     );
     expect(html).not.toContain("<img");
-    expect(html).toContain("art-tile type-grass");
+    expect(html).toContain('data-art="tile"');
+    expect(artClasses(html, "tile")).toContain("bg-[#30d158]");
+    expect(artClasses(html, "tile")).not.toContain("bg-gray");
     expect(html).toContain("width:64px;height:64px");
     expect(html).toContain(">T<");
   });
@@ -159,7 +169,7 @@ describe("a missing icon", () => {
     );
     const type = render(<TypeArt type="fire" />, emerald, failures);
     expect(type).not.toContain("<img");
-    expect(type).toContain("type-dot type-fire");
+    expect(artClasses(type, "dot")).toContain("bg-[#ff6b35]");
   });
 
   test("shows the fallback with no provider, as a screen under test has none", () => {
@@ -167,7 +177,7 @@ describe("a missing icon", () => {
       <SpeciesArt variant="sprite" id={252} name="Treecko" />,
     );
     expect(html).not.toContain("<img");
-    expect(html).toContain("art-tile");
+    expect(artClasses(html, "tile")).toContain("bg-gray");
   });
 
   test("an egg shows a tile and makes no request", () => {
@@ -200,11 +210,11 @@ describe("a pack switch", () => {
   test("a new profile is a new key, so a failed icon is tried again", () => {
     const failures = new IconFailures();
     failures.fail("/icons/emerald-us-1.0/pokemon/252");
-    expect(render(species, emerald, failures)).toContain("art-tile");
+    expect(render(species, emerald, failures)).toContain('data-art="tile"');
     const hack = { ...emerald, profileId: "radical-red-4.1" };
     const html = render(species, hack, failures);
     expect(html).toContain('src="/icons/radical-red-4.1/pokemon/252"');
-    expect(html).not.toContain("art-tile");
+    expect(html).not.toContain('data-art="tile"');
   });
 
   test("switching the mode to off drops every image, and back to local brings them back", () => {
@@ -290,17 +300,5 @@ describe("the other screens", () => {
     expect(html).toContain("/icons/emerald-us-1.0/pokemon/252");
     expect(html).toContain("/icons/emerald-us-1.0/icon/261");
     expect(html).not.toContain("/150");
-  });
-});
-
-describe("the fallback tile's tint", () => {
-  test("the grey base rule comes before the type colours, so a typed tile keeps its tint", async () => {
-    const css = await Bun.file(new URL("./styles.css", import.meta.url)).text();
-    const base = css.indexOf(".art-tile {\n    background: var(--color-gray);");
-    expect(base).toBeGreaterThan(-1);
-    expect(base).toBeLessThan(css.indexOf(".type-fire {"));
-    expect(css).not.toMatch(
-      /\.art-tile \{[^}]*border-radius: 12px;\n {4}background/,
-    );
   });
 });

@@ -41,7 +41,7 @@ describe("the boxes screen", () => {
     expect(html).toContain("BOX1 (current)");
     expect(html).toContain("Wallpaper 3");
     expect(html).toContain("LEAFY");
-    expect(html.match(/box-slot-empty/g)).toHaveLength(29);
+    expect(html.match(/data-box-slot="empty"/g)).toHaveLength(29);
     expect(html).toContain("repeat(6, 1fr)");
   });
 
@@ -51,7 +51,7 @@ describe("the boxes screen", () => {
       2,
     );
     expect(html).toContain("repeat(5, 1fr)");
-    expect(html.match(/box-slot-empty/g)).toHaveLength(20);
+    expect(html.match(/data-box-slot="empty"/g)).toHaveLength(20);
     expect(html).toContain("only as fresh as the last in-game save");
   });
 
@@ -65,9 +65,9 @@ describe("the boxes screen", () => {
       currentBox: 0,
       boxes: [box({ corruptSlots: [1] })],
     });
-    expect(html.match(/box-slot-corrupt/g)).toHaveLength(1);
+    expect(html.match(/data-box-slot="corrupt"/g)).toHaveLength(1);
     expect(html).toContain("Slot 2: corrupt");
-    expect(html.match(/box-slot-empty/g)).toHaveLength(29);
+    expect(html.match(/data-box-slot="empty"/g)).toHaveLength(29);
     expect(html).toContain("1 slot could not be read and is marked corrupt");
   });
 

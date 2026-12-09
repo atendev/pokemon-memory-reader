@@ -19,6 +19,7 @@ export function IdentificationNotes({
       {notes.map((note) => (
         <li
           key={note.text}
+          data-note={note.kind}
           className={`${FOOTNOTE} ${note.kind === "warning" ? "text-orange" : MUTED}`}
         >
           {note.text}

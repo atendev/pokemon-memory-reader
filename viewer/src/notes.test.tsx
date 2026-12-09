@@ -101,8 +101,8 @@ describe("the notes in the viewer", () => {
       />,
     );
     expect(html).toContain('aria-label="Identification notes"');
-    expect(html).toContain("footnote warning");
-    expect(html).toContain("footnote muted");
+    expect(html).toMatch(/data-note="warning" class="[^"]*text-orange/);
+    expect(html).toMatch(/data-note="info" class="[^"]*text-label-2/);
     expect(html).toContain("data tables moved");
     expect(html).toContain("species and move names");
   });

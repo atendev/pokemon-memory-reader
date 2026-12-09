@@ -51,7 +51,7 @@ describe("the party screen", () => {
       />,
     );
     expect(html.match(/data-card="mon"/g)).toHaveLength(2);
-    expect(html.match(/slot-empty/g)).toHaveLength(4);
+    expect(html.match(/data-slot="empty"/g)).toHaveLength(4);
     expect(html).toContain("LEAFY");
     expect(html).toContain("Lv. 5");
     expect(html).toContain("20 / 20");

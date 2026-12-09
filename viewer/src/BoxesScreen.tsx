@@ -74,6 +74,7 @@ export function BoxGrid({
             <li
               // biome-ignore lint/suspicious/noArrayIndexKey: slots are positional
               key={slot}
+              data-box-slot={kind === "corrupt" ? "corrupt" : "empty"}
               className={`${SLOT} items-center justify-center p-2 text-center ${
                 kind === "corrupt"
                   ? "border-2 border-red text-red"

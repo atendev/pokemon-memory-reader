@@ -320,6 +320,7 @@ function Tile({ mon, active }: { mon: OpponentMon; active: boolean }) {
   return (
     <li
       data-tile="shown"
+      data-active={active ? "" : undefined}
       className={`${TILE} ${active ? "border-blue" : "border-transparent"}`}
     >
       <SpeciesArt

@@ -65,6 +65,7 @@ function NavLink({
       <span className={`min-w-0 flex-1 ${COLLAPSIBLE}`}>{label}</span>
       {live ? (
         <span
+          data-live-dot=""
           className="size-2 flex-none rounded-[50%] bg-red"
           role="img"
           aria-label="Battle in progress"
