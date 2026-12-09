@@ -1,6 +1,8 @@
 ---
 type: task
 blocked_by: [092]
+claimed_by: wfm-v2-build-master-1796799442
+claimed_at: 2026-12-09
 ---
 
 # Coverage guard for fixtures and goldens
