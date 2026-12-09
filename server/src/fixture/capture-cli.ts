@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
@@ -15,7 +14,7 @@ import { runJob } from "../loop/job";
 import { type Profile, platformOf } from "../profile/schema";
 import { isUsable } from "../resource/status";
 import { APP_VERSION } from "../version";
-import { anonymizeGen3 } from "./anonymize";
+import { anonymizeGen3, recoverGen3Key } from "./anonymize";
 import { captureMemory } from "./capture";
 import { decodeFixture, decodeSequence, fixtureProfiles } from "./decode";
 import { dumpAdapter } from "./dump";
@@ -294,13 +293,6 @@ async function capture(request: Request, deps: CaptureDeps): Promise<void> {
     );
 }
 
-/**
- * The same key for every frame of one sequence, so a byte that didn't change in the game doesn't
- * change in the file (a random key per frame would patch every ID in every frame).
- */
-const anonymizeKey = (slug: string): number =>
-  1 + (createHash("sha256").update(slug).digest().readUInt16BE(0) % 0xffff);
-
 const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
 
 /** `--append`: adds a frame to `<slug>.sequence.json`, or starts the file with frame 0 (ticket 130). */
@@ -338,7 +330,13 @@ async function appendCapture(
   let meta: Omit<SequenceFile, "frames">;
   try {
     const memory = await captureMemory(source.adapter, profile);
-    if (request.anonymize) anonymizeGen3(memory, anonymizeKey(slug));
+    if (request.anonymize) {
+      const previous = existing ? frameStates(existing).at(-1) : undefined;
+      anonymizeGen3(
+        memory,
+        previous ? recoverGen3Key(memory, previous) : undefined,
+      );
+    }
     regions = memory.regions;
     meta = {
       profileId: profile.id,

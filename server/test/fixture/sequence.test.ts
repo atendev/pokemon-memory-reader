@@ -4,7 +4,10 @@ import { join } from "node:path";
 import { SliceAdapter } from "../../src/adapter/memory";
 import { decodeSequence } from "../../src/fixture/decode";
 import { SEQUENCE_MAX_BYTES, toBase64 } from "../../src/fixture/file";
-import { loadSequenceGolden } from "../../src/fixture/golden";
+import {
+  assertSequenceGolden,
+  loadSequenceGolden,
+} from "../../src/fixture/golden";
 import {
   diffPatches,
   type FrameState,
@@ -260,6 +263,21 @@ describe("fixture:capture --append", () => {
     expect(otName(0)).not.toBe("BRENDAN");
   });
 
+  test("--anonymize reuses frame 0's key, so an unchanged ID is not patched", async () => {
+    await fx.capture(frame0(), "plain", "--append");
+    await fx.capture(hurt(), "plain", "--append");
+    await fx.capture(frame0(), "masked", "--append", "--anonymize");
+    await fx.capture(hurt(), "masked", "--append", "--anonymize");
+    const patchedBytes = async (slug: string) => {
+      const sequence = await loadSequence(seqPath(slug));
+      return (sequence.frames[1]?.patches ?? []).reduce(
+        (sum, patch) => sum + patch.length,
+        0,
+      );
+    };
+    expect(await patchedBytes("masked")).toBe(await patchedBytes("plain"));
+  });
+
   describe("refuses and leaves every file untouched", () => {
     test("when the profile's regions differ from frame 0's", async () => {
       await threeFrames();
@@ -323,5 +341,33 @@ describe("fixture:capture --append", () => {
       "walk.sequence.expected.draft.json",
       "walk.sequence.json",
     ]);
+  });
+});
+
+describe("assertSequenceGolden", () => {
+  const golden = (frames: Record<string, unknown>[]) => ({
+    frames: frames.map((resources) => ({ resources })),
+    verified: [],
+  });
+
+  test("passes when every frame matches", () => {
+    expect(() =>
+      assertSequenceGolden(golden([{ a: 1 }, { a: 2 }]), [{ a: 1 }, { a: 2 }]),
+    ).not.toThrow();
+  });
+
+  test("reports a difference with its frame path", () => {
+    expect(() =>
+      assertSequenceGolden(golden([{ a: 1 }, { a: 2 }]), [{ a: 1 }, { a: 3 }]),
+    ).toThrow(/frames\[1\]/);
+  });
+
+  test("fails when the frame count differs", () => {
+    expect(() =>
+      assertSequenceGolden(golden([{ a: 1 }, { a: 2 }]), [{ a: 1 }]),
+    ).toThrow();
+    expect(() =>
+      assertSequenceGolden(golden([{ a: 1 }]), [{ a: 1 }, { a: 2 }]),
+    ).toThrow();
   });
 });
