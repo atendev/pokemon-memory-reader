@@ -129,7 +129,7 @@ function PocketCard({ pocket }: { pocket: Pocket }) {
   return (
     <li
       data-pocket={fill}
-      className={`${CARD} ${fill === "full" ? "border-2 border-orange" : ""}`}
+      className={`${CARD} ${fill === "full" ? "border-2 border-orange" : ""} ${fill === "empty" ? "mt-2" : ""}`}
     >
       <div className={SPLIT_ROW}>
         <h4 className={HEADLINE}>{pocketLabel(pocket.id)}</h4>

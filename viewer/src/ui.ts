@@ -23,7 +23,7 @@ export const SPLIT_ROW = "flex items-baseline justify-between gap-4";
 export const FOCUS_RING =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#409cff] focus-visible:outline-solid";
 
-const BUTTON_BASE = `inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-[12px] border-0 px-4 py-0 [font:inherit] font-semibold no-underline active:opacity-75 disabled:cursor-default disabled:opacity-40 ${FOCUS_RING}`;
+const BUTTON_BASE = `inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-[12px] border-0 px-4 py-0 [font:inherit] font-semibold! no-underline active:opacity-75 disabled:cursor-default disabled:opacity-40 ${FOCUS_RING}`;
 // #0066cc under white text is 5.5:1. System blue is 3.7:1 and fails the 4.5:1 floor for 17 pt text.
 export const BUTTON = `${BUTTON_BASE} bg-[#06c] text-white`;
 export const BUTTON_QUIET = `${BUTTON_BASE} bg-surface-2 text-label`;
@@ -42,7 +42,8 @@ export const SETTING =
   "min-w-0 border-0 p-0 [:is([data-setting],h3,summary)+&]:mt-4";
 export const SETTING_LABEL = "mb-1 block font-semibold";
 export const SETTING_NOTE = `mx-0 mt-1 mb-0 ${FOOTNOTE}`;
-export const STACK = "[&>*+*]:mt-4";
+// Zero specificity, so a child that sets its own margin keeps it.
+export const STACK = "[:where(&>*+*)]:mt-4";
 export const FORM_GRID = "grid gap-4";
 
 export const ADAPTER_LIST = "mx-0 mt-0 mb-4 list-none p-0";
