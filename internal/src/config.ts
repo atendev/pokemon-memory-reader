@@ -1,5 +1,6 @@
 import { DEFAULT_HOST, DEFAULT_PORT } from "@pokemon-memory-reader/api/client";
 import { z } from "zod";
+import { hostRejection } from "../../bridges/src/host";
 
 /** The `configVersion` this build writes and understands (spec §9.2). */
 export const CONFIG_VERSION = 1;
@@ -11,6 +12,23 @@ const port = z.number().int().min(1).max(65535);
 const host = z.string().min(1);
 const endpoint = z.object({ host, port });
 
+const BRIDGE_HOST_REASON = {
+  host_name: "must be an IP address, not a host name",
+  wildcard: "must be a specific address, not a wildcard like 0.0.0.0 or ::",
+} as const;
+/** A bridge binds to this address, so it is an IP literal and never a wildcard (spec §4.1). */
+const bridgeEndpoint = z.object({
+  host: host.superRefine((value, context) => {
+    const rejection = hostRejection(value);
+    if (rejection !== null)
+      context.addIssue({
+        code: "custom",
+        message: BRIDGE_HOST_REASON[rejection],
+      });
+  }),
+  port,
+});
+
 /** The one definition of `config.json` (spec §9.2). An out-of-range `pollHz` integer clamps. */
 export const configSchema = z.object({
   configVersion: z.number().int().min(1),
@@ -19,9 +37,9 @@ export const configSchema = z.object({
   openBrowser: z.boolean(),
   adapter: z.enum(["auto", "mgba", "retroarch", "bizhawk"]),
   adapters: z.object({
-    mgba: endpoint,
+    mgba: bridgeEndpoint,
     retroarch: endpoint,
-    bizhawk: endpoint,
+    bizhawk: bridgeEndpoint,
   }),
   pollHz: z
     .number()

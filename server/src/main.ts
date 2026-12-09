@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { join } from "node:path";
-import { hostRejection } from "../../bridges/src/build";
+import { hostRejection } from "../../bridges/src/host";
 import viewer from "../../viewer/src/index.html";
 import { LGPL_COMPONENTS } from "../../viewer/src/lgpl";
 import { createBridgeAdapter } from "./adapter/bridge/adapter";
@@ -119,7 +119,7 @@ async function run(
       .join(", ")}`,
   );
 
-  // A host the script can't carry must not stop the program: `/adapters` tells the owner.
+  // A host the script can't carry must not stop the program.
   let bridges: Readonly<Record<string, string>> = {};
   const { host } = settings.adapters.mgba;
   if (hostRejection(host) === null)
@@ -250,7 +250,7 @@ async function run(
           ...endpoint,
         });
       } catch (error) {
-        // An endpoint a script cannot carry, such as a host name. The old script stays served.
+        // The old script stays served.
         log.warn("could not regenerate the mGBA bridge", { error });
       }
     });

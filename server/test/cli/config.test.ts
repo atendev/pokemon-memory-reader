@@ -8,6 +8,7 @@ import {
   readConfigFile,
   resolveConfig,
 } from "../../src/config";
+import { saveSettings } from "../../src/config-save";
 import { resolvePaths } from "../../src/data-folder";
 import { silentLog } from "../../src/log";
 
@@ -153,4 +154,26 @@ test("an unreadable file does not stop the program", async () => {
   const config = resolveConfig(await readConfigFile(p.configFile), NO_FLAGS, p);
   expect(config.applied()).toEqual(DEFAULT_SETTINGS);
   expect(config.writable).toBe(false);
+});
+
+test("a file holding a wildcard mGBA host loads on loopback, warns and still allows saves", async () => {
+  const config = await load(
+    '{"adapters": {"mgba": {"host": "0.0.0.0", "port": 9000}}}',
+  );
+  expect(config.applied().adapters.mgba).toEqual({
+    host: "127.0.0.1",
+    port: 9000,
+  });
+  expect(config.file.issues).toHaveLength(1);
+  expect(config.file.issues[0]?.message).toContain("adapters.mgba.host");
+  expect(config.writable).toBe(true);
+
+  const saved = await saveSettings(config, { pollHz: 15 });
+  expect(saved.ok).toBe(true);
+  const file = JSON.parse(await Bun.file(paths().configFile).text()) as {
+    pollHz: number;
+    adapters: { mgba: { host: string } };
+  };
+  expect(file.pollHz).toBe(15);
+  expect(file.adapters.mgba.host).toBe("0.0.0.0");
 });

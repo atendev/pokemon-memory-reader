@@ -17,7 +17,7 @@ const isObject = (value: unknown): value is Json =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 const { shape } = configSchema;
-const endpoint = shape.adapters.shape.mgba;
+const { mgba, retroarch, bizhawk } = shape.adapters.shape;
 
 /**
  * A save patch (spec §9.5): any subset of the known keys, down through `adapters` and `icons`,
@@ -32,9 +32,9 @@ export const settingsPatchSchema = z.strictObject({
   adapter: shape.adapter.optional(),
   adapters: z
     .strictObject({
-      mgba: endpoint.partial().strict().optional(),
-      retroarch: endpoint.partial().strict().optional(),
-      bizhawk: endpoint.partial().strict().optional(),
+      mgba: mgba.partial().strict().optional(),
+      retroarch: retroarch.partial().strict().optional(),
+      bizhawk: bizhawk.partial().strict().optional(),
     })
     .optional(),
   pollHz: z.number().int().min(MIN_POLL_HZ).max(MAX_POLL_HZ).optional(),

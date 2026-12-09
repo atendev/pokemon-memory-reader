@@ -1,6 +1,6 @@
-import { isIP } from "node:net";
 // Text imports, so the sources travel inside a compiled executable (spec §4.11).
 import core from "./core.lua" with { type: "text" };
+import { hostRejection } from "./host";
 import mgbaShim from "./mgba-shim.lua" with { type: "text" };
 
 export interface BridgeSettings {
@@ -12,25 +12,6 @@ export interface BridgeSettings {
 }
 
 const SHIMS = { mgba: mgbaShim } as const;
-
-/** The URL parser puts every IPv6 spelling into one form, so `::0`, `0:0::0` and `::ffff:0.0.0.0` meet the entries here. */
-const WILDCARDS = new Set(["0.0.0.0", "[::]", "[::ffff:0:0]"]);
-
-function isWildcard(host: string): boolean {
-  if (WILDCARDS.has(host)) return true;
-  if (isIP(host) !== 6) return false;
-  try {
-    return WILDCARDS.has(new URL(`http://[${host.split("%")[0]}]`).hostname);
-  } catch {
-    return false;
-  }
-}
-
-/** Why a bridge can't carry `host`, or null when it can. */
-export function hostRejection(host: string): "host_name" | "wildcard" | null {
-  if (isWildcard(host)) return "wildcard";
-  return isIP(host) === 0 ? "host_name" : null;
-}
 
 /** Throws on settings that would not survive being written into Lua source. */
 export function checkSettings(settings: BridgeSettings): void {

@@ -270,15 +270,14 @@ test("a live mGBA endpoint change regenerates the served and installed script an
   }
 }, 30_000);
 
-test("a host the script can't carry starts anyway, is reported on /adapters, and clears on a valid address", async () => {
+test("a wildcard mGBA host in config.json starts on loopback with a warning, and saving one is refused", async () => {
   const dataDir = await mkdtemp(join(tmpdir(), "pmr-main-"));
   const port = await freePort();
   const bridgePort = await freePort();
   await writeFile(
     join(dataDir, "config.json"),
     JSON.stringify({
-      version: 1,
-      adapters: { mgba: { host: "localhost", port: bridgePort } },
+      adapters: { mgba: { host: "0.0.0.0", port: bridgePort } },
     }),
   );
   const { child } = await startWith([
@@ -288,37 +287,27 @@ test("a host the script can't carry starts anyway, is reported on /adapters, and
     dataDir,
   ]);
   const base = `http://127.0.0.1:${port}`;
-  const rejected = async () =>
-    (
-      (await (await fetch(`${base}/adapters`)).json()) as {
-        adapters: { id: string; scriptRejected: string | null }[];
-      }
-    ).adapters.find((a) => a.id === "mgba")?.scriptRejected;
-  const script = () => fetch(`${base}/bridges/mgba.lua`);
-  const setHost = (host: string) =>
+  const save = (body: unknown) =>
     fetch(`${base}/settings`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ adapters: { mgba: { host } } }),
+      body: JSON.stringify(body),
     });
   try {
-    expect(await rejected()).toBe("host_name");
-    expect((await script()).status).toBe(404);
+    const script = await fetch(`${base}/bridges/mgba.lua`);
+    expect(script.status).toBe(200);
+    expect(await script.text()).toContain("127.0.0.1");
 
-    expect((await setHost("127.0.0.1")).status).toBe(200);
-    const deadline = Date.now() + 5000;
-    while ((await script()).status !== 200) {
-      if (Date.now() > deadline) throw new Error("the script never appeared");
-      await Bun.sleep(50);
-    }
-    expect(await rejected()).toBeNull();
-
-    expect((await setHost("0.0.0.0")).status).toBe(200);
-    expect(await rejected()).toBe("wildcard");
-    expect(await (await script()).text()).toContain("127.0.0.1");
+    expect(
+      (await save({ adapters: { mgba: { host: "0.0.0.0" } } })).status,
+    ).toBe(400);
+    expect((await save({ pollHz: 15 })).status).toBe(200);
   } finally {
     child.kill("SIGKILL");
     await child.exited;
-    await rm(dataDir, { recursive: true, force: true });
   }
+  expect(await new Response(child.stderr).text()).toContain(
+    "adapters.mgba.host is invalid",
+  );
+  await rm(dataDir, { recursive: true, force: true });
 }, 30_000);
