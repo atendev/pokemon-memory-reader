@@ -1,6 +1,7 @@
 ---
 type: task
 blocked_by: []
+claimed_by: wfm-v2-build-master-1796784101
 ---
 
 # Move viewer components from `styles.css` classes to Tailwind utility classes

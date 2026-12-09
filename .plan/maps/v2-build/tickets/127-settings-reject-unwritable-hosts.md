@@ -1,6 +1,7 @@
 ---
 type: grilling
 blocked_by: []
+claimed_by: wfm-v2-build-master-1796784101
 ---
 
 # Does the settings schema reject mGBA and BizHawk host names and wildcards?
