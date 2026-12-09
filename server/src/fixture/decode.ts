@@ -5,9 +5,10 @@ import { runJob } from "../loop/job";
 import { PointerCache, readBatch } from "../loop/plan";
 import { builtinProfiles } from "../profile/builtin";
 import { loadProfiles } from "../profile/registry";
-import { platformOf } from "../profile/schema";
+import { type Profile, platformOf } from "../profile/schema";
 import { type BattleTick, battleTracker } from "../resource/battle-tracker";
 import type { FixtureFile } from "./file";
+import { type ReplayFrames, replayFrames, type SequenceFile } from "./sequence";
 
 /** The built-in profiles. Fixtures are only taken for, and replayed against, these. */
 export const fixtureProfiles = () =>
@@ -22,18 +23,22 @@ export interface DecodedFixture {
   readonly skipped: readonly string[];
 }
 
+/** The time the battle tracker sees between two frames of a sequence, in ms. Fixed so a replay never depends on the clock. */
+export const FRAME_MS = 1000;
+
+type BattleState = ReturnType<typeof battleTracker.initial>;
+
 /**
- * Decodes a fixture's recorded memory into the resources the API would serve from a first read.
- * A fixture holds no ROM, so the fields that come from ROM tables are null (spec §12.2). Support
- * flags are ignored, since fixtures are what turn them on.
+ * Decodes what `adapter` serves right now into the resources the API would serve from one read.
+ * `battle` carries the tracker's state from the frame before, and `now` is the frame's time.
  */
-export async function decodeFixture(
-  fixture: FixtureFile,
-): Promise<DecodedFixture> {
-  const profile = fixtureProfiles().get(fixture.profileId);
-  if (!profile) throw new Error(`no built-in profile ${fixture.profileId}`);
+async function decodeNow(
+  adapter: SliceAdapter,
+  profile: Profile,
+  battle: BattleState,
+  now: number,
+): Promise<DecodedFixture & { readonly battle: BattleState }> {
   const bound = bindGame(profile, EVERY_FORMAT);
-  const adapter = new SliceAdapter(fixture);
   const resources: Record<string, unknown> = {};
   const skipped: string[] = [];
 
@@ -44,8 +49,7 @@ export async function decodeFixture(
     const cycle = await runJob(
       readBatch([part.regions], {
         mergeGap: adapter.limits.mergeGap,
-        platform:
-          platformOf[(profile as NonNullable<typeof profile>).dataFormat],
+        platform: platformOf[profile.dataFormat],
         pointers: new PointerCache(),
       }),
       (ranges) => adapter.read(ranges),
@@ -70,6 +74,7 @@ export async function decodeFixture(
     if (value !== null) resources[topic] = value;
   }
 
+  let next = battle;
   if (bound.battle) {
     const read: BattleProbe | BattleTick | null = await decode(
       "battle",
@@ -79,10 +84,61 @@ export async function decodeFixture(
     if (tick?.flag === "set" && !tick.frame.ok)
       skipped.push(`battle: ${tick.frame.reason}`);
     else if (tick) {
-      const { value } = battleTracker.step(battleTracker.initial(), tick, 0);
-      if (value !== null) resources.battle = value;
+      const stepped = battleTracker.step(battle, tick, now);
+      next = stepped.state;
+      if (stepped.value !== null) resources.battle = stepped.value;
     }
   }
 
+  return { resources, skipped, battle: next };
+}
+
+const profileFor = (id: string): Profile => {
+  const profile = fixtureProfiles().get(id);
+  if (!profile) throw new Error(`no built-in profile ${id}`);
+  return profile;
+};
+
+/**
+ * Decodes a fixture's recorded memory into the resources the API would serve from a first read.
+ * A fixture holds no ROM, so the fields that come from ROM tables are null (spec §12.2). Support
+ * flags are ignored, since fixtures are what turn them on.
+ */
+export async function decodeFixture(
+  fixture: FixtureFile,
+): Promise<DecodedFixture> {
+  const profile = profileFor(fixture.profileId);
+  const { resources, skipped } = await decodeNow(
+    new SliceAdapter(fixture),
+    profile,
+    battleTracker.initial(),
+    0,
+  );
   return { resources, skipped };
+}
+
+/**
+ * Decodes every frame of a sequence in order, advancing the adapter between ticks the way a replay
+ * test does. The battle tracker's state carries from one frame to the next, so a battle that began
+ * in frame 1 is still the same battle in frame 2. A frame set a test helper built decodes the same way.
+ */
+export async function decodeSequence(
+  sequence: SequenceFile | ReplayFrames,
+  profileId?: string,
+): Promise<DecodedFixture[]> {
+  const frames = "states" in sequence ? sequence : replayFrames(sequence);
+  const id =
+    profileId ?? ("profileId" in sequence ? sequence.profileId : undefined);
+  if (id === undefined) throw new Error("decodeSequence needs a profile ID");
+  const profile = profileFor(id);
+  const adapter = new SliceAdapter(frames);
+  const out: DecodedFixture[] = [];
+  let battle = battleTracker.initial();
+  for (let i = 0; i < adapter.frameCount; i++) {
+    if (i > 0) adapter.advance();
+    const decoded = await decodeNow(adapter, profile, battle, i * FRAME_MS);
+    battle = decoded.battle;
+    out.push({ resources: decoded.resources, skipped: decoded.skipped });
+  }
+  return out;
 }

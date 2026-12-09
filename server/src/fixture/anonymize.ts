@@ -106,3 +106,55 @@ export function anonymizeGen3(
     rewrite(viewOf(regions, region), mask, key);
   }
 }
+
+/** Where a 16-bit ID that `anonymizeGen3` XORs with the key sits, tried in this order. */
+const KEY_PROBES = [
+  { region: "player.identity", at: PLAYER.trainerId },
+  { region: "party.party", at: PARTY_MON.otId },
+];
+
+/**
+ * The key an anonymized sequence already uses, read back from its last frame. A trainer ID does
+ * not change during a playthrough, so `key = previous ^ raw`. A later frame then reuses frame 0's
+ * random key, and a byte that did not change in the game does not change in the file. Nothing
+ * stores the key, so the original IDs stay hidden. The player's trainer ID is tried first, then
+ * the lead party Pokémon's OT ID. Returns `undefined` when neither is in both captures or they
+ * differ by nothing (a different save, or a sequence that was not anonymized). It is best effort:
+ * if the lead Pokémon changed between captures and no trainer ID is declared, the party probe
+ * returns a key that is not frame 0's. The frame is still anonymized, with a key of its own, and
+ * only the file gets more patches.
+ */
+export function recoverGen3Key(
+  { regions, located }: Capture,
+  previous: readonly RecordedRegion[],
+): number | undefined {
+  for (const probe of KEY_PROBES) {
+    const found = located.find(
+      (region) => `${region.part}.${region.name}` === probe.region,
+    );
+    if (!found) continue;
+    const at = found.at.offset + probe.at;
+    const read = (from: readonly RecordedRegion[]): number | undefined => {
+      const region = from.find(
+        (r) =>
+          r.domain === found.at.domain &&
+          r.offset <= at &&
+          at + 2 <= r.offset + r.bytes.length,
+      );
+      if (!region) return undefined;
+      return new DataView(
+        region.bytes.buffer,
+        region.bytes.byteOffset,
+        region.bytes.byteLength,
+      ).getUint16(at - region.offset, true);
+    };
+    const now = read(regions);
+    const before = read(previous);
+    if (now === undefined || before === undefined) continue;
+    // An empty party slot has no OT ID to compare, and `storedMon` leaves it alone.
+    if (probe.region === "party.party" && (now === 0 || before === 0)) continue;
+    const key = now ^ before;
+    if (key !== 0) return key;
+  }
+  return undefined;
+}

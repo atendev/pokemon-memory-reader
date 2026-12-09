@@ -24,7 +24,8 @@
     "notices": "bun scripts/notices.ts",
     "lgpl-sources": "bun scripts/lgpl-sources.ts",
     "test:local": "bun scripts/test-local.ts",
-    "fixture:capture": "bun scripts/fixture-capture.ts"
+    "fixture:capture": "bun scripts/fixture-capture.ts",
+    "fixture:approve": "bun scripts/fixture-approve.ts"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.5",

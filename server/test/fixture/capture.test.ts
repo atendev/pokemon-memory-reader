@@ -148,7 +148,6 @@ describe("fixture capture against the fake bridge", () => {
     [["no-such-profile", "slug"]],
     [["emerald-us-1.0", "slug", "--from-dump", "rom=x.bin"]],
     [["emerald-us-1.0", "slug", "--from-dump", "ewram="]],
-    [["emerald-us-1.0", "slug", "--append"]],
   ])("refuses the arguments %p", async (argv) => {
     expect(await capture(...argv)).toBe(2);
     expect(readdirSync(out)).toEqual([]);
