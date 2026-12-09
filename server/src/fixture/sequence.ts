@@ -87,7 +87,8 @@ export const SequenceFile = z
         ctx.addIssue({
           code: "custom",
           path: ["frames", at, "patches"],
-          message: "a later frame holds patches, an empty list when nothing changed",
+          message:
+            "a later frame holds patches, an empty list when nothing changed",
         });
         return;
       }
@@ -151,14 +152,19 @@ function applyPatches(
         patch.offset + patch.length <= r.offset + r.bytes.length,
     );
     if (!home)
-      throw new Error(`patch outside the regions: ${patch.domain} ${patch.offset}`);
+      throw new Error(
+        `patch outside the regions: ${patch.domain} ${patch.offset}`,
+      );
     home.bytes.set(fromBase64(patch.bytes), patch.offset - home.offset);
   }
   return next;
 }
 
 /** Builds each frame's state from the file. A `sha256` that doesn't match its frame throws. */
-export function frameStates(sequence: SequenceFile, source = "sequence"): FrameState[] {
+export function frameStates(
+  sequence: SequenceFile,
+  source = "sequence",
+): FrameState[] {
   const states: FrameState[] = [];
   sequence.frames.forEach((frame, i) => {
     const state =
@@ -180,7 +186,10 @@ export function frameStates(sequence: SequenceFile, source = "sequence"): FrameS
   return states;
 }
 
-export const replayFrames = (sequence: SequenceFile, source?: string): ReplayFrames => ({
+export const replayFrames = (
+  sequence: SequenceFile,
+  source?: string,
+): ReplayFrames => ({
   dataFormat: sequence.dataFormat,
   states: frameStates(sequence, source),
 });
@@ -245,12 +254,15 @@ export function layoutDifference(
   const show = (r: RecordedRegion) =>
     `${r.domain} 0x${r.offset.toString(16)} +${r.bytes.length}`;
   const sort = (regions: FrameState) =>
-    [...regions].sort((a, b) => a.domain.localeCompare(b.domain) || a.offset - b.offset);
+    [...regions].sort(
+      (a, b) => a.domain.localeCompare(b.domain) || a.offset - b.offset,
+    );
   const a = sort(expected);
   const b = sort(actual);
   for (let i = 0; i < Math.max(a.length, b.length); i++) {
     const [x, y] = [a[i], b[i]];
-    if (!x) return `the capture has an extra region, ${show(y as RecordedRegion)}`;
+    if (!x)
+      return `the capture has an extra region, ${show(y as RecordedRegion)}`;
     if (!y) return `the capture lacks the region ${show(x)}`;
     if (show(x) !== show(y))
       return `frame 0 has ${show(x)} where the capture has ${show(y)}`;
@@ -262,6 +274,8 @@ export function layoutDifference(
 export function diffPatches(before: FrameState, after: FrameState): Patch[] {
   const patches: Patch[] = [];
   for (const old of before) {
+    const domain = old.domain;
+    if (domain === "rom") continue;
     const now = after.find(
       (r) => r.domain === old.domain && r.offset === old.offset,
     );
@@ -272,7 +286,7 @@ export function diffPatches(before: FrameState, after: FrameState): Patch[] {
       if (start < 0) return;
       const bytes = now.bytes.slice(start, lastChanged + 1);
       patches.push({
-        domain: old.domain,
+        domain,
         offset: old.offset + start,
         length: bytes.length,
         bytes: toBase64(bytes),

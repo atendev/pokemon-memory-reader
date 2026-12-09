@@ -6,8 +6,8 @@ import {
 } from "../fixture/file";
 import {
   type FrameState,
-  replayFrames,
   type ReplayFrames,
+  replayFrames,
   type SequenceFile,
 } from "../fixture/sequence";
 import type { DataFormatId } from "../profile/schema";

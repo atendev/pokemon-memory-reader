@@ -121,7 +121,7 @@ Turns raw bytes into domain data, such as a party Pokemon or a bag, for one data
 _Avoid_: Reader, parser
 
 **Fixture**:
-A set of slices captured from one real game state, stored with the decoded result expected from them. The expected result names which values the owner confirmed on the game's own screens. A fixture never holds ROM data.
+A set of slices captured from one real game state, stored with the decoded result expected from them. The expected result names which values the owner confirmed on the game's own screens. A fixture never holds ROM data. A sequence is an ordered run of fixtures (frame 0 in full, then byte patches) that replays tick by tick. Only the owner promotes a draft golden with `bun run fixture:approve`. Agents never run it.
 _Avoid_: Savestate, dump, snapshot
 
 **Region**:

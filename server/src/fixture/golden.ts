@@ -110,7 +110,9 @@ export function assertGolden(
  */
 export const SequenceGoldenFile = z
   .object({
-    frames: z.array(z.object({ resources: z.record(z.string(), z.unknown()) }).strict()),
+    frames: z.array(
+      z.object({ resources: z.record(z.string(), z.unknown()) }).strict(),
+    ),
     verified: z.array(z.string()),
   })
   .strict();

@@ -299,8 +299,7 @@ async function capture(request: Request, deps: CaptureDeps): Promise<void> {
  * change in the file (a random key per frame would patch every ID in every frame).
  */
 const anonymizeKey = (slug: string): number =>
-  1 +
-  (createHash("sha256").update(slug).digest().readUInt16BE(0) % 0xffff);
+  1 + (createHash("sha256").update(slug).digest().readUInt16BE(0) % 0xffff);
 
 const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
 
@@ -397,7 +396,9 @@ async function appendCapture(
       ? `Started the sequence with frame 0 (${description}).`
       : `Added frame ${frameNo} (${description}) with ${patches} patch${patches === 1 ? "" : "es"}.`,
   );
-  deps.print(`Wrote ${sequencePath} (${kb(size)} of ${kb(SEQUENCE_MAX_BYTES)})`);
+  deps.print(
+    `Wrote ${sequencePath} (${kb(size)} of ${kb(SEQUENCE_MAX_BYTES)})`,
+  );
   deps.print(`Wrote ${draftPath}`);
   deps.print(
     `Check every frame of the draft against the game. The owner promotes it with: bun run fixture:approve ${profile.id} ${slug} --verified <path,...>`,
@@ -411,7 +412,9 @@ export async function runCapture(
 ): Promise<number> {
   try {
     const request = parse(argv);
-    await (request.append ? appendCapture(request, deps) : capture(request, deps));
+    await (request.append
+      ? appendCapture(request, deps)
+      : capture(request, deps));
     return 0;
   } catch (error) {
     deps.print((error as Error).message);

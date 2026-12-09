@@ -1,6 +1,8 @@
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { loadFixture } from "./file";
+import { parseGolden, parseSequenceGolden } from "./golden";
 import {
   anonymizedProblems,
   PLAIN_ANONYMIZED_RULES,
@@ -11,8 +13,6 @@ import {
   sequenceRoot,
   unresolvedProblems,
 } from "./golden-checks";
-import { parseGolden, parseSequenceGolden } from "./golden";
-import { loadFixture } from "./file";
 import { loadSequence } from "./sequence";
 
 export const APPROVE_USAGE = `Usage: bun run fixture:approve <profile-id> <state-slug> --verified <path,...>

@@ -1,5 +1,9 @@
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
+import {
+  sequenceVerifiedProblems,
+  verifiedProblems,
+} from "../../src/fixture/golden-checks";
 import { isSupported, type SupportFlags } from "../../src/format/support";
 import { DATA_FORMATS, type DataFormatId } from "../../src/profile/schema";
 import {
@@ -8,10 +12,6 @@ import {
   requiredFor,
   SMOKE_STATES,
 } from "../fixtures/coverage";
-import {
-  sequenceVerifiedProblems,
-  verifiedProblems,
-} from "../../src/fixture/golden-checks";
 
 /** What the fixture folder holds for one state of one profile. */
 export interface FoundState {
@@ -97,7 +97,8 @@ export async function scanFixtures(root: string): Promise<FixtureIndex> {
             if (
               !Array.isArray(frames) ||
               frames.some(
-                (f) => typeof f !== "object" || f === null || !("resources" in f),
+                (f) =>
+                  typeof f !== "object" || f === null || !("resources" in f),
               )
             )
               throw new Error("`frames` isn't a list of { resources }");
