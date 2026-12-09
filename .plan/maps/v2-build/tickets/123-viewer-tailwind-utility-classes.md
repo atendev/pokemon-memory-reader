@@ -18,15 +18,16 @@ Surfaced by [Convert the viewer to Tailwind](./121-convert-viewer-to-tailwind.md
 
 ## Handoff
 
-Branch `t3/viewer-tailwind-utility-classes`, the `wip:` commit holding this section. Base `b943d4a`.
+Branch `t3/viewer-tailwind-utility-classes-2`, the `wip:` commit holding this section. Code is complete at `3161cc7`. Base `b943d4a`.
 
-Done: every component uses utility classes; shared lists in `viewer/src/ui.ts`; `styles.css` is theme, base and four custom variants (`collapsed`, `phone`, `tiny`, `hover`). Test hooks are now `data-*` (`data-card`, `data-battler`, `data-tile`, `data-stats`, `data-ball`, `data-box-grid`, `data-badge-row`, `data-shell`, `data-collapsed`). Biome and `tsc` on `viewer` were clean.
+Done: handed-over utility move; tests moved to `data-*` hooks; restored the deleted `@layer base` (new `styles.test.ts`); fixed button weight, Battle column alignment, empty-pocket margin and notice margins. On final code: `bun test viewer` 275 pass, typecheck and lint clean, smoke passed (`bun run notices` first), computed styles over 60 snapshots, 520,980 element comparisons, 0 differences. Full `bun test`: only the known Lua failure.
 
-Left, in order:
-1. `bun test viewer`: about 20 failures, from tests that match old class names or bare tags such as `<li>`/`<dd>`. `icons.test.tsx` also reads `styles.css` for tint order: assert on the rendered classes instead. Base passed 275.
-2. Prove same rendering. In a worktree of `b943d4a` and in this one, copy `assets/123-harness/capture.ts.txt` to `viewer/zz-capture.ts` and `extra.test.tsx.txt` to `viewer/src/zz-extra.test.tsx`, run `CAP=<file> bun test --preload ./viewer/zz-capture.ts viewer` (214 fragments on base). Build both CSS with `Bun.build` plus `bun-plugin-tailwind`. Compare `getComputedStyle` of paired elements in `/usr/lib/electron43/electron` (headless, userData in scratchpad): widths 400, 481, 719, 720, 1100, 1400; expanded and collapsed; forced hover, focus-visible, active. Delete the temporary files.
-3. Compiled smoke test, full `bun test`, council audit (round 1 next, none run), report, resolution, timing close, push, PR to `wayfinder/v2-build-master`.
+Audit round 1 (last round used: 1): claude (haiku) DISAPPROVE 7, gemini APPROVE 8, gpt APPROVE 9. Open:
+- gemini minor, claude minor: reduced motion unverified; the harness forces `transition-duration: 0s`. `PartyScreen.tsx:52` uses `motion-safe:` for the old `.hp-fill` transition. Prove with CDP `Emulation.setEmulatedMedia`, both preferences, without the override.
+- claude "blocking": it read only about 60% of the diff. Not a defect; give the next claude seat the diff in two parts or by file.
 
-Surface as a ticket: Trainer screen `.badges`/`.badge` rules also styled the Battle screen's badges (24 px top margin, 60 px tiles). Kept as before.
+Left, in order: 1. reduced-motion proof. 2. council round 2. 3. decision report, resolution, delete this section, timing close, push, PR to `wayfinder/v2-build-master`.
 
-Read first: `viewer/src/ui.ts`, the failing tests.
+Harness in `assets/123-harness/`: `capture.sh.txt <scratch> <repo>` (scratch/base is `git archive b943d4a` plus `bun install`), `compare.js.txt` as `<scratch>/cmp/main.js` run by `/usr/lib/electron43/electron cmp --ozone-platform=headless` (env `WIDTHS`, `STATES`; about 15 min full), CSS via `Bun.build` of `viewer/src/index.html` to `<scratch>/{base,new}.css`.
+
+Decision report note: harness found the handed-over work visibly different from base. Surface as a ticket: Trainer `.badges`/`.badge` rules also styled Battle's badges (24 px top margin, 60 px tiles); kept as before.
