@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { join } from "node:path";
+import { hostRejection } from "../../bridges/src/build";
 import viewer from "../../viewer/src/index.html";
 import { LGPL_COMPONENTS } from "../../viewer/src/lgpl";
 import { createBridgeAdapter } from "./adapter/bridge/adapter";
@@ -119,12 +120,11 @@ async function run(
   );
 
   // A host the script can't carry must not stop the program: `/adapters` tells the owner.
-  let bridges: Readonly<Record<string, string>> = await generateBridges({
-    mgba: settings.adapters.mgba,
-  }).catch((error) => {
-    log.warn("could not generate the mGBA bridge", { error });
-    return {};
-  });
+  let bridges: Readonly<Record<string, string>> = {};
+  const { host } = settings.adapters.mgba;
+  if (hostRejection(host) === null)
+    bridges = await generateBridges({ mgba: settings.adapters.mgba });
+  else log.warn(`the mGBA bridge can't be written for the host ${host}`);
   await installBridges(dataFolder, bridges, log);
 
   const icons = createIconService({
