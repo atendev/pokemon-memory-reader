@@ -7,7 +7,8 @@
 /** A path into a golden's `resources`, written the way `diffValues` writes it: `party.pokemon[0].level`. */
 const STEP = /([^.[\]]+)|\[(\d+)\]/g;
 
-const WELL_FORMED = /^[^.[\]]+(\.[^.[\]]+|\[\d+\])*$/;
+/** Keys are identifiers (letters, digits, `_`, `-`), joined by `.`, with `[n]` for an index. */
+const WELL_FORMED = /^[\w-]+(\.[\w-]+|\[\d+\])*$/;
 
 export type Resolved =
   | { readonly found: true; readonly value: unknown }
@@ -65,41 +66,111 @@ export const ROM_FIELDS: readonly RomField[] = [
   ),
 ];
 
-const escapeRegex = (text: string) =>
-  text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+type Step = string | number;
 
-const romMatcher = (field: RomField): RegExp =>
-  new RegExp(
-    `^${field.path.split("[*]").map(escapeRegex).join("\\[\\d+\\]")}$`,
+/** A pattern step is a key, an index, or `*` for any index. */
+const stepsOf = (path: string): Array<Step | "*"> =>
+  [...path.matchAll(/([^.[\]]+)|\[(\d+|\*)\]/g)].map(([, key, index]) =>
+    key !== undefined ? key : index === "*" ? "*" : Number(index),
   );
 
-const MATCHERS = ROM_FIELDS.map((field) => ({
+const stepMatches = (pattern: Step | "*", step: Step) =>
+  pattern === "*" ? typeof step === "number" : pattern === step;
+
+const FIELD_STEPS = ROM_FIELDS.map((field) => ({
   field,
-  matcher: romMatcher(field),
+  steps: stepsOf(field.path),
 }));
 
-/** The ROM table a `verified` path depends on, or null when it doesn't. */
+/** The ROM table a `verified` path depends on, or null. A path under a ROM field counts too. */
 export function romSource(path: string): string | null {
-  return MATCHERS.find(({ matcher }) => matcher.test(path))?.field.from ?? null;
+  if (!WELL_FORMED.test(path)) return null;
+  const steps = stepsOf(path) as Step[];
+  return (
+    FIELD_STEPS.find(
+      ({ steps: field }) =>
+        field.length <= steps.length &&
+        field.every((pattern, i) => stepMatches(pattern, steps[i] as Step)),
+    )?.field.from ?? null
+  );
 }
 
-/** One message per `verified` path that depends on a ROM table. */
+const expand = (
+  value: unknown,
+  steps: ReadonlyArray<Step | "*">,
+  at: string,
+): string[] => {
+  const [step, ...rest] = steps;
+  if (step === undefined) return [at];
+  if (step === "*")
+    return Array.isArray(value)
+      ? value.flatMap((item, i) => expand(item, rest, `${at}[${i}]`))
+      : [];
+  if (
+    typeof step === "string" &&
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.hasOwn(value, step)
+  )
+    return expand(
+      (value as Record<string, unknown>)[step],
+      rest,
+      `${at}.${step}`,
+    );
+  return [];
+};
+
+/**
+ * A `verified` path above a ROM field (`battle`, `battle.opponent.trainers[0]`) verifies the field
+ * too. This lists the ROM fields it covers that are in the golden, with the table each needs.
+ */
+export function coveredRomFields(
+  path: string,
+  resources: unknown,
+): Array<{ path: string; from: string }> {
+  if (!WELL_FORMED.test(path)) return [];
+  const above = stepsOf(path) as Step[];
+  const root = resolvePath(resources, path);
+  if (!root.found) return [];
+  return FIELD_STEPS.flatMap(({ field, steps }) =>
+    steps.length > above.length &&
+    above.every((step, i) => stepMatches(steps[i] as Step | "*", step))
+      ? expand(root.value, steps.slice(above.length), path).map((at) => ({
+          path: at,
+          from: field.from,
+        }))
+      : [],
+  );
+}
+
+const romMessage = (
+  named: string,
+  at: string,
+  from: string,
+  resources: unknown,
+): string => {
+  const found = resolvePath(resources, at);
+  const shows = !found.found
+    ? "isn't in the golden"
+    : found.value === null
+      ? "is null in the golden"
+      : "has a value in the golden";
+  const via = named === at ? named : `${named}, which covers ${at}`;
+  return `the verified list names ${via}, which comes from a ROM table (${from}) and ${shows}. A fixture holds no ROM, so it can't be verified`;
+};
+
+/** One message per ROM-dependent field the `verified` list names or covers. */
 export function romDependentProblems(
   verified: readonly string[],
   resources: unknown,
 ): string[] {
   return verified.flatMap((path) => {
     const from = romSource(path);
-    if (from === null) return [];
-    const at = resolvePath(resources, path);
-    const shows = !at.found
-      ? "isn't in the golden"
-      : at.value === null
-        ? "is null in the golden"
-        : "has a value in the golden";
-    return [
-      `the verified list names ${path}, which comes from a ROM table (${from}) and ${shows}. A fixture holds no ROM, so it can't be verified`,
-    ];
+    if (from !== null) return [romMessage(path, path, from, resources)];
+    return coveredRomFields(path, resources).map((covered) =>
+      romMessage(path, covered.path, covered.from, resources),
+    );
   });
 }
 

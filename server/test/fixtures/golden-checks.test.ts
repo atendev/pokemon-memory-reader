@@ -37,6 +37,8 @@ describe("resolvePath", () => {
       "party.pokemon[]",
       "party[0",
       "party pokemon!",
+      "party.pokemon[0].level ",
+      "party/pokemon",
     ])
       expect(resolvePath(resources, bad).found, bad).toBe(false);
   });
@@ -84,6 +86,48 @@ describe("the ROM-dependent field list", () => {
       resources,
     );
     expect(absent).toContain("isn't in the golden");
+  });
+
+  test("a path under a ROM field fails, since the field's value is what it verifies", () => {
+    const deeper = {
+      battle: { opponent: { trainers: [{ items: [1, 2] }] } },
+    };
+    expect(romSource("battle.opponent.trainers[0].items[0]")).not.toBeNull();
+    expect(
+      romDependentProblems(["battle.opponent.trainers[0].items[0]"], deeper),
+    ).toHaveLength(1);
+  });
+
+  test("a path above ROM fields fails once for each one it covers", () => {
+    for (const above of [
+      "battle",
+      "battle.opponent",
+      "battle.opponent.trainers",
+      "battle.opponent.trainers[0]",
+      "battle.player.partner",
+    ]) {
+      const problems = romDependentProblems([above], resources);
+      expect(problems.length, above).toBeGreaterThan(0);
+      for (const problem of problems) expect(problem).toContain("which covers");
+    }
+    expect(
+      romDependentProblems(["battle.opponent.trainers"], resources),
+    ).toEqual([
+      expect.stringContaining("battle.opponent.trainers[0].name, which comes"),
+      expect.stringContaining(
+        "battle.opponent.trainers[0].prizeMoney, which comes",
+      ),
+    ]);
+  });
+
+  test("a path above ROM fields passes when the golden holds none of them", () => {
+    expect(romDependentProblems(["battle.active"], resources)).toEqual([]);
+    expect(
+      romDependentProblems(["battle"], { battle: { active: false } }),
+    ).toEqual([]);
+    expect(
+      romDependentProblems(["battle.opponent.trainers[0].id"], resources),
+    ).toEqual([]);
   });
 
   test("a verified field that is null for another reason passes", () => {

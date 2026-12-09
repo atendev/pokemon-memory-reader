@@ -65,8 +65,9 @@ const walk = (dir: string): string[] => {
 
 /**
  * Every size and name problem under `root`, with paths relative to `base`. With `strict`, a file
- * inside a profile folder that is no fixture, golden or sequence also fails, because a savestate or
- * a RAM dump has to stay local (spec §12.2). Markdown notes are allowed.
+ * under `root` that is no fixture, golden or sequence also fails, because a savestate or a RAM dump
+ * has to stay local (spec §12.2). Markdown notes are allowed, and so are `.ts` files beside the
+ * profile folders (the guard's own code).
  */
 export function limitProblems(
   root: string,
@@ -77,8 +78,9 @@ export function limitProblems(
     const name = relative(base, path);
     const known = FILE_KINDS.some((k) => path.endsWith(k.suffix));
     if (known) return sizeProblem(name, statSync(path).size) ?? [];
-    const inProfileFolder = relative(root, path).split(/[\\/]/).length > 1;
-    if (strict && inProfileFolder && !path.endsWith(".md"))
+    const atRoot = relative(root, path).split(/[\\/]/).length === 1;
+    const allowed = path.endsWith(".md") || (atRoot && path.endsWith(".ts"));
+    if (strict && !allowed)
       return [
         `${name} is not a fixture, golden or sequence file. Savestates and RAM dumps stay local and gitignored (spec §12.2)`,
       ];

@@ -81,10 +81,19 @@ describe("limitProblems", () => {
     ]);
   });
 
-  test("strict mode leaves a file beside the profile folders alone, and a missing root is empty", async () => {
+  test("strict mode leaves code and notes beside the profile folders alone, and a missing root is empty", async () => {
     const base = await tree({ "emerald-us-1.0/a.fixture.json": 1 });
     await writeFile(join(base, "fixtures", "coverage.ts"), "x");
+    await writeFile(join(base, "fixtures", "README.md"), "x");
     expect(limitProblems(join(base, "fixtures"), base, true)).toEqual([]);
     expect(limitProblems(join(base, "nope"), base, true)).toEqual([]);
+  });
+
+  test("strict mode fails a savestate or dump at the fixtures root", async () => {
+    const base = await tree({ "emerald-us-1.0/a.fixture.json": 1 });
+    await writeFile(join(base, "fixtures", "start.ss1"), "x");
+    expect(limitProblems(join(base, "fixtures"), base, true)).toEqual([
+      expect.stringContaining("fixtures/start.ss1 is not"),
+    ]);
   });
 });
