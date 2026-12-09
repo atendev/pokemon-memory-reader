@@ -1,6 +1,8 @@
 ---
 type: task
 blocked_by: [130, 115]
+claimed_by: wfm-v2-build-master-1796799442
+claimed_at: 2026-12-09
 ---
 
 # Sequence fixtures, `--append` and `fixture:approve`
