@@ -148,6 +148,8 @@ export function recoverGen3Key(
     const now = read(regions);
     const before = read(previous);
     if (now === undefined || before === undefined) continue;
+    // An empty party slot has no OT ID to compare, and `storedMon` leaves it alone.
+    if (probe.region === "party.party" && (now === 0 || before === 0)) continue;
     const key = now ^ before;
     if (key !== 0) return key;
   }
