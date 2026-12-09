@@ -205,6 +205,38 @@ describe("release body", () => {
       }
     }
   });
+  test("a real release fails on a Not released yet line left in its section, for the app and the API", () => {
+    const stubs = [
+      "Not released yet.",
+      "Not released yet. Fill this section in before the tag.",
+      "- not released yet",
+      "  Not released yet.  ",
+    ];
+    for (const [kind, tag, file] of [
+      ["app", "v2.0.0-beta.1", "CHANGELOG.md"],
+      ["api", "api-v2.0.0-beta.1", "api/CHANGELOG.md"],
+    ] as const) {
+      for (const line of stubs) {
+        const changelog = `## 2.0.0-beta.1\r\n\r\n${line}\r\n\r\n### Fixes\r\n\r\n- A fix.\r\n`;
+        const input = { ...base, kind, tag, changelog };
+        expect(() => buildBody(input), line).toThrow(
+          `${file} still has a "Not released yet." line in the section for 2.0.0-beta.1`,
+        );
+        expect(buildBody({ ...input, dryRun: true })).toContain("- A fix.");
+      }
+    }
+  });
+  test("both leftovers are named in one error", () => {
+    const changelog = "## 2.0.0-beta.1\n\nNot released yet.\n\n- To do.\n";
+    expect(() => buildBody({ ...base, changelog })).toThrow(
+      'still has a "To do." line and a "Not released yet." line in the section',
+    );
+  });
+  test("prose about unreleased things, and a stub in another section, pass", () => {
+    const changelog =
+      "## 2.0.0-beta.1\n\n- Boxes are not released yet.\n- Not released yet in 1.x: boxes.\n\n## 2.0.0-alpha.0\n\nNot released yet.\n";
+    expect(buildBody({ ...base, changelog })).toContain("Not released yet in");
+  });
   test("prose about things to do, and a stub in another section, pass", () => {
     const changelog =
       "## 2.0.0-beta.1\n\n- Nothing left to do.\n- To do lists now save.\n\n## 2.0.0-alpha.0\n\n- To do.\n";
@@ -281,7 +313,7 @@ describe("the body command", () => {
         "--notes",
         join(root, "scripts/release-notes.md"),
         "--out",
-        join(dir, `${kind}${extra.join("")}-body.md`),
+        join(dir, `${tag}${extra.join("")}-body.md`),
         ...extra,
       ],
       { cwd },
@@ -289,9 +321,28 @@ describe("the body command", () => {
   const dir = mkdtempSync(join(tmpdir(), "release-stub-"));
   mkdirSync(join(dir, "api"));
   for (const file of Object.values(CHANGELOG_FILE)) {
-    writeFileSync(join(dir, file), "## 2.0.0-beta.1\n\n- To do.\n");
+    writeFileSync(
+      join(dir, file),
+      "## 2.0.0-beta.1\n\n- To do.\n\n## 2.0.0-beta.2\n\nNot released yet.\n\n- A fix.\n",
+    );
   }
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  test.each([
+    ["app", "v2.0.0-beta.2"],
+    ["api", "api-v2.0.0-beta.2"],
+  ] as const)(
+    "a tagged %s release that still says Not released yet fails, a dry run passes",
+    (kind, tag) => {
+      const real = run(dir, tag, kind);
+      expect(real.exitCode).toBe(1);
+      expect(real.stderr.toString()).toContain(
+        `error: ${CHANGELOG_FILE[kind]} still has a "Not released yet." line`,
+      );
+      expect(existsSync(join(dir, `${tag}-body.md`))).toBe(false);
+      expect(run(dir, tag, kind, "--dry-run").exitCode).toBe(0);
+    },
+  );
 
   test.each([
     ["app", "v2.0.0-beta.1"],
@@ -304,7 +355,7 @@ describe("the body command", () => {
       expect(real.stderr.toString()).toContain(
         `error: ${CHANGELOG_FILE[kind]} still has a "To do." line`,
       );
-      expect(existsSync(join(dir, `${kind}-body.md`))).toBe(false);
+      expect(existsSync(join(dir, `${tag}-body.md`))).toBe(false);
     },
   );
 

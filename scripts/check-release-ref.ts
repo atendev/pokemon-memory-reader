@@ -151,8 +151,14 @@ export function changelogSection(
   return section === "" ? null : section;
 }
 
-/** A line left over from the changelog stubs: `To do.`, with or without a list marker. */
-const STUB_LINE = /^\s*(?:(?:[-*+]|\d+\.)\s+)?to do\.?\s*$/im;
+/** Lines left over from the changelog stubs, with or without a list marker. `To do.` is the whole line. `Not released yet.` may have the stub's next sentence after it. */
+const STUB_LINES = [
+  { text: "To do.", pattern: /^\s*(?:(?:[-*+]|\d+\.)\s+)?to do\.?\s*$/im },
+  {
+    text: "Not released yet.",
+    pattern: /^\s*(?:(?:[-*+]|\d+\.)\s+)?not released yet(?:\.|\s*$)/im,
+  },
+];
 
 export interface BodyInput {
   tag: string;
@@ -172,10 +178,15 @@ export function buildBody(input: BodyInput): string {
     input.changelog === null
       ? null
       : changelogSection(input.changelog, parsed.version);
-  if (section !== null && !input.dryRun && STUB_LINE.test(section)) {
-    throw new Error(
-      `${CHANGELOG_FILE[input.kind]} still has a "To do." line in the section for ${parsed.version}. Replace it with the release notes before tagging.`,
-    );
+  if (section !== null && !input.dryRun) {
+    const left = STUB_LINES.filter((stub) => stub.pattern.test(section))
+      .map((stub) => `a "${stub.text}" line`)
+      .join(" and ");
+    if (left !== "") {
+      throw new Error(
+        `${CHANGELOG_FILE[input.kind]} still has ${left} in the section for ${parsed.version}. Replace the stub text with the release notes before tagging.`,
+      );
+    }
   }
   let main = section;
   if (main === null) {
