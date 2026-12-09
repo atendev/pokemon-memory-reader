@@ -131,6 +131,7 @@ Pokemon Memory Reader v2.0.0 is published through the release pipeline from the 
 - [Fix spec §7.8 prize money text for two-opponent battles](./tickets/100-spec-prize-money-two-opponent-text.md): §7.8 doubles prize money only in a double battle against one trainer, and a two-opponent battle pays each trainer its own undoubled amount, in both Gen 3 and CFRU. [Report](./assets/100-spec-prize-money-two-opponent-text-report.md).
 - [README states that the update check exists](./tickets/107-readme-update-check.md): the README has an "Update check" section under "Running a downloaded build" covering the default, what is sent and received, non-blocking startup, and turning it off by Settings toggle or `config.json`. [Report](./assets/107-readme-update-check-report.md).
 - [`api/CHANGELOG.md` stub for the API package release](./tickets/119-api-changelog-stub.md): `api/CHANGELOG.md` holds a `2.0.0-beta.1` stub and an `alpha.0` line for the current package version, both found by the `release-api.yml` body step, and a test fails when the package version has no section. The bump to beta.1 stays with the cut. [Report](./assets/119-api-changelog-stub-report.md).
+- [Verify `windows-11-arm` with `setup-bun` and the Rosetta step on a dry run](./tickets/111-verify-windows-arm-and-rosetta.md): both work and `release.yml` needed no change. A dry run at `cb193d6` built and smoked all six targets and uploaded artifacts only.
 
 ## Not yet specified
 
