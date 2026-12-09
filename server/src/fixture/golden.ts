@@ -102,3 +102,61 @@ export function assertGolden(
     );
   }
 }
+
+/**
+ * A sequence golden `<slug>.sequence.expected.json` (ticket 130): one `resources` per frame, and
+ * `verified` paths that start with a frame index and use `diffValues` syntax, such as
+ * `frames[2].battle.active`.
+ */
+export const SequenceGoldenFile = z
+  .object({
+    frames: z.array(z.object({ resources: z.record(z.string(), z.unknown()) }).strict()),
+    verified: z.array(z.string()),
+  })
+  .strict();
+export type SequenceGoldenFile = z.infer<typeof SequenceGoldenFile>;
+
+export function parseSequenceGolden(
+  text: string,
+  source = "sequence golden",
+): SequenceGoldenFile {
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`${source}: not JSON (${(error as Error).message})`);
+  }
+  const parsed = SequenceGoldenFile.safeParse(json);
+  if (!parsed.success) {
+    throw new Error(`${source}:\n${z.prettifyError(parsed.error)}`);
+  }
+  return parsed.data;
+}
+
+export async function loadSequenceGolden(
+  path: string,
+): Promise<SequenceGoldenFile> {
+  return parseSequenceGolden(await Bun.file(path).text(), path);
+}
+
+/** Compares every decoded frame with its golden frame. The frame count must match, and a difference is reported with its `frames[n]` path. */
+export function assertSequenceGolden(
+  golden: SequenceGoldenFile,
+  actual: ReadonlyArray<Readonly<Record<string, unknown>>>,
+  source = "sequence golden",
+): void {
+  const lines = diffValues(
+    golden.frames.map((frame) => frame.resources),
+    JSON.parse(JSON.stringify(actual)),
+    "frames",
+  );
+  if (lines.length > 0) {
+    const count =
+      lines.length === 1
+        ? "1 decoded value differs"
+        : `${lines.length} decoded values differ`;
+    throw new Error(
+      `${source}: ${count} from the golden\n${lines.map((line) => `  ${line}`).join("\n")}\nA golden changes only after a human reviews this diff against the game.`,
+    );
+  }
+}

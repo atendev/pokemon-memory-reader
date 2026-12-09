@@ -8,7 +8,10 @@ import {
   requiredFor,
   SMOKE_STATES,
 } from "../fixtures/coverage";
-import { verifiedProblems } from "./golden-checks";
+import {
+  sequenceVerifiedProblems,
+  verifiedProblems,
+} from "../../src/fixture/golden-checks";
 
 /** What the fixture folder holds for one state of one profile. */
 export interface FoundState {
@@ -21,6 +24,8 @@ export interface FoundState {
   readonly goldenProblem: string | null;
   /** What is wrong with the `verified` list itself, from `verifiedProblems`. */
   readonly verifiedProblems: readonly string[];
+  /** Whether the files are a plain fixture, a sequence (ticket 130), or both under one slug. Plain when absent. */
+  readonly form?: "plain" | "sequence" | "both";
 }
 
 /** `<profile-id>` to `<slug>` to what was found. */
@@ -32,11 +37,21 @@ export interface ProfileInfo {
   readonly fixture: "full" | "smoke" | "none";
 }
 
+/** The longer suffixes come first, since `.sequence.expected.json` also ends with `.expected.json`. */
 const SUFFIXES = [
-  [".expected.draft.json", "draft"],
-  [".expected.json", "golden"],
-  [".fixture.json", "fixture"],
+  [".sequence.expected.draft.json", "draft", "sequence"],
+  [".sequence.expected.json", "golden", "sequence"],
+  [".sequence.json", "fixture", "sequence"],
+  [".expected.draft.json", "draft", "plain"],
+  [".expected.json", "golden", "plain"],
+  [".fixture.json", "fixture", "plain"],
 ] as const;
+
+const joinForm = (
+  prior: FoundState["form"],
+  form: "plain" | "sequence",
+): "plain" | "sequence" | "both" =>
+  prior === undefined || prior === form ? form : "both";
 
 /** Reads `<root>/<profile-id>/*.json`. A missing root is an empty index. */
 export async function scanFixtures(root: string): Promise<FixtureIndex> {
@@ -63,7 +78,11 @@ export async function scanFixtures(root: string): Promise<FixtureIndex> {
         goldenProblem: null,
         verifiedProblems: [],
       };
-      let next: FoundState = { ...prior, [kind[1]]: true };
+      let next: FoundState = {
+        ...prior,
+        [kind[1]]: true,
+        form: joinForm(prior.form, kind[2]),
+      };
       if (kind[1] === "golden") {
         try {
           const json = JSON.parse(await Bun.file(join(root, dir, file)).text());
@@ -73,14 +92,33 @@ export async function scanFixtures(root: string): Promise<FixtureIndex> {
             verified.some((v) => typeof v !== "string")
           )
             throw new Error("`verified` isn't a list of strings");
-          next = {
-            ...next,
-            verified: verified as string[],
-            verifiedProblems: verifiedProblems(
-              verified as string[],
-              json.resources,
-            ),
-          };
+          if (kind[2] === "sequence") {
+            const frames: unknown = json.frames;
+            if (
+              !Array.isArray(frames) ||
+              frames.some(
+                (f) => typeof f !== "object" || f === null || !("resources" in f),
+              )
+            )
+              throw new Error("`frames` isn't a list of { resources }");
+            next = {
+              ...next,
+              verified: verified as string[],
+              verifiedProblems: sequenceVerifiedProblems(
+                verified as string[],
+                frames,
+              ),
+            };
+          } else {
+            next = {
+              ...next,
+              verified: verified as string[],
+              verifiedProblems: verifiedProblems(
+                verified as string[],
+                json.resources,
+              ),
+            };
+          }
         } catch (error) {
           next = { ...next, goldenProblem: (error as Error).message };
         }
@@ -146,12 +184,18 @@ export function checkCoverage(inputs: CoverageInputs): CoverageReport {
   const verifiedGaps = (id: string, state: RequiredState): string[] => {
     const found = inputs.index.get(id)?.get(state.slug);
     if (found?.verified == null) return [];
-    const have = new Set(found.verified);
+    // A sequence golden's paths start with a frame (`frames[2].battle.turn`), and one frame is enough.
+    const have = new Set(
+      found.form === "sequence"
+        ? found.verified.map((path) => path.replace(/^frames\[\d+\]\.?/, ""))
+        : found.verified,
+    );
+    const where = found.form === "sequence" ? " on any frame" : "";
     return state.verifies
       .filter((field) => !have.has(field))
       .map(
         (field) =>
-          `${id}/${state.slug}: the golden's verified list lacks ${field}`,
+          `${id}/${state.slug}: the golden's verified list lacks ${field}${where}`,
       );
   };
 
@@ -163,6 +207,10 @@ export function checkCoverage(inputs: CoverageInputs): CoverageReport {
       if (found.draft)
         failures.push(
           `${id}/${slug}: a draft golden is committed, and only the owner promotes it`,
+        );
+      if (found.form === "both")
+        failures.push(
+          `${id}/${slug}: a plain fixture and a sequence share this slug, and a slug names one or the other`,
         );
       if (found.fixture && !found.golden)
         failures.push(`${id}/${slug}: the fixture has no golden`);

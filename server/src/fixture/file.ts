@@ -7,16 +7,16 @@ import { DATA_FORMATS } from "../profile/schema";
 export const FIXTURE_MAX_BYTES = 256 * 1024;
 export const SEQUENCE_MAX_BYTES = 1024 * 1024;
 
-const sha256 = (bytes: Uint8Array): string =>
+export const sha256 = (bytes: Uint8Array): string =>
   createHash("sha256").update(bytes).digest("hex");
 
-const toBase64 = (bytes: Uint8Array): string =>
+export const toBase64 = (bytes: Uint8Array): string =>
   Buffer.from(bytes).toString("base64");
 
-const fromBase64 = (text: string): Uint8Array =>
+export const fromBase64 = (text: string): Uint8Array =>
   new Uint8Array(Buffer.from(text, "base64"));
 
-const region = z
+export const regionSchema = z
   .object({
     domain: z.enum(DOMAINS).refine((domain) => domain !== "rom", {
       error:
@@ -47,45 +47,56 @@ const region = z
     }
   });
 
-/** The metadata of spec §12.1 and the recorded regions. Regions use logical domains (§3.2), never emulator addresses. */
-export const FixtureFile = z
-  .object({
-    profileId: z.string().min(1),
-    dataFormat: z.enum(DATA_FORMATS),
-    emulator: z
-      .object({
-        name: z.string().min(1),
-        version: z.string().min(1).nullable(),
-      })
-      .strict(),
-    adapter: z.string().min(1),
-    captureToolVersion: z.string().min(1),
-    captureDate: z.iso.datetime(),
-    anonymized: z.boolean(),
-    description: z.string(),
-    regions: z.array(region).min(1),
-  })
-  .strict()
-  .superRefine((fixture, ctx) => {
-    const byDomain = Map.groupBy(
-      fixture.regions.map((r, index) => ({ ...r, index })),
-      (r) => r.domain,
-    );
-    for (const regions of byDomain.values()) {
-      const sorted = [...regions].sort((a, b) => a.offset - b.offset);
-      for (let i = 1; i < sorted.length; i++) {
-        const before = sorted[i - 1];
-        const after = sorted[i];
-        if (before && after && after.offset < before.offset + before.length) {
-          ctx.addIssue({
-            code: "custom",
-            path: ["regions", after.index],
-            message: `overlaps region ${before.index} in ${after.domain}`,
-          });
-        }
+/** The metadata of spec §12.1. A fixture file and a sequence file share it. */
+export const metaShape = {
+  profileId: z.string().min(1),
+  dataFormat: z.enum(DATA_FORMATS),
+  emulator: z
+    .object({
+      name: z.string().min(1),
+      version: z.string().min(1).nullable(),
+    })
+    .strict(),
+  adapter: z.string().min(1),
+  captureToolVersion: z.string().min(1),
+  captureDate: z.iso.datetime(),
+  anonymized: z.boolean(),
+  description: z.string(),
+};
+
+/** Adds an issue for each region that overlaps an earlier one in its domain. `path` is where the region list sits. */
+export function checkRegionOverlaps(
+  regions: ReadonlyArray<{ domain: string; offset: number; length: number }>,
+  path: ReadonlyArray<string | number>,
+  ctx: z.RefinementCtx,
+): void {
+  const byDomain = Map.groupBy(
+    regions.map((r, index) => ({ ...r, index })),
+    (r) => r.domain,
+  );
+  for (const list of byDomain.values()) {
+    const sorted = [...list].sort((a, b) => a.offset - b.offset);
+    for (let i = 1; i < sorted.length; i++) {
+      const before = sorted[i - 1];
+      const after = sorted[i];
+      if (before && after && after.offset < before.offset + before.length) {
+        ctx.addIssue({
+          code: "custom",
+          path: [...path, after.index],
+          message: `overlaps region ${before.index} in ${after.domain}`,
+        });
       }
     }
-  });
+  }
+}
+
+/** The metadata of spec §12.1 and the recorded regions. Regions use logical domains (§3.2), never emulator addresses. */
+export const FixtureFile = z
+  .object({ ...metaShape, regions: z.array(regionSchema).min(1) })
+  .strict()
+  .superRefine((fixture, ctx) =>
+    checkRegionOverlaps(fixture.regions, ["regions"], ctx),
+  );
 export type FixtureFile = z.infer<typeof FixtureFile>;
 
 /** A region as the SliceAdapter serves it: decoded bytes at a domain offset. */

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
@@ -16,14 +17,31 @@ import { isUsable } from "../resource/status";
 import { APP_VERSION } from "../version";
 import { anonymizeGen3 } from "./anonymize";
 import { captureMemory } from "./capture";
-import { decodeFixture, fixtureProfiles } from "./decode";
+import { decodeFixture, decodeSequence, fixtureProfiles } from "./decode";
 import { dumpAdapter } from "./dump";
-import { buildFixture, type FixtureFile, serializeFixture } from "./file";
+import {
+  buildFixture,
+  type FixtureFile,
+  SEQUENCE_MAX_BYTES,
+  serializeFixture,
+} from "./file";
+import {
+  appendFrame,
+  type FrameState,
+  frameStates,
+  layoutDifference,
+  loadSequence,
+  type SequenceFile,
+  sequenceBytes,
+  serializeSequence,
+  startSequence,
+} from "./sequence";
 
 export const CAPTURE_USAGE = `Usage: bun run fixture:capture <profile-id> <state-slug> [options]
 
   --description <text>       what the game shows right now
   --anonymize                replace the player name, OT names and trainer IDs
+  --append                   add a frame to <state-slug>.sequence.json (creates frame 0 when there is none)
   --from-dump <domain>=<file>  read flat memory dumps instead of an emulator (repeatable)`;
 
 export interface CaptureDeps {
@@ -37,11 +55,17 @@ export interface CaptureDeps {
 
 class UsageError extends Error {}
 
+/** A capture the tool declines to write. Nothing is written when it throws. */
+class Refusal extends Error {}
+
 interface Request {
   readonly profile: Profile;
   readonly slug: string;
   readonly description: string;
   readonly anonymize: boolean;
+  readonly append: boolean;
+  /** Whether `--description` was given, since an appended frame has its own default. */
+  readonly described: boolean;
   readonly dumps: ReadonlyMap<Domain, string>;
 }
 
@@ -84,6 +108,8 @@ function parse(argv: readonly string[]): Request {
     slug,
     description: values.description ?? slug.replaceAll("-", " "),
     anonymize: values.anonymize ?? false,
+    append: values.append ?? false,
+    described: values.description !== undefined,
     dumps,
   };
 }
@@ -95,6 +121,7 @@ const parseCli = (argv: readonly string[]) =>
     options: {
       description: { type: "string" },
       anonymize: { type: "boolean" },
+      append: { type: "boolean" },
       "from-dump": { type: "string", multiple: true },
     },
   });
@@ -259,12 +286,122 @@ async function capture(request: Request, deps: CaptureDeps): Promise<void> {
   deps.print(`Wrote ${fixturePath}`);
   deps.print(`Wrote ${draftPath}`);
   deps.print(
-    `Check the draft against the game. If it's right, rename it to ${slug}.expected.json and list the fields you checked in "verified".`,
+    `Check the draft against the game. If it's right, the owner promotes it with: bun run fixture:approve ${profile.id} ${slug} --verified <path,...>`,
   );
   if (await Bun.file(join(dir, `${slug}.expected.json`)).exists())
     deps.print(
       `Note: ${slug}.expected.json already exists and was left as it is.`,
     );
+}
+
+/**
+ * The same key for every frame of one sequence, so a byte that didn't change in the game doesn't
+ * change in the file (a random key per frame would patch every ID in every frame).
+ */
+const anonymizeKey = (slug: string): number =>
+  1 +
+  (createHash("sha256").update(slug).digest().readUInt16BE(0) % 0xffff);
+
+const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
+
+/** `--append`: adds a frame to `<slug>.sequence.json`, or starts the file with frame 0 (ticket 130). */
+async function appendCapture(
+  request: Request,
+  deps: CaptureDeps,
+): Promise<void> {
+  const { profile, slug } = request;
+  const dir = join(deps.outDir, profile.id);
+  const sequencePath = join(dir, `${slug}.sequence.json`);
+  const draftPath = join(dir, `${slug}.sequence.expected.draft.json`);
+  const approvedPath = join(dir, `${slug}.sequence.expected.json`);
+
+  if (await Bun.file(approvedPath).exists())
+    throw new Refusal(
+      `${slug}.sequence.expected.json is approved, and a new frame changes the sequence it checked. Nothing was written. The owner removes the approved golden first.`,
+    );
+  const existing: SequenceFile | null = (await Bun.file(sequencePath).exists())
+    ? await loadSequence(sequencePath)
+    : null;
+  if (existing && existing.profileId !== profile.id)
+    throw new Refusal(
+      `${slug}.sequence.json is for ${existing.profileId}, not ${profile.id}. Nothing was written.`,
+    );
+  if (existing && existing.anonymized !== request.anonymize)
+    throw new Refusal(
+      `${slug}.sequence.json was captured ${existing.anonymized ? "with" : "without"} --anonymize, and this capture is ${request.anonymize ? "with" : "without"} it. Every frame of a sequence is treated alike. Nothing was written.`,
+    );
+
+  const source =
+    request.dumps.size > 0
+      ? await dumpSource(request)
+      : await liveSource(request, deps);
+  let regions: FrameState;
+  let meta: Omit<SequenceFile, "frames">;
+  try {
+    const memory = await captureMemory(source.adapter, profile);
+    if (request.anonymize) anonymizeGen3(memory, anonymizeKey(slug));
+    regions = memory.regions;
+    meta = {
+      profileId: profile.id,
+      dataFormat: profile.dataFormat,
+      emulator: source.emulator,
+      adapter: source.adapterName,
+      captureToolVersion: APP_VERSION,
+      captureDate: new Date().toISOString(),
+      anonymized: request.anonymize,
+      description: request.description,
+    };
+  } finally {
+    await source.close();
+  }
+
+  const frameNo = existing ? existing.frames.length : 0;
+  const description = request.described
+    ? request.description
+    : frameNo === 0
+      ? request.description
+      : `frame ${frameNo}`;
+  let sequence: SequenceFile;
+  if (existing) {
+    const first = frameStates(existing)[0] as FrameState;
+    const difference = layoutDifference(first, regions);
+    if (difference !== null)
+      throw new Refusal(
+        `The profile's declared regions differ from frame 0's: ${difference}. A sequence never adds a region, so start a new slug. Nothing was written.`,
+      );
+    sequence = appendFrame(existing, description, regions);
+  } else {
+    sequence = startSequence(meta, description, regions);
+  }
+
+  const size = sequenceBytes(sequence);
+  if (size > SEQUENCE_MAX_BYTES)
+    throw new Refusal(
+      `This frame would make ${slug}.sequence.json ${kb(size)}, over the ${kb(SEQUENCE_MAX_BYTES)} cap (spec §12.1). Start a new slug for the next part. Nothing was written.`,
+    );
+
+  const decoded = await decodeSequence(sequence);
+  await mkdir(dir, { recursive: true });
+  await Bun.write(sequencePath, serializeSequence(sequence));
+  await Bun.write(
+    draftPath,
+    `${JSON.stringify({ frames: decoded.map((d) => ({ resources: d.resources })), verified: [] }, null, 2)}\n`,
+  );
+
+  const last = decoded.at(-1);
+  for (const line of summary(last?.resources ?? {})) deps.print(line);
+  for (const line of last?.skipped ?? []) deps.print(`Not decoded: ${line}`);
+  const patches = sequence.frames.at(-1)?.patches?.length;
+  deps.print(
+    frameNo === 0
+      ? `Started the sequence with frame 0 (${description}).`
+      : `Added frame ${frameNo} (${description}) with ${patches} patch${patches === 1 ? "" : "es"}.`,
+  );
+  deps.print(`Wrote ${sequencePath} (${kb(size)} of ${kb(SEQUENCE_MAX_BYTES)})`);
+  deps.print(`Wrote ${draftPath}`);
+  deps.print(
+    `Check every frame of the draft against the game. The owner promotes it with: bun run fixture:approve ${profile.id} ${slug} --verified <path,...>`,
+  );
 }
 
 /** `bun run fixture:capture` (spec §12.4). Returns the exit code: 0 written, 1 failed, 2 bad arguments. */
@@ -273,7 +410,8 @@ export async function runCapture(
   deps: CaptureDeps,
 ): Promise<number> {
   try {
-    await capture(parse(argv), deps);
+    const request = parse(argv);
+    await (request.append ? appendCapture(request, deps) : capture(request, deps));
     return 0;
   } catch (error) {
     deps.print((error as Error).message);

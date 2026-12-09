@@ -5,7 +5,7 @@ import {
   romSource,
   unresolvedProblems,
   verifiedProblems,
-} from "../support/golden-checks";
+} from "../../src/fixture/golden-checks";
 
 const resources = {
   party: { pokemon: [{ level: 8, heldItem: null }] },

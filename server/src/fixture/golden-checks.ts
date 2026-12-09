@@ -1,7 +1,8 @@
 /**
  * Checks on a golden's `verified` list that need the golden's own resources (spec §12.2, §12.5).
- * Each check is a separate small function, so a later rule (a sequence golden naming the tick a
- * field was checked on) adds its own function beside these.
+ * Each check is a separate small function. A sequence golden runs the same checks over
+ * `{ frames: [...resources] }`, so its paths start with `frames[n]` and every rule is written once
+ * (ticket 130). The guard and `fixture:approve` both call these.
  */
 
 /** A path into a golden's `resources`, written the way `diffValues` writes it: `party.pokemon[0].level`. */
@@ -77,23 +78,48 @@ const stepsOf = (path: string): Array<Step | "*"> =>
 const stepMatches = (pattern: Step | "*", step: Step) =>
   pattern === "*" ? typeof step === "number" : pattern === step;
 
-const FIELD_STEPS = ROM_FIELDS.map((field) => ({
-  field,
-  steps: stepsOf(field.path),
-}));
+/** A rule's path as steps, ready to match. */
+export interface CompiledRules {
+  readonly rules: ReadonlyArray<{
+    readonly field: RomField;
+    readonly steps: ReadonlyArray<Step | "*">;
+  }>;
+}
 
-/** The ROM table a `verified` path depends on, or null. A path under a ROM field counts too. */
-export function romSource(path: string): string | null {
+/** `prefix` puts every rule under a path, for a sequence golden (`frames[*]`). */
+export const compileRules = (
+  rules: readonly RomField[],
+  prefix = "",
+): CompiledRules => ({
+  rules: rules.map((field) => ({
+    field,
+    steps: stepsOf(prefix === "" ? field.path : `${prefix}.${field.path}`),
+  })),
+});
+
+/** The rules for a plain golden's resources. */
+export const PLAIN_ROM_RULES = compileRules(ROM_FIELDS);
+/** The same rules for a sequence golden, where each frame's resources sit under `frames[n]`. */
+export const SEQUENCE_ROM_RULES = compileRules(ROM_FIELDS, "frames[*]");
+
+/** Lets `fixture:approve` and the guard test a path against any rule set. */
+export const ruleSource = (
+  path: string,
+  compiled: CompiledRules = PLAIN_ROM_RULES,
+): string | null => {
   if (!WELL_FORMED.test(path)) return null;
   const steps = stepsOf(path) as Step[];
   return (
-    FIELD_STEPS.find(
+    compiled.rules.find(
       ({ steps: field }) =>
         field.length <= steps.length &&
         field.every((pattern, i) => stepMatches(pattern, steps[i] as Step)),
     )?.field.from ?? null
   );
-}
+};
+
+/** The ROM table a `verified` path depends on, or null. A path under a ROM field counts too. */
+export const romSource = ruleSource;
 
 const expand = (
   value: unknown,
@@ -128,12 +154,13 @@ const expand = (
 export function coveredRomFields(
   path: string,
   resources: unknown,
+  compiled: CompiledRules = PLAIN_ROM_RULES,
 ): Array<{ path: string; from: string }> {
   if (!WELL_FORMED.test(path)) return [];
   const above = stepsOf(path) as Step[];
   const root = resolvePath(resources, path);
   if (!root.found) return [];
-  return FIELD_STEPS.flatMap(({ field, steps }) =>
+  return compiled.rules.flatMap(({ field, steps }) =>
     steps.length > above.length &&
     above.every((step, i) => stepMatches(steps[i] as Step | "*", step))
       ? expand(root.value, steps.slice(above.length), path).map((at) => ({
@@ -164,11 +191,12 @@ const romMessage = (
 export function romDependentProblems(
   verified: readonly string[],
   resources: unknown,
+  compiled: CompiledRules = PLAIN_ROM_RULES,
 ): string[] {
   return verified.flatMap((path) => {
-    const from = romSource(path);
+    const from = ruleSource(path, compiled);
     if (from !== null) return [romMessage(path, path, from, resources)];
-    return coveredRomFields(path, resources).map((covered) =>
+    return coveredRomFields(path, resources, compiled).map((covered) =>
       romMessage(path, covered.path, covered.from, resources),
     );
   });
@@ -178,9 +206,10 @@ export function romDependentProblems(
 export function unresolvedProblems(
   verified: readonly string[],
   resources: unknown,
+  compiled: CompiledRules = PLAIN_ROM_RULES,
 ): string[] {
   return verified
-    .filter((path) => romSource(path) === null)
+    .filter((path) => ruleSource(path, compiled) === null)
     .filter((path) => !resolvePath(resources, path).found)
     .map(
       (path) =>
@@ -197,4 +226,66 @@ export function verifiedProblems(
     ...romDependentProblems(verified, resources),
     ...unresolvedProblems(verified, resources),
   ];
+}
+
+/** What a sequence golden's paths resolve against: one `resources` per frame, under `frames`. */
+export const sequenceRoot = (
+  frames: ReadonlyArray<{ readonly resources: unknown }>,
+): { frames: unknown[] } => ({ frames: frames.map((f) => f.resources) });
+
+/**
+ * `verifiedProblems` for a sequence golden. Paths start with a frame index, as in
+ * `frames[2].battle.active`, and the same ROM fields are off limits in every frame.
+ */
+export function sequenceVerifiedProblems(
+  verified: readonly string[],
+  frames: ReadonlyArray<{ readonly resources: unknown }>,
+): string[] {
+  const root = sequenceRoot(frames);
+  return [
+    ...romDependentProblems(verified, root, SEQUENCE_ROM_RULES),
+    ...unresolvedProblems(verified, root, SEQUENCE_ROM_RULES),
+  ];
+}
+
+const ot = (base: string) =>
+  ["name", "id", "secretId"].map((field) => `${base}.ot.${field}`);
+
+/**
+ * The fields `--anonymize` rewrites (Gen 3, spec §12.4). A fixture captured with it holds a made-up
+ * value there, so the owner can't check it against the game and it can't be verified.
+ */
+export const ANONYMIZED_FIELDS: readonly RomField[] = [
+  "player.name",
+  "player.trainerId",
+  "player.secretId",
+  ...ot("party.pokemon[*]"),
+  ...ot("boxes.boxes[*].slots[*]"),
+  ...ot("battle.opponent.party[*]"),
+].map((path) => ({ path, from: "the anonymizer" }));
+
+export const PLAIN_ANONYMIZED_RULES = compileRules(ANONYMIZED_FIELDS);
+export const SEQUENCE_ANONYMIZED_RULES = compileRules(
+  ANONYMIZED_FIELDS,
+  "frames[*]",
+);
+
+const anonymizedMessage = (named: string, at: string): string => {
+  const via = named === at ? named : `${named}, which covers ${at}`;
+  return `the verified list names ${via}, which the anonymizer rewrote, so it holds a made-up value that can't be checked against the game`;
+};
+
+/** One message per verified path that names, sits under or covers a field the anonymizer rewrote. */
+export function anonymizedProblems(
+  verified: readonly string[],
+  resources: unknown,
+  compiled: CompiledRules = PLAIN_ANONYMIZED_RULES,
+): string[] {
+  return verified.flatMap((path) => {
+    if (ruleSource(path, compiled) !== null)
+      return [anonymizedMessage(path, path)];
+    return coveredRomFields(path, resources, compiled).map((covered) =>
+      anonymizedMessage(path, covered.path),
+    );
+  });
 }
