@@ -54,7 +54,7 @@ export interface BattleFrame {
     readonly trainers: readonly Trainer[];
   };
   readonly field: BattleField;
-  /** False when the battle has no trainer tables (Gen 3 link, Battle Tower and Frontier battles), so every table-derived `Trainer` field stays null. */
+  /** False for the Gen 3 battle kinds that spec §7.8 lists as having no table-derived fields, so every such `Trainer` field stays null. */
   readonly tableDerived?: false;
 }
 

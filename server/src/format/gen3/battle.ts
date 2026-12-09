@@ -88,7 +88,7 @@ const TYPE = {
  * The battle types whose trainer ID has no `gTrainers` entry, or one that isn't the opponent: link
  * (1), Battle Tower (8), e-Reader (11), Dome (16), Palace (17), Arena (18), Factory (19), Pike
  * (20), Pyramid (21), Tower link multi (23), recorded link (25), Trainer Hill (26) and secret
- * base (27). Their table-derived `Trainer` fields stay null (spec §7.8).
+ * base (27). Bit 19 is also Trainer Tower in FireRed and LeafGreen. Their table-derived `Trainer` fields stay null (spec §7.8).
  */
 const TABLELESS_TYPES = [
   1, 8, 11, 16, 17, 18, 19, 20, 21, 23, 25, 26, 27,

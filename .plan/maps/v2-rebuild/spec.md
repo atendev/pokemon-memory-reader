@@ -622,7 +622,7 @@ active = {
 
 **`Trainer`.** `{ id, classId, className, name, prizeMoney, items: Item[] | null }`.
 
-- Fields come from the profile's optional ROM tables (§5.1). A missing table nulls the fields that depend on it. In fixture tests the tables count as missing, so these fields decode to null (§12.2). In link, Tower and Frontier battles, table-derived fields are null.
+- Fields come from the profile's optional ROM tables (§5.1). A missing table nulls the fields that depend on it. In fixture tests the tables count as missing, so these fields decode to null (§12.2). Table-derived fields are also null in link battles (including recorded link and Tower link multi), Battle Tower, e-Reader, the Battle Frontier's Dome, Palace, Arena, Factory, Pike and Pyramid, Emerald's Trainer Hill, FireRed and LeafGreen's Trainer Tower, and secret base battles.
 - `prizeMoney` is the expected payout on a win, null when any input is missing or `gBattleStruct` can't be read. "Last mon" is the trainer's highest occupied party slot. Pay Day money is not included.
   - Gen 1: `wTrainerBaseMoney` (BCD) × last mon's level.
   - Gen 2: `wEnemyTrainerBaseReward` × last mon's level.
