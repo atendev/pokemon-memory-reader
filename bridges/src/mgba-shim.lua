@@ -112,7 +112,14 @@ local function wrap_connection(c)
     if err == socket.ERRORS.AGAIN then return 0 end
     return nil, "closed"
   end
-  function conn:close() c:close() end
+  -- mGBA 0.10.5 keeps the descriptor number after close() and closes it again when the collector
+  -- frees `c`, by which time a newer connection can own that number. Free `c` before the next accept.
+  function conn:close()
+    if c == nil then return end
+    c:close()
+    c = nil
+    collectgarbage()
+  end
   return conn
 end
 
@@ -125,6 +132,8 @@ function shim.bind()
   local listening, listen_err = server:listen()
   if listening == nil and listen_err ~= nil then
     server:close()
+    server = nil
+    collectgarbage() -- the same second close as in wrap_connection
     return nil, tostring(listen_err)
   end
   local wrapped = {}

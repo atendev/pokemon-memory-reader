@@ -17,6 +17,10 @@ import {
 } from "../../src/adapter/bridge/wire";
 
 const STUB = resolve(import.meta.dir, "../../../bridges/test/mgba_stub.lua");
+const RECONNECT_STUB = resolve(
+  import.meta.dir,
+  "../../../bridges/test/mgba_reconnect_stub.lua",
+);
 const LUA = process.env.LUA_BIN ?? "lua";
 
 const SETTINGS = { host: "127.0.0.1", port: 7426, build: "2.0.0-test" };
@@ -202,6 +206,31 @@ describe("the generated mgba.lua", () => {
       const binds = [...out.matchAll(/^(bind |step )/gm)].map((m) => m[1]);
       expect(binds.slice(0, 4)).toEqual(["bind ", "step ", "bind ", "step "]);
       expect(out.match(/^bind /gm)).toHaveLength(2);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("a collected old connection doesn't close the one that reuses its descriptor", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "pmr-mgba-"));
+    try {
+      const path = join(dir, "mgba.lua");
+      await writeFile(path, await buildBridge("mgba", SETTINGS));
+      const proc = Bun.spawn([LUA, RECONNECT_STUB, path], {
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      const [out, errText] = await Promise.all([
+        new Response(proc.stdout).text(),
+        new Response(proc.stderr).text(),
+      ]);
+      expect(await proc.exited, errText).toBe(0);
+      expect(out.trim().split("\n")).toEqual([
+        "server fd 3 open",
+        "peer 1 fd 4 open",
+        "peer 2 fd 4 open",
+        "peer 3 fd 4 open",
+      ]);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
