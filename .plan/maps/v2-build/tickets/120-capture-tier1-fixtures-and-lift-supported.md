@@ -14,3 +14,9 @@ HITL. Surfaced by [Coverage matrix and support gate](./093-coverage-matrix-and-s
 - Each lifted format has verified fixtures and goldens, and `docs/coverage.md` regenerates with the new flag.
 - The report records the ROM revisions used, not their bytes.
 - A format without verified fixtures stays `supported: false`.
+
+## Progress
+
+- Emerald US 1.0: `trainer-battle` (Bug Catcher Lyle, single battle) captured in mGBA and approved by the owner. Gen 3 stays `supported: false`.
+- The live server also read the trainer's ROM fields, which a fixture can't hold: Bug Catcher Lyle, prize 48. The owner confirmed both.
+- `fixture:approve` writes a golden that `biome ci` rejects on format. Run `bunx biome format --write` on it before committing.
