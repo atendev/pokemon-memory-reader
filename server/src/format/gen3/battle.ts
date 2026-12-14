@@ -26,7 +26,7 @@ import {
   type ResourceDecoder,
   type Result,
 } from "../types";
-import { decodePartyMon, ref, speciesTypes, status } from "./mon";
+import { decodeBoxMon, decodePartyMon, ref, speciesTypes, status } from "./mon";
 import { GEN3_CONSTANT_DEFAULTS } from "./profile";
 import { PARTY_MAX, PARTY_MON } from "./structs";
 import { gen3Trainers } from "./trainers";
@@ -143,7 +143,6 @@ interface FrameRegions extends ProbeRegions {
   readonly typeFlags: Region;
   readonly mons: Region;
   readonly partyIndexes: Region;
-  readonly enemyCount: Region;
   readonly enemyParty: Region;
   readonly opponentA: Region;
   readonly opponentB: Region;
@@ -176,7 +175,6 @@ const frameRegions = (profile: Profile<"gen3">): FrameRegions => {
     typeFlags: region(a.gBattleTypeFlags, 4),
     mons: region(a.gBattleMons, BATTLERS * BATTLE_MON.size),
     partyIndexes: region(a.gBattlerPartyIndexes, BATTLERS * 2),
-    enemyCount: region(a.gEnemyPartyCount, 1),
     enemyParty: region(a.gEnemyParty, PARTY_MAX * PARTY_MON.size),
     opponentA: region(a.gTrainerBattleOpponent_A, 2),
     // FireRed and LeafGreen have no second opposing trainer, so B reads A and `decodeFrame` never uses it.
@@ -315,10 +313,6 @@ function decodeFrame(
     isTrainer &&
     ctx.profile.addresses.gTrainerBattleOpponent_B !== undefined &&
     (typeFlags & TYPE.twoOpponents) !== 0;
-  const count = slices.enemyCount.u8(0);
-  if (count < 1 || count > PARTY_MAX)
-    return fail(`opponent party count ${count} is outside 1 to ${PARTY_MAX}`);
-
   const monAt = (battler: number): Bytes =>
     slices.mons.sub(battler * BATTLE_MON.size, BATTLE_MON.size);
   const partyIndex = (battler: number): number =>
@@ -360,13 +354,13 @@ function decodeFrame(
 
   const onField = new Set(opponentActive.map((battler) => battler.partySlot));
   const party: OpponentMonFrame[] = [];
-  // `gEnemyPartyCount` counts both opponents' mons, but trainer A's mons fill only slots 0 to 2, so a two-opponent battle reads every slot and skips the empty ones.
-  const slotCount = twoOpponents ? PARTY_MAX : count;
-  for (let slot = 0; slot < slotCount; slot++) {
+  // Every slot is read: `gEnemyPartyCount` is written only by trading, so in a battle it is 0 or stale. The game clears the slots before filling them.
+  for (let slot = 0; slot < PARTY_MAX; slot++) {
     // A wild battle lists only the wild mons on the field (spec §7.8).
     if (!isTrainer && !onField.has(slot)) continue;
     const bytes = slices.enemyParty.sub(slot * PARTY_MON.size, PARTY_MON.size);
-    if (twoOpponents && bytes.raw().every((byte) => byte === 0)) continue;
+    const stored = decodeBoxMon(bytes, ctx);
+    if (stored.ok && stored.value === null) continue;
     const decoded = decodePartyMon(bytes, ctx);
     if (!decoded.ok)
       return fail(`opponent party slot ${slot}: ${decoded.reason}`);

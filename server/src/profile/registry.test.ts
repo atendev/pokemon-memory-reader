@@ -269,7 +269,7 @@ describe("bridge caps", () => {
     expect(registry.get("emerald-us-1.0")).toBeUndefined();
     expect(problems).toHaveLength(1);
     expect(problems[0]?.source).toBe("builtin");
-    expect(problems[0]?.message).toContain("main batch needs 39 ranges");
+    expect(problems[0]?.message).toContain("main batch needs 38 ranges");
     expect(problems[0]?.message).toContain("largest region party.party");
     expect(problems[0]?.message).toContain("512 ranges and 100 bytes");
   });

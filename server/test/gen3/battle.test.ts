@@ -13,6 +13,7 @@ import { emeraldMemory, serve, TREECKO } from "../support/emerald-memory";
 import {
   type BattleMonSpec,
   type BattleScene,
+  emptyEnemySlot,
   endBattle,
   writeBattle,
 } from "./battle-encode";
@@ -398,8 +399,7 @@ describe("the opponent trainers", () => {
       [0x10, 0x20],
       foes([10, 12, 0, 20, 22, 25]),
       ({ ewram }) => {
-        ewram.fill(0, 0x24744 + 2 * 100, 0x24744 + 3 * 100);
-        ewram[0x244ea] = 5;
+        emptyEnemySlot(ewram, 2);
       },
     );
     expect(frame.format).toBe("double");
@@ -506,12 +506,21 @@ describe("validation", () => {
     return tick.value.frame;
   };
 
-  test("an opponent party count of 0 or over 6 fails the frame", () => {
-    for (const count of [0, 7]) {
+  test("the enemy party count is not read, since no battle sets it", () => {
+    for (const count of [0, 6, 7]) {
       const memory = inBattle();
       memory.ewram[0x244ea] = count;
-      expect(failure(memory)).toMatchObject({ ok: false });
+      expect(setFrame(frameOf(memory)).opponent.party).toHaveLength(1);
     }
+  });
+
+  test("a trainer battle lists the filled slots and none of the cleared ones", () => {
+    const memory = inBattle({
+      typeFlags: TRAINER,
+      enemyParty: [wildMon, wildMon],
+    });
+    const { party } = setFrame(frameOf(memory)).opponent;
+    expect(party.map((mon) => mon.partySlot)).toEqual([0, 1]);
   });
 
   test("an opponent active species of 0 fails the frame", () => {

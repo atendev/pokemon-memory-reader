@@ -39,7 +39,6 @@ const AT = {
   sideStatuses: 0x24c7a,
   sideTimers: 0x24c80,
   opponent: 0x2ff5e,
-  enemyCount: 0x45b8,
   enemyParty: 0x45c0,
   main: 0x1770,
   sharedMem: 0,
@@ -98,7 +97,6 @@ function rubyBattle(inBattleByte = IN_BATTLE_AT) {
   [player, foe].forEach((mon, position) => {
     memory.ewram.set(encodeBattleMon(mon), AT.mons + position * 0x58);
   });
-  memory.iwram[AT.enemyCount] = 1;
   const foeMon = { ...TREECKO, species: 261, level: 3, nickname: "" };
   memory.iwram.set(partyBytes([encodeMon(foeMon)]), AT.enemyParty);
   view.setUint16(AT.opponent, 0x10, true);

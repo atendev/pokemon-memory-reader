@@ -74,7 +74,6 @@ export const BATTLE_AT = {
   typeFlags: 0x22fec,
   mons: 0x24084,
   partyIndexes: 0x2406e,
-  enemyCount: 0x244ea,
   enemyParty: 0x24744,
   outcome: 0x2433a,
   weather: 0x243cc,
@@ -85,6 +84,13 @@ export const BATTLE_AT = {
 /** `gMain` is IWRAM 0x030022c0, and `inBattle` is bit 1 of the byte at +0x439. */
 export const IN_BATTLE_AT = 0x22c0 + 0x439;
 const SIDE_TIMER_SIZE = 12;
+
+/** `ZeroEnemyPartyMons` leaves a slot all zeros but for `mail`, which is `MAIL_NONE`. */
+export function emptyEnemySlot(ewram: Uint8Array, slot: number): void {
+  const at = BATTLE_AT.enemyParty + slot * 100;
+  ewram.fill(0, at, at + 100);
+  ewram[at + 0x55] = 0xff;
+}
 
 export function writeBattle(
   memory: { ewram: Uint8Array; iwram: Uint8Array },
@@ -100,8 +106,11 @@ export function writeBattle(
   (scene.partyIndexes ?? []).forEach((index, position) => {
     view.setUint16(BATTLE_AT.partyIndexes + position * 2, index, true);
   });
-  ewram[BATTLE_AT.enemyCount] = scene.enemyParty.length;
+  // As the game leaves it: `gEnemyPartyCount` is never written in a battle, and the unused slots are cleared.
   ewram.set(partyBytes(scene.enemyParty.map(encodeMon)), BATTLE_AT.enemyParty);
+  for (let slot = scene.enemyParty.length; slot < 6; slot++) {
+    emptyEnemySlot(ewram, slot);
+  }
   view.setUint16(BATTLE_AT.weather, scene.weather ?? 0, true);
   (scene.sideStatuses ?? [0, 0]).forEach((bits, side) => {
     view.setUint16(BATTLE_AT.sideStatuses + side * 2, bits, true);
