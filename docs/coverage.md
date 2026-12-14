@@ -48,7 +48,7 @@ Tier 1 states must exist for every primary revision of a supported format. Tier 
 
 | Profile | Data format | Fixture | Fixtures found |
 | --- | --- | --- | --- |
-| emerald-us-1.0 | gen3 | smoke | 3 |
+| emerald-us-1.0 | gen3 | smoke | 4 |
 | firered-us-1.0 | gen3 | none | 0 |
 | firered-us-1.1 | gen3 | none | 0 |
 | leafgreen-us-1.0 | gen3 | none | 0 |
