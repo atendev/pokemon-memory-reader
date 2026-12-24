@@ -1,6 +1,8 @@
 ---
 type: task
 blocked_by: []
+claimed_by: wfr-v2-build-113-1798133033
+claimed_at: 2026-12-24T17:24:09Z
 ---
 
 # Ruby and Sapphire battle verification on a real game
@@ -14,3 +16,9 @@ HITL. [Ruby and Sapphire profiles](./078-ruby-sapphire-profiles.md) builds the `
 - A wild and a trainer battle match the game on species, HP, moves, outcome and prize money.
 - Any wrong symbol or constant is fixed in the generator definition and regenerated.
 - The report records the ROM revision used, not its bytes.
+
+## Answer
+
+Wild and trainer battles on Ruby US 1.1 matched the owner's screen recording on species, levels, HP, moves, PP, outcome and the 300 prize money. No symbol or constant was wrong, so no profile was regenerated. One decode bug was fixed: the `PKMN` ligature in the trainer class name came out as replacement characters. A brief stale read at battle start is [ticket 135](./135-stale-active-mons-at-battle-start.md). Sapphire and the other Ruby revisions were not exercised. [Report](../assets/113-ruby-sapphire-battle-verification-report.md).
+
+Timing: unavailable (wf-time.py found no transcript for this thread).
