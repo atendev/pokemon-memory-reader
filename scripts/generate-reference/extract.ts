@@ -288,7 +288,8 @@ function dexOrder(
 
 /**
  * pret's charmap holds a Latin set, then kana sets at the same byte values, then control codes.
- * Only quoted single characters are text. `@ Hiragana` starts the kana set and `@ string placeholders` ends it.
+ * Only quoted single characters are text, plus the `PKMN` ligature's two bytes. `@ Hiragana` starts the kana
+ * set and `@ string placeholders` ends it.
  */
 function charmap(text: string): {
   latin: Map<number, string[]>;
@@ -301,6 +302,15 @@ function charmap(text: string): {
     if (line.startsWith("@")) {
       if (/^@\s*Hiragana/.test(line)) target = kana;
       else if (/^@\s*string placeholders/.test(line)) target = null;
+      continue;
+    }
+    const ligature =
+      /^PKMN\s*=\s*([0-9A-Fa-f]{2})\s+([0-9A-Fa-f]{2})\s*(?:@.*)?$/.exec(
+        line.trim(),
+      );
+    if (ligature && target) {
+      target.set(Number.parseInt(ligature[1] ?? "", 16), ["PK"]);
+      target.set(Number.parseInt(ligature[2] ?? "", 16), ["MN"]);
       continue;
     }
     const match =

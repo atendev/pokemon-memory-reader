@@ -215,6 +215,11 @@ describe("extract", () => {
     expect(out.kana.has(0xd4)).toBe(false);
   });
 
+  test("the PKMN ligature decodes as PK and MN", () => {
+    expect(out.latin.get(0x53)).toEqual(["PK"]);
+    expect(out.latin.get(0x54)).toEqual(["MN"]);
+  });
+
   test("location names are keyed by list position and skip unnamed sections", () => {
     expect([...out.locations]).toEqual([
       [0, "LITTLEROOT TOWN"],
