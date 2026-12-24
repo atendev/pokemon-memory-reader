@@ -13,3 +13,7 @@ Surfaced by [FireRed battle verification](./102-firered-battle-verification.md).
 
 - A synthetic FireRed rival battle reports the save's rival name, and a non-rival trainer keeps the table name.
 - The offset and class IDs cite pret and come from the generator definition.
+
+## Answer
+
+FireRed and LeafGreen (US 1.0 and 1.1) report the saved rival name for trainer classes 81, 89 and 90, in `battle` and `lastBattle` (commit f7cac30, CI green). The generator definition declares `constants.rivalNameOffset` 0x3A4C and the three class IDs, from pokefirered `include/global.h` and `include/constants/trainers.h`, matching `src/battle_message.c`. The name is read with the battle extras. An unread or empty saved name gives a null name, not the table's TERRY. Ruby, Sapphire and Emerald declare none of these and are unchanged. Not tried on a real ROM.

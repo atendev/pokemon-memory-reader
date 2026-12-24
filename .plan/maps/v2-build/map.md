@@ -150,6 +150,7 @@ Pokemon Memory Reader v2.0.0 is published through the release pipeline from the 
 - [How does Radical Red store boxed Pokémon in RAM and in the save?](./tickets/061-cfru-box-storage-layout.md): plain 58-byte records, 25 boxes of 30 in four runs, seen live on Radical Red 4.1. The layout lives in the `cfru` decoder, the profile needs no `boxes` block, and `features.boxes` stays off for hacks until a box fixture passes. [Findings](./assets/061-cfru-box-storage-layout.md).
 - [FireRed battle verification on a real game](./tickets/102-firered-battle-verification.md): a rival and a wild battle on FireRed US 1.0 matched the game, with no symbol or offset wrong. The rival's name shows the ROM placeholder, filed as [134](./tickets/134-firered-rival-name.md). [Report](./assets/102-firered-battle-verification-report.md).
 - [Ruby and Sapphire battle verification on a real game](./tickets/113-ruby-sapphire-battle-verification.md): wild and trainer battles on Ruby US 1.1 matched the game, with no symbol or constant wrong. The `PKMN` ligature decode is fixed, and a stale read at battle start is filed as [135](./tickets/135-stale-active-mons-at-battle-start.md). Sapphire was not exercised. [Report](./assets/113-ruby-sapphire-battle-verification-report.md).
+- [FireRed and LeafGreen rival battles show the placeholder name](./tickets/134-firered-rival-name.md) — FRLG profiles declare `rivalNameOffset` and the rival and champion class IDs, and those trainers take the save's rival name in `battle` and `lastBattle`, null when it can't be read.
 
 ## Not yet specified
 
