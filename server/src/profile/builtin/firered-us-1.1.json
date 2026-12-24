@@ -72,7 +72,12 @@
       43
     ]
   },
-  "constants": {},
+  "constants": {
+    "rivalNameOffset": 14924,
+    "rivalEarlyClass": 81,
+    "rivalLateClass": 89,
+    "championClass": 90
+  },
   "identify": {
     "sha1": [
       "dd5945db9b930750cb39d00c84da8571feebf417"

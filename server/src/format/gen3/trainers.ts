@@ -12,6 +12,7 @@ import type {
 import { ref } from "./mon";
 import { GEN3_CONSTANT_DEFAULTS } from "./profile";
 import { at } from "./save";
+import { PLAYER } from "./structs";
 
 /** `struct Trainer` in pokeemerald (`include/data.h`): 40 bytes with the class at +1, a 12-byte name at +4 and four u16 starting items at +0x10. */
 const TRAINER = {
@@ -106,6 +107,15 @@ function moneyValue(
   return terminator;
 }
 
+/** pokefirered's `battle_message.c` prints `gSaveBlock1Ptr->rivalName` for these classes. */
+function isRival(profile: Gen3Profile, classId: number | null): boolean {
+  const { rivalEarlyClass, rivalLateClass, championClass } = profile.constants;
+  return (
+    classId !== null &&
+    [rivalEarlyClass, rivalLateClass, championClass].includes(classId)
+  );
+}
+
 function fillTrainer(
   trainer: Trainer,
   index: number,
@@ -118,12 +128,14 @@ function fillTrainer(
   const entry = rom[trainerRegion(trainer.id)];
   const classId = entry ? entry.u8(TRAINER.classId) : null;
 
-  const name = entry
-    ? ctx.charmap.decode(
-        entry.sub(TRAINER.name, TRAINER.nameLength),
-        TRAINER.nameLength,
-      )
-    : null;
+  const name = !entry
+    ? null
+    : isRival(ctx.profile, classId)
+      ? (extras?.rivalName ?? null)
+      : ctx.charmap.decode(
+          entry.sub(TRAINER.name, TRAINER.nameLength),
+          TRAINER.nameLength,
+        );
   const items = entry
     ? Array.from({ length: TRAINER.itemCount }, (_, slot) =>
         entry.u16le(TRAINER.items + slot * 2),
@@ -177,27 +189,40 @@ function fillTrainer(
 
 const extras: ResourceDecoder<
   Gen3Profile,
-  { moneyMultiplier: Region },
+  { moneyMultiplier: Region; rivalName?: Region },
   BattleExtras
 > = {
-  regions: (profile) => ({
-    moneyMultiplier: region(
-      at(
-        profile.addresses.gBattleStruct,
-        profile.constants.moneyMultiplierOffset ??
-          GEN3_CONSTANT_DEFAULTS.moneyMultiplierOffset,
+  regions: (profile) => {
+    const { rivalNameOffset } = profile.constants;
+    return {
+      moneyMultiplier: region(
+        at(
+          profile.addresses.gBattleStruct,
+          profile.constants.moneyMultiplierOffset ??
+            GEN3_CONSTANT_DEFAULTS.moneyMultiplierOffset,
+        ),
+        1,
       ),
-      1,
-    ),
-  }),
-  decode: ({ moneyMultiplier }) => ({
+      ...(rivalNameOffset !== undefined && {
+        rivalName: region(
+          at(profile.addresses.gSaveBlock1, rivalNameOffset),
+          PLAYER.nameLength,
+        ),
+      }),
+    };
+  },
+  decode: ({ moneyMultiplier, rivalName }, ctx) => ({
     ok: true,
-    value: { moneyMultiplier: moneyMultiplier.u8(0) },
+    value: {
+      moneyMultiplier: moneyMultiplier.u8(0),
+      rivalName:
+        (rivalName && ctx.charmap.decode(rivalName, PLAYER.nameLength)) || null,
+    },
   }),
 };
 
 /**
- * Fills a Gen 3 frame's trainers from `gTrainers`, `gTrainerClassNames` and `gTrainerMoneyTable`
+ * Fills a Gen 3 frame's trainers from `gTrainers`, `gTrainerClassNames`, `gTrainerMoneyTable` and the saved rival name
  * (spec §7.8). Each table is optional in the profile and nulls only its own fields.
  */
 export const gen3Trainers: TrainerFill<Gen3Profile> = {

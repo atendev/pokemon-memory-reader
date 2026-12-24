@@ -80,6 +80,12 @@ export const gen3Constants = z
     moneyMultiplierOffset: z.int().min(0).optional(),
     /** Byte size of one `gTrainerMoneyTable` entry (a class ID, a value and any padding). */
     trainerMoneyEntrySize: z.int().min(2).max(16).optional(),
+    /** Offset of `rivalName` in save block 1. Only FireRed and LeafGreen let the player name the rival. */
+    rivalNameOffset: z.int().min(0).optional(),
+    /** The three trainer classes the game prints with the saved rival name in place of the table's. */
+    rivalEarlyClass: z.int().min(0).optional(),
+    rivalLateClass: z.int().min(0).optional(),
+    championClass: z.int().min(0).optional(),
   })
   .strict()
   .default({});

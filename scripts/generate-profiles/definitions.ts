@@ -87,6 +87,14 @@ function pokefirered(build: {
     },
     // pokefirered's `gSpeciesInfo` is 412 entries of 0x1C bytes, the same table as Emerald's.
     speciesInfo: { symbol: "gSpeciesInfo", speciesCount: 412 },
+    // pokefirered `struct SaveBlock1.rivalName` at 0x3A4C (`include/global.h`), and TRAINER_CLASS_RIVAL_EARLY 81,
+    // RIVAL_LATE 89 and CHAMPION 90 (`include/constants/trainers.h`), which `src/battle_message.c` prints with it.
+    constants: {
+      rivalNameOffset: 0x3a4c,
+      rivalEarlyClass: 81,
+      rivalLateClass: 89,
+      championClass: 90,
+    },
     // pokefirered: sizeof(struct Trainer) 40, trainer class names 13 bytes, struct TrainerMoney 2 bytes.
     trainerTables: {
       trainers: { symbol: "gTrainers", entrySize: 40 },

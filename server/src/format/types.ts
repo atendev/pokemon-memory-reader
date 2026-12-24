@@ -50,9 +50,11 @@ export interface BattleDecoder<P> {
   readonly trainers?: TrainerFill<P>;
 }
 
-/** RAM a trainer's prize money needs besides the frame. Its own part, so an unreadable `gBattleStruct` nulls the money and never the frame. */
+/** RAM the trainer fields need besides the frame. Its own part, so an unreadable pointer nulls the money and the rival name and never the frame. */
 export interface BattleExtras {
   readonly moneyMultiplier: number;
+  /** The rival's saved name. Null when the profile names no rival classes, or the save holds none. */
+  readonly rivalName: string | null;
 }
 
 /**
@@ -62,7 +64,7 @@ export interface BattleExtras {
  * for, or that failed to read, is absent from `rom` and nulls only the fields that need it.
  */
 export interface TrainerFill<P> {
-  /** The RAM the money needs. Read in the frame's batch. */
+  /** The RAM the trainer fields need. Read in the frame's batch. */
   readonly extras: ResourceDecoder<P, Regions, BattleExtras>;
   /** The ROM regions this frame's trainers need, named so the loop can cache them. None for a battle that has no tables. */
   rom(profile: P, frame: BattleFrame): Regions;

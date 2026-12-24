@@ -4,10 +4,15 @@ import { gen3Trainers, prizeMoney } from "../../src/format/gen3/trainers";
 import type { Regions } from "../../src/format/regions";
 import type { BattleExtras, DecodeContext } from "../../src/format/types";
 import emerald from "../../src/profile/builtin/emerald-us-1.0.json";
+import firered from "../../src/profile/builtin/firered-us-1.0.json";
+import leafgreen from "../../src/profile/builtin/leafgreen-us-1.0.json";
 import { loadProfiles } from "../../src/profile/registry";
 import type { Profile } from "../../src/profile/schema";
 import { referenceData } from "../../src/reference";
-import type { BattleFrame } from "../../src/resource/battle-tracker";
+import {
+  type BattleFrame,
+  battleTracker,
+} from "../../src/resource/battle-tracker";
 import {
   battler,
   opponentMon,
@@ -17,7 +22,10 @@ import {
 import { emeraldMemory, serve } from "../support/emerald-memory";
 import { encodeText } from "./encode";
 
-const loaded = loadProfiles({ builtin: [emerald], user: [] });
+const loaded = loadProfiles({
+  builtin: [emerald, firered, leafgreen],
+  user: [],
+});
 const stock = loaded.registry.get("emerald-us-1.0");
 if (stock?.dataFormat !== "gen3") throw new Error("Emerald profile missing");
 const reference = referenceData("gen3", "en");
@@ -102,7 +110,7 @@ function readRom(
   return out;
 }
 
-const extras: BattleExtras = { moneyMultiplier: 1 };
+const extras: BattleExtras = { moneyMultiplier: 1, rivalName: null };
 
 function filled(
   frame: BattleFrame,
@@ -213,8 +221,9 @@ describe("Gen 3 trainer fill", () => {
 
   test("the multiplier scales the prize", () => {
     expect(
-      onlyTrainer(filled(single(1), { extras: { moneyMultiplier: 2 } }))
-        .prizeMoney,
+      onlyTrainer(
+        filled(single(1), { extras: { ...extras, moneyMultiplier: 2 } }),
+      ).prizeMoney,
     ).toBe(4 * 20 * 2 * 25);
   });
 
@@ -411,6 +420,103 @@ describe("regions", () => {
         { moneyMultiplier: new Bytes(Uint8Array.of(3)) },
         ctxOf(stock),
       ),
-    ).toEqual({ ok: true, value: { moneyMultiplier: 3 } });
+    ).toEqual({ ok: true, value: { moneyMultiplier: 3, rivalName: null } });
+  });
+});
+
+describe("FireRed and LeafGreen rival name", () => {
+  /** `TRAINER_CLASS_RIVAL_EARLY`, `_RIVAL_LATE` and `_CHAMPION` in pokefirered. */
+  const RIVAL_CLASSES = [81, 89, 90];
+
+  const frlg = (id: string): Profile<"gen3"> => {
+    const profile = loaded.registry.get(id);
+    if (profile?.dataFormat !== "gen3") throw new Error(`${id} missing`);
+    return { ...profile, trainerTables: tables };
+  };
+
+  /** A rival battle: trainer 1 of the synthetic ROM, given `classId`. */
+  function rivalBattle(
+    profile: Profile<"gen3">,
+    classId: number,
+    rivalName: string | null,
+  ) {
+    const memory = syntheticRom();
+    memory.rom.set(trainerEntry(classId, "TERRY", []), TRAINERS_AT + 40);
+    return onlyTrainer(
+      filled(single(1), {
+        profile,
+        rom: readRom(profile, single(1), memory),
+        extras: { moneyMultiplier: 1, rivalName },
+      }),
+    );
+  }
+
+  test.each(["firered-us-1.0", "leafgreen-us-1.0"])(
+    "%s reads the name at SaveBlock1 + 0x3A4C",
+    (id) => {
+      const profile = frlg(id);
+      const { rivalName } = gen3Trainers.extras.regions(profile);
+      expect(rivalName).toMatchObject({
+        kind: "pointer",
+        at: { offset: 0x3a4c },
+        length: 7,
+      });
+      const decoded = gen3Trainers.extras.decode(
+        {
+          moneyMultiplier: new Bytes(Uint8Array.of(1)),
+          rivalName: new Bytes(encodeText("GARY", 7)),
+        },
+        ctxOf(profile),
+      );
+      expect(decoded).toEqual({
+        ok: true,
+        value: { moneyMultiplier: 1, rivalName: "GARY" },
+      });
+    },
+  );
+
+  test.each(RIVAL_CLASSES)("class %i reports the save's name", (classId) => {
+    expect(rivalBattle(frlg("firered-us-1.0"), classId, "GARY").name).toBe(
+      "GARY",
+    );
+  });
+
+  test("lastBattle keeps the save's name", () => {
+    const profile = frlg("firered-us-1.0");
+    const memory = syntheticRom();
+    memory.rom.set(trainerEntry(81, "TERRY", []), TRAINERS_AT + 40);
+    const frame = filled(single(1), {
+      profile,
+      rom: readRom(profile, single(1), memory),
+      extras: { moneyMultiplier: 1, rivalName: "GARY" },
+    });
+    const active = battleTracker.step(
+      battleTracker.initial(),
+      { flag: "set", frame: { ok: true, value: frame } },
+      0,
+    );
+    const ended = battleTracker.step(
+      active.state,
+      { flag: "clear", outcome: "won" },
+      1,
+    );
+    expect(ended.value).toMatchObject({
+      active: false,
+      lastBattle: { trainers: [{ name: "GARY" }] },
+    });
+  });
+
+  test("a non-rival trainer keeps the table name", () => {
+    expect(rivalBattle(frlg("firered-us-1.0"), 1, "GARY").name).toBe("TERRY");
+  });
+
+  test("an unread save name is null, not the placeholder", () => {
+    expect(rivalBattle(frlg("firered-us-1.0"), 81, null).name).toBeNull();
+  });
+
+  test("Emerald declares no rival name and keeps the table name", () => {
+    const profile = profileWith(tables);
+    expect(gen3Trainers.extras.regions(profile).rivalName).toBeUndefined();
+    expect(rivalBattle(profile, 81, null).name).toBe("TERRY");
   });
 });

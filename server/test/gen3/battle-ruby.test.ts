@@ -188,6 +188,7 @@ describe("Ruby trainer prize money", () => {
     );
     const filled = gen3Trainers.fill(frame, ctxOf(profile), read, {
       moneyMultiplier: 1,
+      rivalName: null,
     });
     // 4 × level 20 × multiplier 1 × value 25.
     expect(filled.opponent.trainers[0]?.prizeMoney).toBe(2000);

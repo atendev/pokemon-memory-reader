@@ -650,7 +650,7 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
       let frameNeeded = false;
       let tick: BattleProbe | null = null;
       let extras: BattleExtras | null = null;
-      /** The battle read and, beside a frame, the RAM its trainers' money needs. The extras are read in the same batch and their failure never fails the frame. */
+      /** The battle read and, beside a frame, the RAM its trainer fields need. The extras are read in the same batch and their failure never fails the frame. */
       const battleParts = (frame: boolean): Part[] =>
         battle
           ? [
@@ -674,7 +674,7 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
                         extras = value as BattleExtras;
                         return true;
                       },
-                      // Never skipped: a frame that changed needs these bytes again to fill its prize money.
+                      // Never skipped: a frame that changed needs these bytes again to fill its trainers.
                       canSkip: () => false,
                     },
                   ]
