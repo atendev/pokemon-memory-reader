@@ -1,7 +1,7 @@
 -- Line-driven test harness: runs the protocol core with the fake shim. A Bun test relays real TCP
 -- connections to it. Every command prints its output lines, then `done`. Bytes travel as hex.
 --
---   step | time N | open ID | data ID HEX | peerclose ID
+--   step | time N | open ID | data ID HEX | peerclose ID | reconnect OLD NEW
 --   load PLATFORM CRC32|- SHA1|- ROMNAME|- DOMAIN=SIZE... | unload
 --   failread [long] | failreceive | bindfail N | sendlimit N | emuversion TEXT|-
 --   constants | version | quit
@@ -61,6 +61,12 @@ end
 function commands.peerclose(id)
   local conn = shim.conns[tonumber(id)]
   if conn then conn.peer_closed = true end
+end
+-- A close and the next connect that arrive within one step.
+function commands.reconnect(old, new)
+  commands.peerclose(old)
+  commands.open(new)
+  bridge:step()
 end
 function commands.load(platform, crc32, sha1, rom_name, ...)
   local sizes = {}

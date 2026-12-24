@@ -100,10 +100,12 @@ end
 -- mGBA's socket API is non-blocking and polled once per frame (spec 4.1).
 local function wrap_connection(c)
   local conn = {}
+  -- mGBA 0.10.5 reports a leftover errno at end of stream, often AGAIN, so only select() can tell
+  -- a closed peer from an idle one. Readable with no data means closed.
   function conn:receive()
-    local data, err = c:receive(4096)
+    if c:hasdata() == false then return "" end
+    local data = c:receive(4096)
     if data ~= nil then return data end
-    if err == socket.ERRORS.AGAIN then return "" end
     return nil, "closed"
   end
   function conn:send(data)

@@ -211,7 +211,7 @@ describe("the generated mgba.lua", () => {
     }
   });
 
-  test("a collected old connection doesn't close the one that reuses its descriptor", async () => {
+  test("a client that closed is dropped, and collecting it doesn't close the next one", async () => {
     const dir = await mkdtemp(join(tmpdir(), "pmr-mgba-"));
     try {
       const path = join(dir, "mgba.lua");

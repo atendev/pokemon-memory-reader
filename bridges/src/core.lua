@@ -333,6 +333,7 @@ function Bridge:accept_all()
     if not conn then return end
     local client = new_client(conn)
     queue_frame(client, core.FRAME_KIND.HELLO, 0, self:hello_body())
+    if self.client then self:serve_client() end -- a held client that has closed doesn't make this one busy
     if self.client then
       queue_error(client, 0, "busy", "another program already holds this bridge")
       client.closing = true

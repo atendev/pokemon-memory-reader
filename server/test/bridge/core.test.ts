@@ -19,6 +19,7 @@ import {
   encodeFrame,
   encodeReadBody,
   type Frame,
+  FrameDecoder,
   type Range,
 } from "../../src/adapter/bridge/wire";
 import { expectedBytes, LuaBridge, type TestClient } from "./lua-bridge";
@@ -405,6 +406,19 @@ describe("error codes", () => {
     await second.closed;
     const id = read(first, [{ domain: "rom", offset: 0, length: 4 }]);
     expect((await first.next()).id).toBe(id);
+  });
+
+  test("a client that connects in the same step another one closed is accepted", async () => {
+    await bridge.command("open 901");
+    await bridge.command("step");
+    const lines = await bridge.command("reconnect 901 902");
+    const decoder = new FrameDecoder();
+    const kinds = lines
+      .filter((l) => l.startsWith("send 902 "))
+      .flatMap((l) => decoder.push(Buffer.from(l.slice(9), "hex")).frames)
+      .map((f) => f.kind);
+    expect(lines).toContain("close 901");
+    expect(kinds).toEqual([FRAME_KIND.HELLO, FRAME_KIND.GAME]);
   });
 
   describe("bad_frame: the bridge sends the error with id 0, then closes", () => {

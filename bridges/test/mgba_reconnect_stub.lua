@@ -5,6 +5,8 @@
 --
 --   lua mgba_reconnect_stub.lua BRIDGE.lua
 --
+-- Its recv() of a closed peer reads no bytes and reports whatever errno an earlier call left, so
+-- only select() (hasdata) shows that something arrived.
 -- The first listen() fails, so the bridge binds twice. Output lines, each after a late garbage
 -- collection: `server fd N open|closed`, then `peer N fd N open|closed` for each connection.
 
@@ -18,16 +20,20 @@ local function lowest_free_fd()
   return fd
 end
 
+local ERRORS = { AGAIN = "temporary failure", ADDRESS_IN_USE = "address in use" }
+local errno = nil
+
 -- The C object. Its __gc is the deinit that runs close a second time.
-local raw_mt = { __gc = function(raw) open_fds[raw.fd] = nil end }
+local raw_mt = { __gc = function(raw)
+  if open_fds[raw.fd] == nil then errno = "unknown error" end
+  open_fds[raw.fd] = nil
+end }
 
 local hooks = {}
 callbacks = { add = function(_, name, fn) hooks[name] = fn end }
 console = { log = function() end, error = function(_, text) print("error " .. text) end }
 C = { CHECKSUM = { CRC32 = 1 }, PLATFORM = { GBA = 0, GB = 1 } }
 emu = nil
-
-local ERRORS = { AGAIN = "temporary failure", ADDRESS_IN_USE = "address in use" }
 
 local last_fd = nil
 local function open_raw(owner)
@@ -50,8 +56,13 @@ local function accept_peer(peer)
     receive = function()
       local at = open_fds[raw.fd]
       if at == nil then return nil, "unknown error" end
-      if peer_gone[at] then return nil, "disconnected" end
-      return nil, ERRORS.AGAIN
+      if peer_gone[at] then return nil, errno or "disconnected" end
+      errno = ERRORS.AGAIN
+      return nil, errno
+    end,
+    hasdata = function()
+      local at = open_fds[raw.fd]
+      return at == nil or peer_gone[at] == true
     end,
     send = function(_, data)
       if open_fds[raw.fd] == nil then return nil, "unknown error" end
@@ -74,7 +85,10 @@ socket = {
         return 1
       end,
       accept = function()
-        if waiting == nil then return nil, ERRORS.AGAIN end
+        if waiting == nil then
+          errno = ERRORS.AGAIN
+          return nil, errno
+        end
         local peer = waiting
         waiting = nil
         return accept_peer(peer)

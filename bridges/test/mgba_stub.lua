@@ -57,6 +57,7 @@ function client:receive()
   if not peer_open then return nil, "disconnected" end
   return nil, ERRORS.AGAIN
 end
+function client:hasdata() return #inbox > 0 or not peer_open end
 function client:send(data)
   sent[#sent + 1] = data
   return #data
