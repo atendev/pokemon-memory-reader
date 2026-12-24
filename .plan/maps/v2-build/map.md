@@ -148,6 +148,7 @@ Pokemon Memory Reader v2.0.0 is published through the release pipeline from the 
 - [The mGBA connection drops and reconnects about every two seconds](./tickets/132-mgba-reconnect-loop-without-reads.md): mGBA 0.10.5 closes a script socket's descriptor a second time when the garbage collector frees it, which killed newer connections. The bridge now frees the socket right after closing it. 75 s against real mGBA with no disconnect.
 - [The mGBA bridge misses a client's clean close](./tickets/133-mgba-bridge-misses-clean-close.md): mGBA 0.10.5 reports a leftover `errno` at end of stream, so a closed client looked idle. The bridge now uses `select` to detect the close and reads the held client before refusing a newcomer.
 - [How does Radical Red store boxed Pokémon in RAM and in the save?](./tickets/061-cfru-box-storage-layout.md): plain 58-byte records, 25 boxes of 30 in four runs, seen live on Radical Red 4.1. The layout lives in the `cfru` decoder, the profile needs no `boxes` block, and `features.boxes` stays off for hacks until a box fixture passes. [Findings](./assets/061-cfru-box-storage-layout.md).
+- [FireRed battle verification on a real game](./tickets/102-firered-battle-verification.md): a rival and a wild battle on FireRed US 1.0 matched the game, with no symbol or offset wrong. The rival's name shows the ROM placeholder, filed as [134](./tickets/134-firered-rival-name.md). [Report](./assets/102-firered-battle-verification-report.md).
 
 ## Not yet specified
 

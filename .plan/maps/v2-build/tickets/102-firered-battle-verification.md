@@ -14,3 +14,9 @@ HITL. [FireRed and LeafGreen profiles](./077-firered-leafgreen-profiles.md) buil
 - A wild and a trainer battle match the game on species, HP, moves and outcome.
 - Any wrong symbol or offset found is fixed in the generator definition and regenerated.
 - The report records the ROM revision used, not its bytes.
+
+## Answer
+
+A rival battle and a wild battle on FireRed US 1.0 matched the owner's screen recording on species, levels, HP, moves, PP and outcome. No symbol or offset in the profile was wrong, so nothing was regenerated. One mismatch: the rival's name reads TERRY instead of the save's GARY, which is [ticket 134](./134-firered-rival-name.md). Losses, doubles, status, field effects, FireRed 1.1 and LeafGreen were not exercised. [Report](../assets/102-firered-battle-verification-report.md).
+
+Timing: unavailable (wf-time.py found no transcript for this thread).
