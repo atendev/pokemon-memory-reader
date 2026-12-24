@@ -20,3 +20,7 @@ The effect is small, because the program retries after a refusal. A user who res
 - The report confirms or corrects the cause.
 - Against real mGBA, a client that connects after another one closed cleanly is accepted on its first try.
 - A test pins the cause.
+
+## Answer
+
+The suspected cause is confirmed on real mGBA 0.10.5: at end of stream mGBA reports a leftover `errno`, often the `EAGAIN` from `accept()`, so a closed client looked idle. The shim now asks `hasdata()` first and treats readable with no data as closed. A second cause sat behind it: the core judged a newcomer before reading the held client, so a close and connect in one frame still got `busy`. Two real mGBA runs accepted 9 of 9 clients in a row. Users must reload `mgba.lua` in mGBA. [Report](../assets/133-mgba-clean-close-report.md).
