@@ -1,0 +1,39 @@
+import { test } from "bun:test";
+import { Type } from "@pokemon-memory-reader/api/schemas";
+import { renderToStaticMarkup } from "react-dom/server";
+import { SpeciesArt, TypeArt } from "./Art";
+import { Sidebar } from "./Sidebar";
+import { status } from "./testing";
+
+test("extra fixtures", () => {
+  renderToStaticMarkup(
+    <div>
+      {Type.options.map((t) => (
+        <div key={t}>
+          <TypeArt type={t} />
+          <SpeciesArt variant="sprite" id={1} name="A" type={t} />
+          <SpeciesArt variant="menu" id={1} name="B" type={t} />
+        </div>
+      ))}
+      <SpeciesArt variant="menu" id={1} name={null} />
+    </div>,
+  );
+  for (const s of [
+    "game",
+    "no_game",
+    "unidentified",
+    "disconnected",
+  ] as const) {
+    for (const collapsed of [false, true]) {
+      renderToStaticMarkup(
+        <Sidebar
+          route="battle"
+          collapsed={collapsed}
+          onToggle={() => {}}
+          status={status(s)}
+          battleLive
+        />,
+      );
+    }
+  }
+});

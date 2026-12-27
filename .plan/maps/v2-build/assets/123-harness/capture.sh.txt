@@ -1,0 +1,17 @@
+#!/bin/bash
+set -e
+S=$1; W=$2
+H=$W/.plan/maps/v2-build/assets/123-harness
+for side in base new; do
+  D=$S/base; [ $side = new ] && D=$W
+  cp $H/capture.ts.txt $D/viewer/zz-capture.ts; cp $H/extra.test.tsx.txt $D/viewer/src/zz-extra.test.tsx
+  rm -f $S/$side.jsonl; rm -rf $S/cap-$side; mkdir $S/cap-$side
+  (cd $D && for f in $(ls viewer/src/*.test.ts viewer/src/*.test.tsx | LC_ALL=C sort); do
+     n=$(basename $f)
+     CAP=$S/cap-$side/$n bun test --preload ./viewer/zz-capture.ts ./$f >/dev/null 2>&1 || echo "FAIL $side $n"
+   done)
+  for f in $(ls $S/cap-$side | LC_ALL=C sort); do cat $S/cap-$side/$f >> $S/$side.jsonl; done
+  rm $D/viewer/zz-capture.ts $D/viewer/src/zz-extra.test.tsx
+done
+(cd $S && diff <(cd cap-base && wc -l * ) <(cd cap-new && wc -l *) ) || true
+wc -l $S/base.jsonl $S/new.jsonl
