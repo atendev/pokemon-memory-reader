@@ -8,7 +8,10 @@ import emerald from "../../src/profile/builtin/emerald-us-1.0.json";
 import { loadProfiles } from "../../src/profile/registry";
 import type { Profile } from "../../src/profile/schema";
 import { referenceData } from "../../src/reference";
-import type { BattleTick } from "../../src/resource/battle-tracker";
+import {
+  type BattleTick,
+  battleTracker,
+} from "../../src/resource/battle-tracker";
 import { emeraldMemory, serve, TREECKO } from "../support/emerald-memory";
 import {
   type BattleMonSpec,
@@ -101,7 +104,14 @@ const wild: BattleMonSpec = {
   types: [17, 17],
 };
 
-const wildMon = { ...TREECKO, species: POOCHYENA, level: 3, nickname: "" };
+const wildMon = {
+  ...TREECKO,
+  species: POOCHYENA,
+  level: 3,
+  nickname: "",
+  hp: 12,
+  maxHp: 12,
+};
 const scene = (overrides: Partial<BattleScene> = {}): BattleScene => ({
   typeFlags: 0,
   battlers: [player, wild],
@@ -537,5 +547,68 @@ describe("validation", () => {
     const result = failure(memory);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.reason).toContain("slot 0");
+  });
+});
+
+describe("the first frames of a battle, before gBattleMons is copied", () => {
+  const served = (memory: ReturnType<typeof emeraldMemory>) => {
+    const tick = frameOf(memory);
+    if (!tick.ok) throw new Error(tick.reason);
+    return battleTracker.step(battleTracker.initial(), tick.value, 0).value;
+  };
+  // What the last battle left: its fainted mon against the party the new battle has just built.
+  const leftover = (over: Partial<BattleMonSpec>): BattleMonSpec => ({
+    ...wild,
+    ...over,
+  });
+
+  test("a leftover opponent with another personality is held back", () => {
+    const battlers = [player, leftover({ personality: 7 })];
+    expect(served(inBattle({ battlers }))).toEqual({
+      active: false,
+      lastBattle: null,
+    });
+  });
+
+  test("a leftover opponent at another HP is held back, as in a rematch", () => {
+    const battlers = [player, leftover({ hp: 0 })];
+    expect(served(inBattle({ battlers }))).toMatchObject({ active: false });
+  });
+
+  test("a leftover player mon at another HP is held back", () => {
+    const battlers = [{ ...player, hp: 0 }, wild];
+    expect(served(inBattle({ battlers }))).toMatchObject({ active: false });
+  });
+
+  test("a party index past the party is held back, not thrown", () => {
+    expect(served(inBattle({ partyIndexes: [6, 0] }))).toMatchObject({
+      active: false,
+    });
+  });
+
+  test("mons that match their party records are served", () => {
+    expect(served(inBattle())).toMatchObject({ active: true });
+  });
+
+  test("Safari Zone's empty player battler is served", () => {
+    expect(served(inBattle({ battlers: [undefined, wild] }))).toMatchObject({
+      active: true,
+    });
+  });
+
+  test("a battle already served keeps updating while party HP lags", () => {
+    const first = frameOf(inBattle());
+    const later = frameOf(
+      inBattle({ battlers: [player, leftover({ hp: 1 })] }),
+    );
+    if (!first.ok || !later.ok) throw new Error("frame read failed");
+    const { state } = battleTracker.step(
+      battleTracker.initial(),
+      first.value,
+      0,
+    );
+    expect(battleTracker.step(state, later.value, 1).value).toMatchObject({
+      opponent: { active: [{ hp: 1 }] },
+    });
   });
 });

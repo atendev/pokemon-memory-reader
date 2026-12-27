@@ -53,6 +53,7 @@ const BATTLE_MON = {
   maxHp: 0x2c,
   item: 0x2e,
   ppBonuses: 0x3b,
+  personality: 0x48,
   status1: 0x4c,
 } as const;
 
@@ -143,6 +144,7 @@ interface FrameRegions extends ProbeRegions {
   readonly typeFlags: Region;
   readonly mons: Region;
   readonly partyIndexes: Region;
+  readonly playerParty: Region;
   readonly enemyParty: Region;
   readonly opponentA: Region;
   readonly opponentB: Region;
@@ -175,6 +177,7 @@ const frameRegions = (profile: Profile<"gen3">): FrameRegions => {
     typeFlags: region(a.gBattleTypeFlags, 4),
     mons: region(a.gBattleMons, BATTLERS * BATTLE_MON.size),
     partyIndexes: region(a.gBattlerPartyIndexes, BATTLERS * 2),
+    playerParty: region(a.gPlayerParty, PARTY_MAX * PARTY_MON.size),
     enemyParty: region(a.gEnemyParty, PARTY_MAX * PARTY_MON.size),
     opponentA: region(a.gTrainerBattleOpponent_A, 2),
     // FireRed and LeafGreen have no second opposing trainer, so B reads A and `decodeFrame` never uses it.
@@ -296,6 +299,35 @@ function decodeBattler(
     stats,
     statStages,
   };
+}
+
+/**
+ * `CB2_InitBattleInternal` sets `gMain.inBattle`, with `gEnemyParty` already built, many frames before
+ * `BattleIntroDrawTrainersOrMonsSprites` copies the party records into `gBattleMons` (pokeemerald
+ * `src/battle_main.c`; the same order in pokefirered and pokeruby). Until that copy the active mons
+ * are the last battle's. It copies every battler at once, so the first two answer for all four.
+ * Leftovers with the same personality and HP as the new party records pass.
+ */
+function staleBattler(slices: Slices<FrameRegions>): string | undefined {
+  const sides = [
+    [PLAYER, slices.playerParty],
+    [OPPONENT, slices.enemyParty],
+  ] as const;
+  for (const [battler, party] of sides) {
+    const mon = slices.mons.sub(battler * BATTLE_MON.size, BATTLE_MON.size);
+    // The Safari Zone zeroes the player's battler.
+    if (mon.u16le(BATTLE_MON.species) === 0) continue;
+    const slot = slices.partyIndexes.u16le(battler * 2);
+    const record = slot * PARTY_MON.size;
+    if (
+      slot >= PARTY_MAX ||
+      mon.u32le(BATTLE_MON.personality) !==
+        party.u32le(record + PARTY_MON.personality) ||
+      mon.u16le(BATTLE_MON.hp) !== party.u16le(record + PARTY_MON.hp)
+    )
+      return `battler ${battler} doesn't match its party record`;
+  }
+  return undefined;
 }
 
 function decodeFrame(
@@ -420,6 +452,7 @@ function decodeFrame(
       },
     },
     ...(tableless && { tableDerived: false as const }),
+    stale: staleBattler(slices),
   });
 }
 

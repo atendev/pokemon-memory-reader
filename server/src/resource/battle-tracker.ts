@@ -56,6 +56,8 @@ export interface BattleFrame {
   readonly field: BattleField;
   /** False for the Gen 3 battle kinds that spec §7.8 lists as having no table-derived fields, so every such `Trainer` field stays null. */
   readonly tableDerived?: false;
+  /** Why the active mons may still be the last battle's. It holds back a battle's first frame only, since the two can differ for a moment later on. */
+  readonly stale?: string | undefined;
 }
 
 /**
@@ -226,7 +228,12 @@ export const battleTracker: Tracker<BattleTick, Battle, BattleTrackerState> = {
       };
     }
 
-    if (tick.frame.ok) {
+    const failure = !tick.frame.ok
+      ? tick.frame.reason
+      : state.active === null
+        ? tick.frame.value.stale
+        : undefined;
+    if (tick.frame.ok && failure === undefined) {
       const frame = tick.frame.value;
       const battleId =
         state.active === null ? state.battleId + 1 : state.battleId;
@@ -263,7 +270,7 @@ export const battleTracker: Tracker<BattleTick, Battle, BattleTrackerState> = {
       value: state.emitted ? null : inactiveValue(state.lastBattle),
       warnings: warn
         ? [
-            `Battle data has failed validation for ${VALIDATION_WARNING_MS / 1000} s while the in-battle flag is set: ${tick.frame.reason}`,
+            `Battle data has failed validation for ${VALIDATION_WARNING_MS / 1000} s while the in-battle flag is set: ${failure}`,
           ]
         : [],
     };

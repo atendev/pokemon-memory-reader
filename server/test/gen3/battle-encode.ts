@@ -18,6 +18,8 @@ export interface BattleMonSpec {
   types?: readonly [number, number];
   item?: number;
   status1?: number;
+  /** Left out, it is the party record's, as the game copies it. */
+  personality?: number;
 }
 
 const BATTLE_MON_SIZE = 0x58;
@@ -51,6 +53,7 @@ export function encodeBattleMon(spec: BattleMonSpec): Uint8Array {
   view.setUint16(0x2c, spec.maxHp, true);
   view.setUint16(0x2e, spec.item ?? 0, true);
   out[0x3b] = spec.ppBonuses ?? 0;
+  view.setUint32(0x48, spec.personality ?? 0, true);
   view.setUint32(0x4c, spec.status1 ?? 0, true);
   return out;
 }
@@ -74,6 +77,7 @@ export const BATTLE_AT = {
   typeFlags: 0x22fec,
   mons: 0x24084,
   partyIndexes: 0x2406e,
+  playerParty: 0x244ec,
   enemyParty: 0x24744,
   outcome: 0x2433a,
   weather: 0x243cc,
@@ -100,17 +104,27 @@ export function writeBattle(
   const view = new DataView(ewram.buffer, ewram.byteOffset, ewram.byteLength);
   memory.iwram[IN_BATTLE_AT] = 0x02;
   view.setUint32(BATTLE_AT.typeFlags, scene.typeFlags, true);
-  scene.battlers.forEach((mon, position) => {
-    if (mon) ewram.set(encodeBattleMon(mon), BATTLE_AT.mons + position * 0x58);
-  });
-  (scene.partyIndexes ?? []).forEach((index, position) => {
-    view.setUint16(BATTLE_AT.partyIndexes + position * 2, index, true);
-  });
   // As the game leaves it: `gEnemyPartyCount` is never written in a battle, and the unused slots are cleared.
   ewram.set(partyBytes(scene.enemyParty.map(encodeMon)), BATTLE_AT.enemyParty);
   for (let slot = scene.enemyParty.length; slot < 6; slot++) {
     emptyEnemySlot(ewram, slot);
   }
+  scene.battlers.forEach((mon, position) => {
+    if (!mon) return;
+    const slot = scene.partyIndexes?.[position] ?? 0;
+    const record =
+      position % 2 === 0
+        ? BATTLE_AT.playerParty + slot * 100
+        : BATTLE_AT.enemyParty + slot * 100;
+    const personality = mon.personality ?? view.getUint32(record, true);
+    ewram.set(
+      encodeBattleMon({ ...mon, personality }),
+      BATTLE_AT.mons + position * 0x58,
+    );
+  });
+  (scene.partyIndexes ?? []).forEach((index, position) => {
+    view.setUint16(BATTLE_AT.partyIndexes + position * 2, index, true);
+  });
   view.setUint16(BATTLE_AT.weather, scene.weather ?? 0, true);
   (scene.sideStatuses ?? [0, 0]).forEach((bits, side) => {
     view.setUint16(BATTLE_AT.sideStatuses + side * 2, bits, true);
