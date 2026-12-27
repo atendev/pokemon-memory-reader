@@ -1,6 +1,8 @@
 ---
 type: task
 blocked_by: []
+claimed_by: claude
+claimed_at: 2026-12-27T19:02:07Z
 ---
 
 # Battle resource shows the previous battle's active mons at the start of a battle
