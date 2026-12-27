@@ -22,3 +22,6 @@ HITL. Surfaced by [Coverage matrix and support gate](./093-coverage-matrix-and-s
 - Emerald US 1.0: `trainer-battle` (Bug Catcher Lyle, single battle) captured in mGBA and approved by the owner. Gen 3 stays `supported: false`.
 - The live server also read the trainer's ROM fields, which a fixture can't hold: Bug Catcher Lyle, prize 48. The owner confirmed both.
 - `fixture:approve` writes a golden that `biome ci` rejects on format. Run `bunx biome format --write` on it before committing.
+- 2026-12-27: Emerald US 1.0 has all 8 tier 1 states, captured in mGBA and approved by the owner. FireRed US 1.0 and Ruby US 1.0 have none, so Gen 3 stays `supported: false`. The owner has ROMs for Gens 1 to 4.
+- `battle.turn` is approved as `null` in the two Emerald battle goldens. Add the turn counter ([136](./136-gen3-turn-counter.md)) before the FireRed and Ruby battle captures.
+- The installed `bridges/mgba.lua` in the data folder was an old build that never released a closed client. A script freshly built from the repo worked.
