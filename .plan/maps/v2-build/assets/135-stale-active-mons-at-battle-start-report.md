@@ -30,3 +30,5 @@ Council: round 2, APPROVE. claude claude-opus-5-6 9, gemini gemini-4-neon 9. The
 ## Checks
 
 `bun test`: 1137 pass, 1 fail. The failure, "the Lua core runs under Lua 5.3 or 5.4", happens without this change too, because this machine has Lua 5.5. Typecheck and Biome are clean.
+
+CI failed once: the end-to-end battle test gave its wild mon another HP in the party record. The test data was fixed (33ef548) and CI passed.
