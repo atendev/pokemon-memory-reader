@@ -75,7 +75,16 @@ suite("the compiled executable on the fake bridge", () => {
       typeFlags: 0,
       battlers: [player, wildMon],
       partyIndexes: [0, 0],
-      enemyParty: [{ ...TREECKO, species: POOCHYENA, level: 3, nickname: "" }],
+      enemyParty: [
+        {
+          ...TREECKO,
+          species: POOCHYENA,
+          level: 3,
+          hp: wildMon.hp,
+          maxHp: wildMon.maxHp,
+          nickname: "",
+        },
+      ],
     });
     writePlayer(memory, {
       name: "ASH",
