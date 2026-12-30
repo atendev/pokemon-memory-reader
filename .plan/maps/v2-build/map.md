@@ -174,4 +174,5 @@ Pokemon Memory Reader v2.0.0 is published through the release pipeline from the 
 - Everything the v2-rebuild map rules out of scope: Gen 4 and later, memory writes, v1 maintenance, package-manager distribution and code signing, and expansion hacks.
 - [Serve generated bridges at startup and at `/bridges/<name>.lua`](./tickets/033-serve-generated-bridges.md): covered by the tracer viewer and executable.
 - [Viewer update banner](./tickets/095-viewer-update-banner.md): covered by the global banner in [Viewer Settings and About screens](./tickets/085-viewer-settings-and-about.md).
+- [Owner wizard for the first npm publish](./tickets/114-first-npm-publish-wizard.md): npm publishing moved to its own map, by the owner's choice.
 - New features or API changes that the v2-rebuild spec doesn't include. Those go into a v2.x map after release.

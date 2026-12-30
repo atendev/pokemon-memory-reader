@@ -14,3 +14,7 @@ HITL. Surfaced by [npm publishing workflow for the API package](./090-npm-publis
 - The wizard covers each step with the exact values to enter and a check that proves it.
 - It never prints or stores a secret.
 - The report records which steps the owner completed.
+
+## Ruled out
+
+The owner moved npm publishing out of this map on 2026-12-30. A separate map covers releasing `@pokemon-memory-reader/api` to npm, including these owner steps.
