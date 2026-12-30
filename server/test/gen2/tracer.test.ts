@@ -27,6 +27,21 @@ const GAMES = {
     checksum: [0x18, 0xd2],
     party: [0x1cd7, 0x1cd8, 0x1cdf, 0x1dff, 0x1e41],
   },
+  "crystal-us-1.0": {
+    title: "PM_CRYSTAL\0BYTE",
+    cgb: 0xc0,
+    revision: 0,
+    checksum: [0x12, 0x9f],
+    party: [0x1cd7, 0x1cd8, 0x1cdf, 0x1dff, 0x1e41],
+  },
+  // Silver's profile has no header block, so only its hash identifies it.
+  "silver-us-1.0": {
+    title: "POKEMON_SLVAAXE",
+    cgb: 0x80,
+    revision: 0,
+    checksum: [0, 0],
+    party: [0x1a22, 0x1a23, 0x1a2a, 0x1b4a, 0x1b8c],
+  },
   "gold-us-1.0": {
     title: "POKEMON_GLDAAUE",
     cgb: 0x80,
@@ -65,6 +80,9 @@ test.each<[GameId, string, string | null]>([
   ["crystal-us-1.1", "header", null],
   ["gold-us-1.0", "exact", "6bde3c3e"],
   ["gold-us-1.0", "header", null],
+  ["crystal-us-1.0", "exact", "ee6f5188"],
+  ["crystal-us-1.0", "header", null],
+  ["silver-us-1.0", "exact", "8ad48636"],
 ])(
   "a synthetic %s game identifies (%s) and /api/v2/party returns it",
   async (id, match, crc32) => {
