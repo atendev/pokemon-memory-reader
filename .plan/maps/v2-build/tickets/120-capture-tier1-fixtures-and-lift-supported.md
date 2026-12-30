@@ -2,7 +2,7 @@
 type: task
 blocked_by: []
 claimed_by: claude
-claimed_at: 2026-12-27T19:32:46Z
+claimed_at: 2026-12-30T09:38:35Z
 ---
 
 # Capture tier 1 fixtures and lift the `supported` flags
