@@ -13,6 +13,12 @@ The other Gen 2 resources, with boxes read from SRAM, per spec §6.4, §6.5 and 
 
 ## Done when
 
-- [ ] `player`, `bag`, `boxes` and `battle` decode from synthetic Gen 2 data.
-- [ ] Each resource passes its schema.
-- [ ] Tests pass in CI.
+- [x] `player`, `bag`, `boxes` and `battle` decode from synthetic Gen 2 data.
+- [x] Each resource passes its schema.
+- [ ] Tests pass in CI. (Not run in CI: this branch has none. Local results are in the report.)
+
+## Answer
+
+The Gen 2 `player`, `bag`, `boxes` and `battle` decoders are built and tested on synthetic data. Boxes come from SRAM and follow amendment 152. The map section comes from a generated map to landmark table, because Gold and Silver keep none in RAM. Gen 2 stays unsupported until real captures, and battle outcomes are `unknown` until fixtures. The fixture anonymizer now covers the new regions. Decided in auto mode, see the [report](../assets/142-gen2-player-bag-boxes-battle-report.md).
+
+Excluded: trainer names, which the game keeps only in ROM, and RetroArch's 8 KB of SRAM ([153](./153-retroarch-gb-sram-size.md)).
