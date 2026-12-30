@@ -43,7 +43,7 @@ export interface ShippedProfile {
 const LEVELS: readonly string[] = ["owner", "chain", "unconfirmed"];
 
 /**
- * Amendment 022 items 7 and 8. Returns every reason the release candidate or `v2.0.0` must not ship: an
+ * Amendment 022 items 7 and 8. Returns every reason the release candidate or `v2.0.0` must not ship: a
  * built-in hack profile with a species info table and no passing hack check (amendment 023
  * decision 6), an unresolved failed owner check in a shipped profile's repo, a shipped official profile with signature words and a missing or wrong `signatureEvidence`, a stale ledger entry,
  * an official built-in with no No-Intro CRC32 beside each SHA-1 (a broken chain), a held-back revision in

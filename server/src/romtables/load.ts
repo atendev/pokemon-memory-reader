@@ -139,14 +139,17 @@ function assemble(
     items: reference.items(profile.artVersion),
     locations: reference.locations(profile.artVersion),
   };
-  const names = Object.fromEntries(
-    NAME_KEYS.map((key) => [
-      key,
-      declared(profile.nameTables?.[key]) === null
-        ? vanillaNames[key]
-        : (id: number) => loaded.names[key]?.[id] ?? null,
-    ]),
-  ) as unknown as Names;
+  const nameLookup = (key: keyof Names) =>
+    declared(profile.nameTables?.[key]) === null
+      ? vanillaNames[key]
+      : (id: number) => loaded.names[key]?.[id] ?? null;
+  const names: Names = {
+    species: nameLookup("species"),
+    moves: nameLookup("moves"),
+    items: nameLookup("items"),
+    abilities: nameLookup("abilities"),
+    locations: nameLookup("locations"),
+  };
   const { speciesData } = reference;
   const info =
     declared(profile.speciesData?.info) === null
