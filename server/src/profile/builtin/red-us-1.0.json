@@ -39,7 +39,7 @@
     "sBox12": "03:b5ea",
     "wIsInBattle": "00:d057",
     "wBattleType": "00:d05a",
-    "wCurOpponent": "00:d059",
+    "wEnemyMonSpecies2": "00:cfd8",
     "wTrainerClass": "00:d031",
     "wTrainerNo": "00:d05d",
     "wTrainerName": "00:d04a",

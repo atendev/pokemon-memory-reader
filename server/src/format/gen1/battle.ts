@@ -61,7 +61,7 @@ interface ProbeRegions {
 
 interface FrameRegions extends ProbeRegions {
   readonly battleType: Region;
-  readonly curOpponent: Region;
+  readonly enemySpecies: Region;
   readonly trainerClass: Region;
   readonly trainerNo: Region;
   readonly trainerName: Region;
@@ -87,7 +87,7 @@ const frameRegions = (profile: Profile<"gen1">): FrameRegions => {
   return {
     ...probeRegions(profile),
     battleType: region(a.wBattleType, 1),
-    curOpponent: region(a.wCurOpponent, 1),
+    enemySpecies: region(a.wEnemyMonSpecies2, 1),
     trainerClass: region(a.wTrainerClass, 1),
     trainerNo: region(a.wTrainerNo, 1),
     trainerName: region(a.wTrainerName, TRAINER_NAME_LENGTH),
@@ -280,7 +280,7 @@ function staleOpponent(
   if (slices.enemyStatus3.u8(0) & STATUS3.transformed) return undefined;
   const expected = isTrainer
     ? slices.enemyParty.u8(slot * PARTY_MON.size + PARTY_MON.species)
-    : slices.curOpponent.u8(0);
+    : slices.enemySpecies.u8(0);
   return slices.enemyMon.u8(BATTLE_MON.species) === expected
     ? undefined
     : "the opponent's mon doesn't match the battle it is in";

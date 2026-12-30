@@ -114,7 +114,8 @@ export function writeTrainerBattle(memory: Memory): void {
 
 export function writeWildBattle(memory: Memory): void {
   put(memory, "wIsInBattle", [1]);
-  put(memory, "wCurOpponent", [RATTATA.species]);
+  // A random encounter names its species here and nowhere else.
+  put(memory, "wEnemyMonSpecies2", [RATTATA.species]);
   put(memory, "wPlayerMonNumber", [0]);
   put(memory, "wBattleMon", battleMon(CHARMANDER));
   put(memory, "wEnemyMon", battleMon(RATTATA, RATTATA.level));

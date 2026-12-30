@@ -424,7 +424,7 @@ const GEN1_ADDRESSES = [
   ...Array.from({ length: 12 }, (_, i) => `sBox${i + 1}`),
   "wIsInBattle",
   "wBattleType",
-  "wCurOpponent",
+  "wEnemyMonSpecies2",
   "wTrainerClass",
   "wTrainerNo",
   "wTrainerName",
