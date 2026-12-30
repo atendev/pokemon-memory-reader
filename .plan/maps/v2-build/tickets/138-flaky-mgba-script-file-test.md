@@ -1,6 +1,8 @@
 ---
 type: task
 blocked_by: []
+claimed_by: atendev
+claimed_at: 2026-12-30T12:37:32Z
 ---
 
 # Fix the flaky test for the rewritten mGBA script
