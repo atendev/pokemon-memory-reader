@@ -14,12 +14,7 @@ import { runJob } from "../loop/job";
 import { type Profile, platformOf } from "../profile/schema";
 import { isUsable } from "../resource/status";
 import { APP_VERSION } from "../version";
-import {
-  type AnonymizableFormat,
-  anonymize,
-  canAnonymize,
-  recoverGen3Key,
-} from "./anonymize";
+import { type AnonymizableFormat, anonymize, canAnonymize } from "./anonymize";
 import { captureMemory } from "./capture";
 import { decodeFixture, decodeSequence, fixtureProfiles } from "./decode";
 import { dumpAdapter } from "./dump";
@@ -340,16 +335,7 @@ async function appendCapture(
   let meta: Omit<SequenceFile, "frames">;
   try {
     const memory = await captureMemory(source.adapter, profile);
-    if (request.anonymize) {
-      const previous = existing ? frameStates(existing).at(-1) : undefined;
-      anonymize(
-        request.anonymize,
-        memory,
-        request.anonymize === "gen3" && previous
-          ? recoverGen3Key(memory, previous)
-          : undefined,
-      );
-    }
+    if (request.anonymize) anonymize(request.anonymize, memory);
     regions = memory.regions;
     meta = {
       profileId: profile.id,

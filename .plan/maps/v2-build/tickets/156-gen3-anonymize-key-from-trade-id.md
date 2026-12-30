@@ -16,3 +16,7 @@ Gen 3 anonymization XORs trainer IDs with a key, and an in-game trade's ID is pu
 - [ ] A test with a trade mon shows the owner's ID can't be derived from the fixture.
 - [ ] Committed fixtures are checked and redone if they leak.
 - [ ] Tests pass in CI.
+
+## Answer
+
+`--anonymize` no longer XORs Gen 3 IDs with a key. Trainer IDs become 10000 for the owner and 20000 for anyone else, and each secret ID is set so `tid ^ sid`, and so shininess, is unchanged (decided in auto mode). No committed fixture leaked, so none was redone. Excluded: keeping the key and special-casing public trade IDs, since any unlisted public ID would reveal it. See [the report](../assets/156-gen3-anonymize-key-from-trade-id-report.md).
