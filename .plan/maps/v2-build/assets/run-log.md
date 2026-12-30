@@ -8,3 +8,6 @@
 | 144 Radical Red ROM tables | task | claude-sonnet-5-6 | medium | default | 2 | 1 handoff | 13.5M | $4.67 |
 | 145 Radical Red resources | task | claude-sonnet-5-6 | medium | default | 2 | - | 9.0M | $3.25 |
 | 149 Anonymize Gen 1 and 2 | task | claude-sonnet-5-6 | medium | default | 2 | - | 4.0M | $2.05 |
+| 150 Flaky pollHz test | task | claude-sonnet-5-6 | medium | default | 1 | - | 1.7M | $0.78 |
+| 151 BizHawk Linux wording decision | grilling | claude-opus-5-6 | medium | default | 1 | - | 1.8M | $2.01 |
+| 152 Gen 1-2 box decision | grilling | claude-opus-5-6 | medium | default | 1 | - | 2.9M | $3.08 |
