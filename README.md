@@ -51,7 +51,7 @@ Which PC boxes can be read through RetroArch depends on the core you play on.
 | mGBA              | All of them                                                                          |
 | Gambatte, SameBoy | Red, Blue and Yellow: only the box the game has open. Gold, Silver and Crystal: none |
 
-Gambatte and SameBoy don't let RetroArch read the part of the save that holds the other boxes, so those show as unreadable. Switch to the mGBA core to see them all. This has been checked against the cores' source code, not yet against a running RetroArch.
+Gambatte and SameBoy give RetroArch no address for the part of the save that holds the other boxes, so those show as unreadable. Switch to the mGBA core to see them all. This has been checked against the cores' source code, not yet against a running RetroArch.
 
 ## Development
 
