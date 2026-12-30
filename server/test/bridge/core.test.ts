@@ -408,6 +408,38 @@ describe("error codes", () => {
     expect((await first.next()).id).toBe(id);
   });
 
+  test("a client that went silent without closing gives up the bridge to a new one", async () => {
+    const dead = await connectReady();
+    await bridge.command("time 10");
+    const next = await connectReady();
+    await dead.closed;
+    const id = read(next, [{ domain: "rom", offset: 0, length: 4 }]);
+    expect((await next.next()).id).toBe(id);
+  });
+
+  test("an empty read keeps a client that asks for nothing else", async () => {
+    const first = await connectReady();
+    await bridge.command("time 9");
+    const id = read(first, []);
+    expect((await first.next()).id).toBe(id);
+    await bridge.command("time 18");
+    const second = await connect();
+    expect((await second.next()).kind).toBe(FRAME_KIND.HELLO);
+    await expectError(second, 0, "busy");
+  });
+
+  test("a client whose keep-alive waited while the script was stopped is not dropped", async () => {
+    await bridge.command("open 911");
+    await bridge.command("step");
+    const ping = encodeFrame(FRAME_KIND.READ, 1, encodeReadBody([]));
+    await bridge.command(`data 911 ${Buffer.from(ping).toString("hex")}`);
+    await bridge.command("time 60");
+    await bridge.command("open 912");
+    const lines = await bridge.command("step");
+    expect(lines).toContain("close 912");
+    expect(lines).not.toContain("close 911");
+  });
+
   test("a client that connects in the same step another one closed is accepted", async () => {
     await bridge.command("open 901");
     await bridge.command("step");

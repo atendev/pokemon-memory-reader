@@ -41,6 +41,8 @@ const DEFAULT_BASE_BACKOFF_MS = 500;
 const DEFAULT_MAX_BACKOFF_MS = 5000;
 const ERROR_LOG_INTERVAL_MS = 60_000;
 const KEEPALIVE_DELAY_MS = 10_000;
+/** The bridge gives a silent client's place to a newcomer after 10 s, so an idle one must speak (spec §4.8). */
+const PING_INTERVAL_MS = 2000;
 
 interface Connection {
   readonly decoder: FrameDecoder;
@@ -50,6 +52,9 @@ interface Connection {
   unsent: Uint8Array;
   helloDone: boolean;
   helloTimer: (() => void) | null;
+  /** The keep-alive READ the bridge hasn't answered yet. */
+  pingId: number | null;
+  cancelPing: (() => void) | null;
   closed: boolean;
 }
 
@@ -157,6 +162,8 @@ export function createBridgeAdapter(
       unsent: new Uint8Array(0),
       helloDone: false,
       helloTimer: null,
+      pingId: null,
+      cancelPing: null,
       closed: false,
     };
     current = connection;
@@ -209,6 +216,8 @@ export function createBridgeAdapter(
     connection.closed = true;
     connection.helloTimer?.();
     connection.helloTimer = null;
+    connection.cancelPing?.();
+    connection.cancelPing = null;
     if (current !== connection) return;
     current = null;
     if (inflight?.connection === connection) {
@@ -249,6 +258,20 @@ export function createBridgeAdapter(
     if (connection.unsent.length === 0) return;
     const written = connection.socket.write(connection.unsent);
     connection.unsent = connection.unsent.slice(written);
+  }
+
+  /** One unanswered request at a time, so a paused emulator never queues them (spec §4.5). */
+  function schedulePing(connection: Connection): void {
+    connection.cancelPing = clock.setTimeout(() => {
+      if (inflight === null && connection.pingId === null) {
+        connection.pingId = connection.nextId();
+        send(
+          connection,
+          encodeFrame(FRAME_KIND.READ, connection.pingId, encodeReadBody([])),
+        );
+      }
+      schedulePing(connection);
+    }, PING_INTERVAL_MS);
   }
 
   // --- receiving ---
@@ -330,6 +353,7 @@ export function createBridgeAdapter(
       });
       return;
     }
+    schedulePing(connection);
     const hello: BridgeHello = checked.hello;
     if (hello.bridge !== bridge) {
       log.warn("a different bridge answered on this endpoint", {
@@ -355,6 +379,11 @@ export function createBridgeAdapter(
   }
 
   function onFrame(connection: Connection, frame: Frame): void {
+    // The keep-alive's reply, DATA or `no_game`, carries nothing to use.
+    if (frame.id !== 0 && frame.id === connection.pingId) {
+      connection.pingId = null;
+      return;
+    }
     switch (frame.kind) {
       case FRAME_KIND.GAME:
         onGame(frame);
