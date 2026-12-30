@@ -170,6 +170,9 @@ Every format and emulator the v2.0 spec includes works in the app, including Gen
 - [RetroArch shows only the current Gen 1 box](./tickets/153-retroarch-gb-sram-size.md): the mGBA core maps SRAM banks 1-3 at `0x16000`, read after a layout check, and other cores report those boxes unreadable. Tested only with a fake RetroArch. [Report](./assets/153-retroarch-gb-sram-size-report.md).
 - [Radical Red location names: ROM table or vanilla?](./tickets/154-radical-red-location-names.md): read them from the ROM, because `"vanilla"` names sections 157 and 188 wrongly. `locations` gains an optional `firstId` (88 here), names keep the ROM's spelling and clients match on `id`. Decided in auto mode. [Amendment](./assets/154-radical-red-location-names.md).
 - [Gen 3 anonymize key from a trade ID](./tickets/156-gen3-anonymize-key-from-trade-id.md): Gen 3 `--anonymize` uses fixed trainer IDs (10000 owner, 20000 others) and keeps `tid ^ sid` so shininess holds. No committed fixture leaked. [Report](./assets/156-gen3-anonymize-key-from-trade-id-report.md).
+- [Anonymize CFRU fixture captures](./tickets/157-anonymize-cfru-captures.md): `--anonymize` accepts CFRU and replaces names and IDs in player, party, boxes and battle with the Gen 3 stand-ins, so every data format can now be anonymized. Decided in auto mode. [Report](./assets/157-anonymize-cfru-captures-report.md).
+- [Gen 1 boxes follow the box count](./tickets/158-gen1-boxes-follow-box-count.md): boxes are read by the count byte, saved boxes read as empty before the first box change, and the viewer's staleness note is gone. [Report](./assets/158-gen1-boxes-follow-box-count-report.md).
+- [Use `setImmediate` in the other server tests' `flush`](./tickets/161-setimmediate-in-server-test-flush.md): every server test `flush` uses `setImmediate`, and polling helpers that wait a set interval stay. [Report](./assets/161-setimmediate-in-server-test-flush-report.md).
 
 ## Not yet specified
 
