@@ -26,6 +26,9 @@ core.CAPS = { maxRanges = 512, maxBytes = 65536 }
 core.DOMAIN_CODES = { rom = 1, ewram = 2, iwram = 3, wram = 4, hram = 5, sram = 6 }
 core.ERROR_CODES = { "bad_frame", "busy", "no_game", "bad_range", "too_large", "unknown_kind", "internal" }
 core.BIND_RETRY_SECONDS = 2
+-- A held client that sent nothing for this long loses the bridge to a newcomer. The program sends an
+-- empty READ every 2 s, and a killed program doesn't always show as closed (seen on Windows).
+core.SILENT_SECONDS = 10
 
 local HEADER = 5 -- kind (1) and id (4) count toward `length`
 local RANGE_SIZE = 9
@@ -192,8 +195,8 @@ function core.new(shim)
   }, Bridge)
 end
 
-local function new_client(conn)
-  return { conn = conn, rbuf = "", sbuf = "", closing = false, served = false }
+local function new_client(conn, now)
+  return { conn = conn, rbuf = "", sbuf = "", closing = false, served = false, heard = now }
 end
 
 local function queue_frame(client, kind, id, body)
@@ -283,7 +286,7 @@ function Bridge:dispatch(client, frame)
     queue_error(client, frame.id, "unknown_kind", KIND_NAMES[frame.kind] .. " is not a kind a bridge accepts")
     return
   end
-  if not client.served then
+  if not client.served and frame.body ~= string.pack(">I2", 0) then
     client.served = true
     self.shim.log("serving session started")
   end
@@ -331,9 +334,14 @@ function Bridge:accept_all()
   for _ = 1, 8 do
     local conn = self.server:accept()
     if not conn then return end
-    local client = new_client(conn)
+    local now = self.shim.clock()
+    local client = new_client(conn, now)
     queue_frame(client, core.FRAME_KIND.HELLO, 0, self:hello_body())
     if self.client then self:serve_client() end -- a held client that has closed doesn't make this one busy
+    if self.client and now - self.client.heard >= core.SILENT_SECONDS then
+      self.shim.log("dropped a program that stopped answering")
+      self:drop_client()
+    end
     if self.client then
       queue_error(client, 0, "busy", "another program already holds this bridge")
       client.closing = true
@@ -376,6 +384,7 @@ function Bridge:serve_client()
       end
       if #data == 0 then break end
       client.rbuf = client.rbuf .. data
+      client.heard = self.shim.clock()
     end
   end
   while not client.closing do

@@ -408,6 +408,26 @@ describe("error codes", () => {
     expect((await first.next()).id).toBe(id);
   });
 
+  test("a client that went silent without closing gives up the bridge to a new one", async () => {
+    const dead = await connectReady();
+    await bridge.command("time 10");
+    const next = await connectReady();
+    await dead.closed;
+    const id = read(next, [{ domain: "rom", offset: 0, length: 4 }]);
+    expect((await next.next()).id).toBe(id);
+  });
+
+  test("an empty read keeps a client that asks for nothing else", async () => {
+    const first = await connectReady();
+    await bridge.command("time 9");
+    const id = read(first, []);
+    expect((await first.next()).id).toBe(id);
+    await bridge.command("time 18");
+    const second = await connect();
+    expect((await second.next()).kind).toBe(FRAME_KIND.HELLO);
+    await expectError(second, 0, "busy");
+  });
+
   test("a client that connects in the same step another one closed is accepted", async () => {
     await bridge.command("open 901");
     await bridge.command("step");

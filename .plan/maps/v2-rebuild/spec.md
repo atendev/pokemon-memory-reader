@@ -193,7 +193,9 @@ An `ERROR` body is `{ code, message }` with the failed request's id, or 0.
 
 ### 4.8 Liveness and pause
 
-- A closed socket is the only disconnect signal for the bridges. The adapter notices a peer close whether or not a request is pending. There is no ping message. The program turns on TCP keepalive so a remote setup notices a dead network.
+- For the program, a closed socket is the only disconnect signal for the bridges. The adapter notices a peer close whether or not a request is pending. The program turns on TCP keepalive so a remote setup notices a dead network.
+- A killed program doesn't always show as closed to a bridge (seen with BizHawk on Windows). So the adapter sends an empty `READ` every 2 s, one unanswered at a time, and ignores the reply. It doesn't count as the request in flight (§4.5). There is no new frame kind, so the protocol stays 1.
+- A bridge drops its held client only when a newcomer connects and the held client has sent nothing for 10 s. Until then the newcomer gets `busy` and retries.
 - Each bridge answers whenever its emulator lets scripts run. The BizHawk bridge loops on `emu.yield()`. The mGBA bridge answers from frame callbacks unless the spike finds a way to run while paused. The program relies on neither, so `stalled` means no replies, not that the emulator is paused.
 
 ### 4.9 Bridge source and tests

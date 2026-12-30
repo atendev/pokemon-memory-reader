@@ -642,3 +642,24 @@ describe("close and reconnect", () => {
     expect(fake.connections).toBe(1);
   });
 });
+
+describe("the keep-alive to the bridge", () => {
+  test("sends an empty read every 2 s, one at a time, and keeps its reply to itself", async () => {
+    const fake = startFake();
+    const held: number[] = [];
+    fake.onRead = (read) => void held.push(read.id);
+    const { adapter, clock, lines } = makeAdapter(fake.port, "hold");
+    await until(() => adapter.state.game !== null, "the game message");
+    clock.advance(2000);
+    await until(() => fake.reads.length === 1, "the keep-alive");
+    expect(fake.reads[0]?.ranges).toEqual([]);
+    clock.advance(2000);
+    await sleep(20);
+    expect(fake.reads).toHaveLength(1);
+    fake.sendRaw(encodeFrame(FRAME_KIND.DATA, held[0] ?? 0, new Uint8Array(0)));
+    await sleep(20);
+    clock.advance(2000);
+    await until(() => fake.reads.length === 2, "the next keep-alive");
+    expect(lines).toEqual([]);
+  });
+});
