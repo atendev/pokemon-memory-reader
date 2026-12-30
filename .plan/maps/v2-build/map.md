@@ -176,6 +176,7 @@ Every format and emulator the v2.0 spec includes works in the app, including Gen
 - [Gen 2: player, bag, boxes and battle](./tickets/142-gen2-player-bag-boxes-battle.md): the four decoders are built on synthetic data, with boxes read from SRAM and map sections from a generated table. Gen 2 stays unsupported until real captures, and battle outcomes stay `unknown` until fixtures. [Report](./assets/142-gen2-player-bag-boxes-battle-report.md).
 - [Read Radical Red's location names from the ROM](./tickets/162-read-radical-red-location-names.md): `radical-red-4.1` reads 109 names from section 88, and `test:local` checks them on the owner's ROM. [Report](./assets/162-read-radical-red-location-names-report.md).
 - [Check the RetroArch save bank layouts](./tickets/163-check-retroarch-save-bank-layouts.md): the layouts are right on a live RetroArch 1.22.2 (mGBA shows every box, Gambatte and SameBoy only the open one), and mGBA Game Boy games are no longer read as GBA. [Report](./assets/163-check-retroarch-save-bank-layouts-report.md).
+- [Anonymize Gen 2 player, box and battle regions](./tickets/155-anonymize-gen2-player-box-battle.md): `--anonymize` already covered these regions (ticket 142), so only the test changed. It now checks all five resources for the owner's name and ID. Decided in auto mode. [Report](./assets/155-anonymize-gen2-player-box-battle-report.md).
 
 ## Not yet specified
 
