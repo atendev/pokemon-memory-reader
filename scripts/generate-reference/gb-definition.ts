@@ -40,3 +40,56 @@ export const gen1Sources: readonly GbSourceDefinition[] = [
     files: GEN1_FILES,
   },
 ];
+
+export const GEN2_ROLES = [
+  "charmap",
+  "speciesNames",
+  "pokedexConstants",
+  "moveNames",
+  "moves",
+  "moveConstants",
+  "typeConstants",
+  "itemNames",
+  "landmarkConstants",
+  "landmarks",
+  "baseStats",
+] as const;
+export type Gen2Role = (typeof GEN2_ROLES)[number];
+
+export interface Gen2SourceDefinition {
+  readonly repo: string;
+  readonly commit: string;
+  /** The art versions this source's item and landmark tables are for. */
+  readonly artKeys: readonly ("gold" | "silver" | "crystal")[];
+  /** `baseStats` is the list of includes. The files it includes are read in its order. */
+  readonly files: Readonly<Record<Gen2Role, string>>;
+}
+
+const GEN2_FILES: Readonly<Record<Gen2Role, string>> = {
+  charmap: "constants/charmap.asm",
+  speciesNames: "data/pokemon/names.asm",
+  pokedexConstants: "constants/pokemon_constants.asm",
+  moveNames: "data/moves/names.asm",
+  moves: "data/moves/moves.asm",
+  moveConstants: "constants/move_constants.asm",
+  typeConstants: "constants/type_constants.asm",
+  itemNames: "data/items/names.asm",
+  landmarkConstants: "constants/landmark_constants.asm",
+  landmarks: "data/maps/landmarks.asm",
+  baseStats: "data/pokemon/base_stats.asm",
+};
+
+export const gen2Sources: readonly Gen2SourceDefinition[] = [
+  {
+    repo: "pret/pokegold",
+    commit: "d82abcc4064b6b6718eb6f6cd9b837217815adc3",
+    artKeys: ["gold", "silver"],
+    files: GEN2_FILES,
+  },
+  {
+    repo: "pret/pokecrystal",
+    commit: "cd787f948bdf0d9b3ecf63912e98511fe5c96d66",
+    artKeys: ["crystal"],
+    files: GEN2_FILES,
+  },
+];

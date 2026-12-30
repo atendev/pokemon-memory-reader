@@ -1,0 +1,35 @@
+{
+  "id": "gold-us-1.0",
+  "kind": "official",
+  "name": "Pokémon Gold (US)",
+  "dataFormat": "gen2",
+  "language": "en",
+  "artVersion": "gold",
+  "addresses": {
+    "wPartyCount": "01:da22",
+    "wPartySpecies": "01:da23",
+    "wPartyMons": "01:da2a",
+    "wPartyMonOTs": "01:db4a",
+    "wPartyMonNicknames": "01:db8c"
+  },
+  "identify": {
+    "sha1": [
+      "d8b8a3600a465308c9953dfa04f0081c05bdcb94"
+    ],
+    "crc32": [
+      "6bde3c3e"
+    ],
+    "header": {
+      "title": "POKEMON_GLDAAUE",
+      "maskRomVersion": 0,
+      "globalChecksum": 26669
+    }
+  },
+  "fixture": "none",
+  "provenance": {
+    "kind": "pret",
+    "repo": "pret/pokegold",
+    "commit": "4b57c3aa3169d7a077f9044d4bbdd1caabc10cc7",
+    "symbolFile": "pokegold.sym"
+  }
+}

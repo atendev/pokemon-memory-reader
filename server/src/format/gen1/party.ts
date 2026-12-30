@@ -1,9 +1,10 @@
 import type { Party } from "@pokemon-memory-reader/api/schemas";
 import type { Profile } from "../../profile/schema";
+import { NAME_LENGTH, PARTY_MAX } from "../gb/mon";
 import { type Region, region } from "../regions";
 import { fail, ok, type ResourceDecoder } from "../types";
 import { decodeMon } from "./mon";
-import { NAME_LENGTH, PARTY_MAX, PARTY_MON } from "./structs";
+import { PARTY_MON } from "./structs";
 
 interface PartyRegions {
   readonly [name: string]: Region;

@@ -61,7 +61,7 @@ function gameOf(identification: Identification | null) {
       species: source,
       moves: source,
       items: source,
-      abilities: profile.dataFormat === "gen1" ? null : source,
+      abilities: GENERATION[profile.dataFormat] < 3 ? null : source,
     },
     speciesData: { info: source, dex: source, exp: source },
   } as const;

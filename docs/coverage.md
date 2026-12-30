@@ -49,9 +49,12 @@ Tier 1 states must exist for every primary revision of a supported format. Tier 
 | Profile | Data format | Fixture | Fixtures found |
 | --- | --- | --- | --- |
 | blue-us-1.0 | gen1 | none | 0 |
+| crystal-us-1.0 | gen2 | none | 0 |
+| crystal-us-1.1 | gen2 | none | 0 |
 | emerald-us-1.0 | gen3 | full | 12 |
 | firered-us-1.0 | gen3 | full | 9 |
 | firered-us-1.1 | gen3 | none | 0 |
+| gold-us-1.0 | gen2 | none | 0 |
 | leafgreen-us-1.0 | gen3 | none | 0 |
 | leafgreen-us-1.1 | gen3 | none | 0 |
 | red-us-1.0 | gen1 | none | 0 |
@@ -61,13 +64,16 @@ Tier 1 states must exist for every primary revision of a supported format. Tier 
 | sapphire-us-1.0 | gen3 | none | 0 |
 | sapphire-us-1.1 | gen3 | none | 0 |
 | sapphire-us-1.2 | gen3 | none | 0 |
+| silver-us-1.0 | gen2 | none | 0 |
 | yellow-us-1.0 | gen1 | none | 0 |
 
 ## Profiles and primary revisions with no fixture
 
 - blue-us-1.0
+- crystal-us-1.0
 - crystal-us-1.1
 - firered-us-1.1
+- gold-us-1.0
 - leafgreen-us-1.0
 - leafgreen-us-1.1
 - radical-red-4.1
@@ -77,6 +83,7 @@ Tier 1 states must exist for every primary revision of a supported format. Tier 
 - sapphire-us-1.0
 - sapphire-us-1.1
 - sapphire-us-1.2
+- silver-us-1.0
 - yellow-us-1.0
 
 ## Tier 2 gaps

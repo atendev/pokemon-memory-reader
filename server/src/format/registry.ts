@@ -9,6 +9,7 @@ import { referenceData } from "../reference";
 import type { BattleFrame, BattleTick } from "../resource/battle-tracker";
 import type { Bytes } from "./bytes";
 import { gen1Decoder } from "./gen1";
+import { gen2Decoder } from "./gen2";
 import { gen3Decoder } from "./gen3";
 import { STORAGE } from "./gen3/structs";
 import type { Regions, Slices } from "./regions";
@@ -109,6 +110,14 @@ export function declaredRegions(profile: Profile): {
         boxes: [],
         rom: [],
       };
+    case "gen2":
+      return {
+        main: gen2Decoder.party
+          ? [{ part: "party", regions: gen2Decoder.party.regions(profile) }]
+          : [],
+        boxes: [],
+        rom: [],
+      };
     case "gen3":
       return {
         main: [
@@ -180,6 +189,22 @@ export function bindGame(
         },
       };
       const { party } = gen1Decoder;
+      return {
+        supported: true,
+        ...(party && { party: bind(party, profile, ctx) }),
+      };
+    }
+    case "gen2": {
+      const ctx: DecodeContext<Profile<"gen2">> = {
+        profile,
+        ...reference,
+        names: {
+          ...reference.names,
+          items: reference.items(profile.artVersion),
+          locations: reference.locations(profile.artVersion),
+        },
+      };
+      const { party } = gen2Decoder;
       return {
         supported: true,
         ...(party && { party: bind(party, profile, ctx) }),

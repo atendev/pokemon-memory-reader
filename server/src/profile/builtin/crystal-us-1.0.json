@@ -1,0 +1,35 @@
+{
+  "id": "crystal-us-1.0",
+  "kind": "official",
+  "name": "Pokémon Crystal (US 1.0)",
+  "dataFormat": "gen2",
+  "language": "en",
+  "artVersion": "crystal",
+  "addresses": {
+    "wPartyCount": "01:dcd7",
+    "wPartySpecies": "01:dcd8",
+    "wPartyMons": "01:dcdf",
+    "wPartyMonOTs": "01:ddff",
+    "wPartyMonNicknames": "01:de41"
+  },
+  "identify": {
+    "sha1": [
+      "f4cd194bdee0d04ca4eac29e09b8e4e9d818c133"
+    ],
+    "crc32": [
+      "ee6f5188"
+    ],
+    "header": {
+      "title": "PM_CRYSTAL",
+      "maskRomVersion": 0,
+      "globalChecksum": 4767
+    }
+  },
+  "fixture": "none",
+  "provenance": {
+    "kind": "pret",
+    "repo": "pret/pokecrystal",
+    "commit": "3b13ca4fa74171364afd6bba61a6e8560212860b",
+    "symbolFile": "pokecrystal.sym"
+  }
+}

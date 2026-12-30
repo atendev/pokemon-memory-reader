@@ -448,7 +448,102 @@ function gen1(build: {
   };
 }
 
+const GBC_NOINTRO = {
+  commit: "ebd053693daaf0b355afad39ef9a0d4d0c892f2f",
+  file: "metadat/no-intro/Nintendo - Game Boy Color.dat",
+} as const;
+
+const GEN2_PARTY = [
+  "wPartyCount",
+  "wPartySpecies",
+  "wPartyMons",
+  "wPartyMonOTs",
+  "wPartyMonNicknames",
+] as const;
+
+/**
+ * One US Gen 2 build. The header checksums are hand-written from Data Crystal (Gold and Crystal 1.0)
+ * and a GBAtemp header dump (Crystal 1.1), and are still to be checked against the owner's ROMs.
+ * Silver has no header block, because no public source gives its global checksum.
+ */
+function gen2(build: {
+  readonly id: string;
+  readonly name: string;
+  readonly artVersion: "gold" | "silver" | "crystal";
+  readonly rom: string;
+  readonly header?: NonNullable<GbProfileDefinition["header"]>;
+}): GbProfileDefinition {
+  const pins =
+    build.artVersion === "crystal"
+      ? {
+          repo: "pret/pokecrystal",
+          symbols: "3b13ca4fa74171364afd6bba61a6e8560212860b",
+          sha1: "cd787f948bdf0d9b3ecf63912e98511fe5c96d66",
+        }
+      : {
+          repo: "pret/pokegold",
+          symbols: "4b57c3aa3169d7a077f9044d4bbdd1caabc10cc7",
+          sha1: "d82abcc4064b6b6718eb6f6cd9b837217815adc3",
+        };
+  return {
+    id: build.id,
+    name: build.name,
+    dataFormat: "gen2",
+    artVersion: build.artVersion,
+    fixture: "none",
+    source: {
+      repo: pins.repo,
+      commit: pins.symbols,
+      symbolFile: build.rom.replace(/\.gbc$/, ".sym"),
+    },
+    sha1: { commit: pins.sha1, file: "roms.sha1", rom: build.rom },
+    noIntro: GBC_NOINTRO,
+    addresses: GEN2_PARTY,
+    ...(build.header && { header: build.header }),
+  };
+}
+
 export const gbDefinitions: readonly GbProfileDefinition[] = [
+  gen2({
+    id: "gold-us-1.0",
+    name: "Pok\u00e9mon Gold (US)",
+    artVersion: "gold",
+    rom: "pokegold.gbc",
+    // A Color game's title runs on into its manufacturer code when no NUL ends it first.
+    header: {
+      title: "POKEMON_GLDAAUE",
+      maskRomVersion: 0,
+      globalChecksum: 0x682d,
+    },
+  }),
+  gen2({
+    id: "silver-us-1.0",
+    name: "Pok\u00e9mon Silver (US)",
+    artVersion: "silver",
+    rom: "pokesilver.gbc",
+  }),
+  gen2({
+    id: "crystal-us-1.0",
+    name: "Pok\u00e9mon Crystal (US 1.0)",
+    artVersion: "crystal",
+    rom: "pokecrystal.gbc",
+    header: {
+      title: "PM_CRYSTAL",
+      maskRomVersion: 0,
+      globalChecksum: 0x129f,
+    },
+  }),
+  gen2({
+    id: "crystal-us-1.1",
+    name: "Pok\u00e9mon Crystal (US 1.1)",
+    artVersion: "crystal",
+    rom: "pokecrystal11.gbc",
+    header: {
+      title: "PM_CRYSTAL",
+      maskRomVersion: 1,
+      globalChecksum: 0x18d2,
+    },
+  }),
   gen1({
     id: "red-us-1.0",
     name: "Pok\u00e9mon Red (US)",
