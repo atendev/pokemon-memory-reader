@@ -120,6 +120,17 @@ function ownedCrystal(species = CYNDAQUIL.species) {
   return memory;
 }
 
+/** Every resource decoded, so none of them can pass by being left out of the golden. */
+function expectAllResources(resources: Record<string, unknown>) {
+  expect(Object.keys(resources).sort()).toEqual([
+    "bag",
+    "battle",
+    "boxes",
+    "party",
+    "player",
+  ]);
+}
+
 describe("fixture capture --anonymize on Gen 1 and Gen 2", () => {
   test("a Gen 1 capture keeps no owner name or ID, and owned mons stay the player's", async () => {
     expect(await capture("red-us-1.0", "red", ownedRed(), "--anonymize")).toBe(
@@ -137,13 +148,17 @@ describe("fixture capture --anonymize on Gen 1 and Gen 2", () => {
     expect(resources.battle.opponent.party).toHaveLength(2);
   });
 
-  test("a Gen 2 capture keeps no owner name or ID", async () => {
+  test("a Gen 2 capture of all resources keeps no owner name or ID", async () => {
     expect(
       await capture("crystal-us-1.1", "crystal", ownedCrystal(), "--anonymize"),
     ).toBe(0);
 
     const resources = await expectNoOwner("crystal-us-1.1", "crystal");
+    expectAllResources(resources);
     const [mon] = resources.party.pokemon;
+    expect(resources.player.name).toBe("ANON");
+    expect(resources.player.trainerId).toBe(10000);
+    expect(resources.battle.opponent.party).toHaveLength(2);
     expect(mon.ot.name).toBe("ANON");
     expect(mon.ot.id).toBe(resources.player.trainerId);
     expect(mon.nickname).toBe("BLAZE");
