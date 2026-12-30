@@ -12,7 +12,7 @@ export type SupportFlags = Readonly<Record<DataFormatId, boolean>>;
 export const SUPPORTED: SupportFlags = {
   gen1: false,
   gen2: false,
-  gen3: false,
+  gen3: true,
   cfru: false,
 };
 

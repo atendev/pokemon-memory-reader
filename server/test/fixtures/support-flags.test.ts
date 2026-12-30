@@ -7,7 +7,7 @@ import {
 } from "../../src/format/support";
 import emerald from "../../src/profile/builtin/emerald-us-1.0.json";
 import { loadProfiles } from "../../src/profile/registry";
-import { ALL_SUPPORTED } from "../support/supported";
+import { ALL_SUPPORTED, NONE_SUPPORTED } from "../support/supported";
 
 const profile = loadProfiles({ builtin: [emerald], user: [] }).registry.get(
   "emerald-us-1.0",
@@ -15,6 +15,11 @@ const profile = loadProfiles({ builtin: [emerald], user: [] }).registry.get(
 if (profile === undefined) throw new Error("emerald-us-1.0 isn't built in");
 
 describe("the supported flag on the game binding", () => {
+  test("only Gen 3 ships supported", () => {
+    expect(SUPPORTED).toEqual({ ...NONE_SUPPORTED, gen3: true });
+    expect(bindGame(profile).supported).toBe(true);
+  });
+
   test("a supported format binds its decoders", () => {
     const bound = bindGame(profile, ALL_SUPPORTED);
     expect(bound.supported).toBe(true);
@@ -26,12 +31,12 @@ describe("the supported flag on the game binding", () => {
     expect(bindGame(profile, { ...ALL_SUPPORTED, gen3: false })).toEqual({
       supported: false,
     });
-    expect(bindGame(profile)).toEqual({ supported: false });
+    expect(bindGame(profile, NONE_SUPPORTED)).toEqual({ supported: false });
   });
 
   test("a data format this build doesn't know is unsupported", () => {
     expect(isSupported(ALL_SUPPORTED, "gen9")).toBe(false);
-    expect(isSupported(SUPPORTED, "gen3")).toBe(false);
+    expect(isSupported(NONE_SUPPORTED, "gen3")).toBe(false);
   });
 });
 

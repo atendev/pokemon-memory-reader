@@ -10,7 +10,7 @@ A data format's `supported` flag may be true only when every primary revision ha
 | --- | --- | --- | --- |
 | gen1 | no | red-us-1.0 | red-us-1.0 0/8 |
 | gen2 | no | crystal-us-1.1 | crystal-us-1.1 0/8 |
-| gen3 | no | emerald-us-1.0, firered-us-1.0, ruby-us-1.1 | emerald-us-1.0 8/8, firered-us-1.0 0/8, ruby-us-1.1 0/8 |
+| gen3 | yes | emerald-us-1.0, firered-us-1.0, ruby-us-1.1 | emerald-us-1.0 8/8, firered-us-1.0 8/8, ruby-us-1.1 8/8 |
 | cfru | no | radical-red-4.1 | radical-red-4.1 0/8 |
 
 ## Required states
@@ -48,13 +48,13 @@ Tier 1 states must exist for every primary revision of a supported format. Tier 
 
 | Profile | Data format | Fixture | Fixtures found |
 | --- | --- | --- | --- |
-| emerald-us-1.0 | gen3 | smoke | 12 |
-| firered-us-1.0 | gen3 | none | 0 |
+| emerald-us-1.0 | gen3 | full | 12 |
+| firered-us-1.0 | gen3 | full | 9 |
 | firered-us-1.1 | gen3 | none | 0 |
 | leafgreen-us-1.0 | gen3 | none | 0 |
 | leafgreen-us-1.1 | gen3 | none | 0 |
 | ruby-us-1.0 | gen3 | none | 0 |
-| ruby-us-1.1 | gen3 | none | 0 |
+| ruby-us-1.1 | gen3 | full | 9 |
 | ruby-us-1.2 | gen3 | none | 0 |
 | sapphire-us-1.0 | gen3 | none | 0 |
 | sapphire-us-1.1 | gen3 | none | 0 |
@@ -63,14 +63,12 @@ Tier 1 states must exist for every primary revision of a supported format. Tier 
 ## Profiles and primary revisions with no fixture
 
 - crystal-us-1.1
-- firered-us-1.0
 - firered-us-1.1
 - leafgreen-us-1.0
 - leafgreen-us-1.1
 - radical-red-4.1
 - red-us-1.0
 - ruby-us-1.0
-- ruby-us-1.1
 - ruby-us-1.2
 - sapphire-us-1.0
 - sapphire-us-1.1
@@ -98,7 +96,6 @@ Tier 1 states must exist for every primary revision of a supported format. Tier 
 - firered-us-1.0/egg
 - firered-us-1.0/proves-double-battle-partner
 - firered-us-1.0/proves-partner-in-party-memory
-- firered-us-1.0/proves-turn-counter
 - firered-us-1.0/trainer-double-battle
 - radical-red-4.1/battle-intro-invalid-frame
 - radical-red-4.1/egg
@@ -122,7 +119,6 @@ Tier 1 states must exist for every primary revision of a supported format. Tier 
 - ruby-us-1.1/egg
 - ruby-us-1.1/proves-double-battle-partner
 - ruby-us-1.1/proves-partner-in-party-memory
-- ruby-us-1.1/proves-turn-counter
 - ruby-us-1.1/trainer-double-battle
 
 ## Failures

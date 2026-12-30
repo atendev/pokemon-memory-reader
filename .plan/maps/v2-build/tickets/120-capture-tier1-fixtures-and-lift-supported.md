@@ -29,8 +29,12 @@ HITL. Surfaced by [Coverage matrix and support gate](./093-coverage-matrix-and-s
 
 ## Handoff
 
-Branch `wayfinder/v2-build-120` (from `wayfinder/v2-build-master`). Waiting on the owner to run `.handoff/wizard-120.sh`: 16 tier 1 captures on FireRed US 1.0 and Ruby US 1.1, plus 2 optional turn counter captures.
+Branch `wayfinder/v2-build-120` (from `wayfinder/v2-build-master`), the latest `wip:` commit. Done: FireRed and Ruby 1.1 captures approved by the owner, `gen3: true`, fixture levels `full`, tests updated. Typecheck and lint pass; the only test failure is Lua 5.5 on this machine.
 
-Then: `bunx biome format --write` on the new goldens, delete any leftover draft, set `gen3: true` in `server/src/format/support.ts`, run `bun run coverage`, fix tests that assume Gen 3 is unsupported, tests, type check, lint, deslop, council audit, decision report, commit question. Gen 1, Gen 2 and CFRU stay `false`: they have no profiles to capture with.
+Council round 1 of 5 (two seats, GPT skipped: Copilot credits low). Claude opus DISAPPROVE 7, Gemini Neon APPROVE 8.
+- Open, blocking, both seats: Emerald `trainer-battle-turn-1` has a 1-mon opponent party, but §12.7 needs a partly revealed one. Waiting on the owner to run `.handoff/wizard-120-emerald.sh`.
+- Fixed, minor: Emerald capture dates in the report.
 
-Read first: this ticket, `server/test/fixtures/README.md`. No audit round has run.
+Left: biome format the new golden, `bun run coverage`, tests, round 2 to both seats, add the verdict and this finding to the report, commit question. Also surface a ticket: the coverage guard checks slugs and verified fields, not that a state is what its name says.
+
+Read first: this ticket and the report in `assets/`.

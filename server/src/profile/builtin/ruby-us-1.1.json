@@ -98,7 +98,7 @@
       "count": 55
     }
   },
-  "fixture": "none",
+  "fixture": "full",
   "provenance": {
     "kind": "pret",
     "repo": "pret/pokeruby",
