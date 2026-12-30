@@ -133,5 +133,5 @@ The bytes of one region as read, from the running game or stored in a fixture.
 _Avoid_: Chunk, region dump
 
 **Box**:
-One PC storage box holding a fixed number of Pokemon slots in game order. Gen 1-2 keep only the current box in live memory and the rest in save RAM.
+One PC storage box holding a fixed number of Pokemon slots in game order. The current box is the one the game has open. Gen 1-2 edit a separate live copy of it, and its saved copy is out of date until the player saves or changes box.
 _Avoid_: Bank, storage page
