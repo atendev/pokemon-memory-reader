@@ -23,6 +23,7 @@ if (!reference) throw new Error("Gen 3 English reference data missing");
 const ctx: DecodeContext<Profile<"gen3">> = {
   profile,
   ...reference,
+  mapSection: () => null,
   names: {
     ...reference.names,
     items: reference.items("emerald"),
@@ -68,8 +69,8 @@ describe("the storage layout", () => {
 
   test("the decoder reads the whole block through gPokemonStorage", () => {
     const { storage } = gen3Boxes.regions(profile);
-    expect(storage.length).toBe(STORAGE.size);
-    expect(storage.kind).toBe("pointer");
+    expect(storage?.length).toBe(STORAGE.size);
+    expect(storage?.kind).toBe("pointer");
   });
 
   test("the Gen 3 decoder carries the box decoder", () => {

@@ -1,0 +1,312 @@
+import { describe, expect, test } from "bun:test";
+import { Bag, Battle, Boxes, Player } from "@pokemon-memory-reader/api/schemas";
+import { Bytes } from "../../src/format/bytes";
+import type { Regions } from "../../src/format/regions";
+import { bindGame } from "../../src/format/registry";
+import type { Result } from "../../src/format/types";
+import {
+  type BattleTick,
+  battleTracker,
+} from "../../src/resource/battle-tracker";
+import { serve } from "../support/emerald-memory";
+import { ALL_SUPPORTED } from "../support/supported";
+import { CHARMANDER } from "./encode";
+import {
+  type Memory,
+  put,
+  RATTATA,
+  red,
+  redMemory,
+  writeTrainerBattle,
+  writeWildBattle,
+} from "./memory";
+
+const bound = bindGame(red, ALL_SUPPORTED);
+const { player, bag, boxes, battle } = bound;
+if (!player || !bag || !boxes || !battle)
+  throw new Error("a Gen 1 decoder is missing");
+
+function run<T>(
+  memory: Memory,
+  part: {
+    regions: Regions;
+    decode(slices: Record<string, Bytes>): Result<T>;
+  },
+  without: string[] = [],
+): Result<T> {
+  const slices: Record<string, Bytes> = {};
+  for (const [name, region] of Object.entries(part.regions)) {
+    if (region.kind !== "static") throw new Error("Gen 1 regions are static");
+    if (without.includes(name)) continue;
+    slices[name] = new Bytes(
+      serve(memory, [{ ...region.at, length: region.length }]),
+    );
+  }
+  return part.decode(slices);
+}
+
+function value<T>(result: Result<T>): T {
+  if (!result.ok) throw new Error(result.reason);
+  return result.value;
+}
+
+const changed = (change: (memory: Memory) => void): Memory => {
+  const memory = redMemory();
+  change(memory);
+  return memory;
+};
+
+describe("Gen 1 player", () => {
+  test("fills the shared shape", () => {
+    expect(Player.parse(value(run(redMemory(), player)))).toEqual({
+      name: "ASH",
+      trainerId: 54321,
+      secretId: null,
+      money: 12345,
+      badges: [
+        "Boulder",
+        "Cascade",
+        "Thunder",
+        "Rainbow",
+        "Soul",
+        "Marsh",
+        "Volcano",
+        "Earth",
+      ].map((name, id) => ({ id, name, obtained: id === 0 || id === 2 })),
+      location: {
+        mapGroup: null,
+        mapNumber: 1,
+        x: 7,
+        y: 9,
+        section: { id: 1, name: "VIRIDIAN CITY" },
+      },
+      playTime: { hours: 12, minutes: 34, seconds: 56, frames: 7 },
+    });
+  });
+
+  test("a map the town map doesn't know has no section", () => {
+    const memory = changed((m) => put(m, "wCurMap", [255]));
+    expect(value(run(memory, player)).location.section).toBeNull();
+  });
+
+  test.each([
+    ["money", "wPlayerMoney", [0xab, 0, 0]],
+    ["play time", "wPlayTimeMinutes", [60]],
+  ] as const)("bad %s fails", (_, name, bytes) => {
+    const memory = changed((m) => put(m, name, [...bytes]));
+    expect(run(memory, player).ok).toBe(false);
+  });
+});
+
+describe("Gen 1 bag", () => {
+  test("lists only the counted pairs, TMs and HMs named", () => {
+    expect(Bag.parse(value(run(redMemory(), bag)))).toEqual({
+      pockets: [
+        {
+          id: "items",
+          capacity: 20,
+          items: [
+            { item: { id: 4, name: "POKé BALL" }, quantity: 5 },
+            { item: { id: 196, name: "HM01" }, quantity: 1 },
+          ],
+        },
+      ],
+    });
+  });
+
+  test("a count above 20 fails", () => {
+    const memory = changed((m) => put(m, "wNumBagItems", [21]));
+    expect(run(memory, bag).ok).toBe(false);
+  });
+});
+
+describe("Gen 1 boxes", () => {
+  const species = (result: ReturnType<typeof Boxes.parse>, box: number) =>
+    result.boxes[box]?.slots.map((mon) => mon?.species.name ?? null);
+
+  test("the current box comes from WRAM and the others from SRAM", () => {
+    const result = Boxes.parse(value(run(redMemory(), boxes)));
+    expect(result.currentBox).toBe(1);
+    expect(result.boxes).toHaveLength(12);
+    expect(result.boxes.every((box) => box.readable)).toBe(true);
+    expect(species(result, 1)?.slice(0, 4)).toEqual([
+      "RATTATA",
+      null,
+      "CHARMANDER",
+      null,
+    ]);
+    expect(species(result, 11)?.[0]).toBe("RATTATA");
+    expect(result.boxes[0]?.slots).toEqual(Array(20).fill(null));
+    expect(result.boxes[0]).toMatchObject({
+      name: null,
+      wallpaper: null,
+      corruptSlots: [],
+    });
+    expect(result.boxes[1]?.slots[2]).toMatchObject({
+      nickname: "BLAZE",
+      ot: { name: "RED", id: CHARMANDER.otId },
+      level: 5,
+      hp: 19,
+      maxHp: null,
+      stats: null,
+    });
+  });
+
+  test("a saved box that can't be read is unreadable on its own", () => {
+    const saved = Array.from({ length: 12 }, (_, i) => `box${i}`);
+    const result = Boxes.parse(value(run(redMemory(), boxes, saved)));
+    expect(result.boxes.filter((box) => box.readable)).toHaveLength(1);
+    expect(result.boxes[0]).toMatchObject({ readable: false, slots: [] });
+    expect(species(result, 1)?.[0]).toBe("RATTATA");
+  });
+
+  test("a current box number past the last box makes every box unreadable", () => {
+    const memory = changed((m) => put(m, "wCurrentBoxNum", [12]));
+    const result = Boxes.parse(value(run(memory, boxes)));
+    expect(result).toEqual(Boxes.parse(boxes.unreadable()));
+    expect(result.currentBox).toBeNull();
+    expect(result.boxes.some((box) => box.readable)).toBe(false);
+  });
+});
+
+describe("Gen 1 battle", () => {
+  const tick = (memory: Memory): BattleTick =>
+    value(run<BattleTick>(memory, battle.frame));
+  const active = (memory: Memory) => {
+    const step = battleTracker.step(battleTracker.initial(), tick(memory), 0);
+    const result = Battle.parse(step.value);
+    if (!result.active) throw new Error("not active");
+    return result;
+  };
+  const invalid = (memory: Memory) => {
+    const result = tick(memory);
+    return result.flag === "set" && !result.frame.ok;
+  };
+  const trainerBattle = (change: (memory: Memory) => void = () => {}) =>
+    changed((memory) => {
+      writeTrainerBattle(memory);
+      change(memory);
+    });
+
+  test("a trainer battle fills the shared shape", () => {
+    const result = active(trainerBattle());
+    expect(result).toMatchObject({
+      kind: "trainer",
+      format: "single",
+      modes: [],
+      turn: null,
+      field: {
+        weather: null,
+        terrain: null,
+        sides: {
+          player: { reflect: true, lightScreen: false, spikes: null },
+          opponent: { reflect: false, lightScreen: true, safeguard: null },
+        },
+      },
+      opponent: {
+        trainers: [
+          {
+            id: 1,
+            classId: 34,
+            className: null,
+            name: "BROCK",
+            prizeMoney: null,
+            items: null,
+          },
+        ],
+      },
+    });
+    expect(result.player.active[0]).toMatchObject({
+      partySlot: 0,
+      species: { name: "CHARMANDER" },
+      statStages: { atk: 1, def: 0, spe: -1, spa: 6, spd: 6, acc: -6 },
+    });
+    // The poison status with the battle's toxic bit.
+    expect(result.opponent.active[0]).toMatchObject({
+      partySlot: 1,
+      hp: 7,
+      status: "toxic",
+    });
+    expect(result.opponent.party).toMatchObject([
+      { partySlot: 0, nickname: null, ot: null, revealed: false },
+      {
+        partySlot: 1,
+        nickname: "RATTATA",
+        ot: null,
+        hp: 7,
+        status: "toxic",
+        revealed: true,
+      },
+    ]);
+  });
+
+  test("a wild mon is built from the battle struct", () => {
+    const result = active(changed(writeWildBattle));
+    expect(result.kind).toBe("wild");
+    expect(result.opponent.trainers).toEqual([]);
+    expect(result.opponent.party).toMatchObject([
+      {
+        species: { id: RATTATA.species, dex: 19, name: "RATTATA" },
+        nickname: "RATTATA",
+        level: 4,
+        ivs: { atk: 9, def: 8, spe: 8, spa: 8 },
+        evs: null,
+        ot: null,
+        revealed: true,
+      },
+    ]);
+  });
+
+  test("the old man, Safari and Pikachu battles send out no player mon", () => {
+    const memory = changed((m) => {
+      writeWildBattle(m);
+      put(m, "wBattleType", [1]);
+    });
+    expect(active(memory).player.active).toEqual([]);
+  });
+
+  test.each([
+    ["an opponent species of 0", "wEnemyMon", [0]],
+    ["no opponent party", "wEnemyPartyCount", [0]],
+    ["7 opponent mons", "wEnemyPartyCount", [7]],
+  ] as const)("%s is not a valid frame", (_, name, bytes) => {
+    expect(invalid(trainerBattle((m) => put(m, name, [...bytes])))).toBe(true);
+  });
+
+  test("a trainer who has sent nothing out yet is not a valid frame", () => {
+    expect(invalid(trainerBattle((m) => put(m, "wEnemyMon", [0xff], 3)))).toBe(
+      true,
+    );
+  });
+
+  test.each([
+    ["the player's", "wBattleMon"],
+    ["the opponent's", "wEnemyMon"],
+  ] as const)("%s mon left from the last battle holds it back", (_, name) => {
+    const memory = trainerBattle((m) => put(m, name, [CHARMANDER.species + 1]));
+    const step = battleTracker.step(battleTracker.initial(), tick(memory), 0);
+    expect(step.value).toEqual({ active: false, lastBattle: null });
+  });
+
+  test.each([
+    ["cleared flag", 0, "clear"],
+    ["end marker", 0xff, "ended"],
+  ] as const)("the %s ends the battle as unknown", (_, flag, expected) => {
+    const probe = value(
+      run(
+        changed((m) => put(m, "wIsInBattle", [flag])),
+        battle.probe,
+      ),
+    );
+    expect(probe.flag).toBe(expected);
+
+    const memory = trainerBattle();
+    const first = battleTracker.step(battleTracker.initial(), tick(memory), 0);
+    put(memory, "wIsInBattle", [flag]);
+    const last = battleTracker.step(first.state, tick(memory), 1000);
+    expect(Battle.parse(last.value)).toMatchObject({
+      active: false,
+      lastBattle: { battleId: 1, outcome: "unknown", kind: "trainer" },
+    });
+  });
+});

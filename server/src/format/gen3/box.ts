@@ -1,14 +1,10 @@
 import type { Box, Boxes } from "@pokemon-memory-reader/api/schemas";
 import type { Profile } from "../../profile/schema";
-import { type Region, region } from "../regions";
-import { ok, type ResourceDecoder } from "../types";
+import type { Bytes } from "../bytes";
+import { region } from "../regions";
+import { type BoxDecoder, ok } from "../types";
 import { decodeBoxMon } from "./mon";
 import { BOX_MON_SIZE, STORAGE } from "./structs";
-
-interface BoxRegions {
-  readonly [name: string]: Region;
-  readonly storage: Region;
-}
 
 /** Every box unreadable with nothing known, for a storage block that couldn't be read (spec §7.9). */
 export function unreadableBoxes(): Boxes {
@@ -31,11 +27,15 @@ export function unreadableBoxes(): Boxes {
  * past the last box means the memory isn't a storage block (a game mid-load), so every box is
  * unreadable.
  */
-export const gen3Boxes: ResourceDecoder<Profile<"gen3">, BoxRegions, Boxes> = {
+export const gen3Boxes: BoxDecoder<Profile<"gen3">> = {
+  count: STORAGE.boxCount,
+  unreadable: unreadableBoxes,
   regions: (profile) => ({
     storage: region(profile.addresses.gPokemonStorage, STORAGE.size),
   }),
-  decode({ storage }, ctx) {
+  decode(slices, ctx) {
+    // The one region isn't optional, so the loop always passes it.
+    const { storage } = slices as { storage: Bytes };
     const currentBox = storage.u8(STORAGE.currentBox);
     if (currentBox >= STORAGE.boxCount) return ok(unreadableBoxes());
     const boxes: Box[] = [];

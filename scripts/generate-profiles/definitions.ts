@@ -403,6 +403,43 @@ const GEN1_PARTY = [
   "wPartyMonNicks",
 ] as const;
 
+/** Every Gen 1 RAM symbol the decoders read, plus the twelve SRAM boxes. */
+const GEN1_ADDRESSES = [
+  ...GEN1_PARTY,
+  "wPlayerName",
+  "wPlayerID",
+  "wPlayerMoney",
+  "wObtainedBadges",
+  "wCurMap",
+  "wXCoord",
+  "wYCoord",
+  "wPlayTimeHours",
+  "wPlayTimeMinutes",
+  "wPlayTimeSeconds",
+  "wPlayTimeFrames",
+  "wNumBagItems",
+  "wBagItems",
+  "wCurrentBoxNum",
+  "wBoxCount",
+  ...Array.from({ length: 12 }, (_, i) => `sBox${i + 1}`),
+  "wIsInBattle",
+  "wBattleType",
+  "wEnemyMonSpecies2",
+  "wTrainerClass",
+  "wTrainerNo",
+  "wTrainerName",
+  "wPlayerMonNumber",
+  "wBattleMon",
+  "wEnemyMon",
+  "wEnemyMonNick",
+  "wPlayerMonStatMods",
+  "wEnemyMonStatMods",
+  "wPlayerBattleStatus3",
+  "wEnemyBattleStatus3",
+  "wEnemyPartyCount",
+  "wEnemyMons",
+] as const;
+
 /**
  * One US Gen 1 build. The header checksums are hand-written from public header dumps (Data Crystal
  * and the Game Boy hardware database) and are still to be checked against the owner's ROMs.
@@ -439,7 +476,7 @@ function gen1(build: {
     },
     sha1: { commit: pins.sha1, file: "roms.sha1", rom: build.rom },
     noIntro: GB_NOINTRO,
-    addresses: GEN1_PARTY,
+    addresses: GEN1_ADDRESSES,
     header: {
       title: build.title,
       maskRomVersion: 0,

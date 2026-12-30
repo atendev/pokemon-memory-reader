@@ -35,8 +35,8 @@ export const CHARMANDER: Gen1MonSpec = {
   stats: [20, 11, 10, 13, 12],
 };
 
-function text(value: string): Uint8Array {
-  const out = new Uint8Array(11);
+export function text(value: string, size = 11): Uint8Array {
+  const out = new Uint8Array(size);
   [...value].forEach((char, i) => {
     out[i] = 0x80 + char.charCodeAt(0) - "A".charCodeAt(0);
   });
@@ -84,4 +84,39 @@ export function partyBytes(specs: readonly Gen1MonSpec[]): Gen1PartyBytes {
     nicknames.set(text(spec.nickname), slot * 11);
   });
   return { count: Uint8Array.of(specs.length), mons, otNames, nicknames };
+}
+
+/** A saved or current box: a count, the species list, then 20 mons and both name lists. */
+export function boxBytes(specs: readonly (Gen1MonSpec | null)[]): Uint8Array {
+  const out = new Uint8Array(1122);
+  out[0] = specs.filter(Boolean).length;
+  specs.forEach((spec, slot) => {
+    if (spec === null) return;
+    out[1 + slot] = spec.species;
+    const mon = encodeMon(spec).slice(0, 33);
+    mon[3] = spec.level;
+    out.set(mon, 22 + slot * 33);
+    out.set(text(spec.otName), 682 + slot * 11);
+    out.set(text(spec.nickname), 902 + slot * 11);
+  });
+  return out;
+}
+
+/** `battle_struct`. `slot` is the enemy's party slot; a wild mon holds its level there. */
+export function battleMon(spec: Gen1MonSpec, slot = 0): Uint8Array {
+  const out = new Uint8Array(29);
+  const view = new DataView(out.buffer);
+  out[0] = spec.species;
+  view.setUint16(1, spec.hp);
+  out[3] = slot;
+  out[4] = spec.status ?? 0;
+  out.set(spec.types, 5);
+  out.set(spec.moves, 8);
+  view.setUint16(12, spec.dvs);
+  out[14] = spec.level;
+  spec.stats.forEach((value, i) => {
+    view.setUint16(15 + i * 2, value);
+  });
+  out.set(spec.pp, 25);
+  return out;
 }

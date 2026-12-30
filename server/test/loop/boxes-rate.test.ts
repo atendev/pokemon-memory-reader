@@ -24,6 +24,7 @@ const AT = 0x5000;
 const bound = (): BoundGame => ({
   boxes: {
     count: 1,
+    unreadable: () => ({ currentBox: null, boxes: [] }),
     regions: {
       body: {
         kind: "static",

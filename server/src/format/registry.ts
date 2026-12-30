@@ -4,19 +4,20 @@ import type {
   Party,
   Player,
 } from "@pokemon-memory-reader/api/schemas";
-import type { Profile } from "../profile/schema";
+import type { DataFormatId, Profile } from "../profile/schema";
 import { referenceData } from "../reference";
 import type { BattleFrame, BattleTick } from "../resource/battle-tracker";
 import type { Bytes } from "./bytes";
 import { gen1Decoder } from "./gen1";
 import { gen3Decoder } from "./gen3";
-import { STORAGE } from "./gen3/structs";
 import type { Regions, Slices } from "./regions";
 import { isSupported, SUPPORTED, type SupportFlags } from "./support";
 import type {
   BattleExtras,
   BattleProbe,
+  BoxDecoder,
   DecodeContext,
+  Decoder,
   ResourceDecoder,
   Result,
 } from "./types";
@@ -51,10 +52,10 @@ export interface BoundTrainers {
   ): BattleFrame;
 }
 
-/** The box reader, with the box count the format fixes so `/boxes/:n` can refuse an out-of-range `n` before any read (amendment 020 §3). */
-export interface BoundBoxes extends BoundPart<Boxes> {
-  readonly count: number;
-}
+/** The box reader, with what the format fixes about it (see `BoxDecoder`). */
+export interface BoundBoxes
+  extends BoundPart<Boxes>,
+    Pick<BoxDecoder<unknown>, "count" | "unreadable" | "optional"> {}
 
 /** What the read loop reads and decodes for the loaded game. A part left out makes its resource 503 `unsupported` (spec §7.2). */
 export interface BoundGame {
@@ -101,14 +102,28 @@ export function declaredRegions(profile: Profile): {
   readonly rom: readonly DeclaredPart[];
 } {
   switch (profile.dataFormat) {
-    case "gen1":
+    case "gen1": {
+      const { party, player, bag, battle, boxes } = gen1Decoder;
       return {
-        main: gen1Decoder.party
-          ? [{ part: "party", regions: gen1Decoder.party.regions(profile) }]
-          : [],
-        boxes: [],
+        main: [
+          ...(party
+            ? [{ part: "party", regions: party.regions(profile) }]
+            : []),
+          ...(player
+            ? [{ part: "player", regions: player.regions(profile) }]
+            : []),
+          ...(bag ? [{ part: "bag", regions: bag.regions(profile) }] : []),
+          ...(battle
+            ? [{ part: "battle", regions: battle.frame.regions(profile) }]
+            : []),
+        ],
+        boxes:
+          boxes && profile.features.boxes
+            ? [{ part: "boxes", regions: boxes.regions(profile) }]
+            : [],
         rom: [],
       };
+    }
     case "gen3":
       return {
         main: [
@@ -168,62 +183,60 @@ export function bindGame(
   if (!isSupported(support, profile.dataFormat)) return { supported: false };
   const reference = referenceData(profile.dataFormat, profile.language);
   if (reference === null) return { supported: true };
+  const lookups = {
+    ...reference,
+    names: {
+      ...reference.names,
+      items: reference.items(profile.artVersion),
+      locations: reference.locations(profile.artVersion),
+    },
+    mapSection: reference.mapSections(profile.artVersion),
+  };
   switch (profile.dataFormat) {
-    case "gen1": {
-      const ctx: DecodeContext<Profile<"gen1">> = {
-        profile,
-        ...reference,
-        names: {
-          ...reference.names,
-          items: reference.items(profile.artVersion),
-          locations: reference.locations(profile.artVersion),
-        },
-      };
-      const { party } = gen1Decoder;
-      return {
-        supported: true,
-        ...(party && { party: bind(party, profile, ctx) }),
-      };
-    }
-    case "gen3": {
-      const ctx: DecodeContext<Profile<"gen3">> = {
-        profile,
-        ...reference,
-        names: {
-          ...reference.names,
-          items: reference.items(profile.artVersion),
-          locations: reference.locations(profile.artVersion),
-        },
-      };
-      const { party, player, bag, battle, boxes } = gen3Decoder;
-      const trainers = battle?.trainers;
-      return {
-        supported: true,
-        ...(party && { party: bind(party, profile, ctx) }),
-        ...(player && { player: bind(player, profile, ctx) }),
-        ...(bag && { bag: bind(bag, profile, ctx) }),
-        // A profile that turns `features.boxes` off has no box reader, so its boxes 503 `unsupported` (spec §7.2).
-        ...(boxes &&
-          profile.features.boxes && {
-            boxes: { ...bind(boxes, profile, ctx), count: STORAGE.boxCount },
-          }),
-        ...(battle && {
-          battle: {
-            probe: bind(battle.probe, profile, ctx),
-            frame: bind(battle.frame, profile, ctx),
-            ...(trainers && {
-              trainers: {
-                extras: bind(trainers.extras, profile, ctx),
-                rom: (frame) => trainers.rom(profile, frame),
-                fill: (frame, rom, extras) =>
-                  trainers.fill(frame, ctx, rom, extras),
-              },
-            }),
-          },
-        }),
-      };
-    }
+    case "gen1":
+      return bindDecoder(gen1Decoder, profile, { profile, ...lookups });
+    case "gen3":
+      return bindDecoder(gen3Decoder, profile, { profile, ...lookups });
     default:
       return { supported: true };
   }
+}
+
+function bindDecoder<F extends DataFormatId>(
+  decoder: Decoder<F>,
+  profile: Profile<F>,
+  ctx: DecodeContext<Profile<F>>,
+): BoundGame {
+  const { party, player, bag, battle, boxes } = decoder;
+  const trainers = battle?.trainers;
+  return {
+    supported: true,
+    ...(party && { party: bind(party, profile, ctx) }),
+    ...(player && { player: bind(player, profile, ctx) }),
+    ...(bag && { bag: bind(bag, profile, ctx) }),
+    // A profile that turns `features.boxes` off has no box reader, so its boxes 503 `unsupported` (spec §7.2).
+    ...(boxes &&
+      profile.features.boxes && {
+        boxes: {
+          ...bind(boxes, profile, ctx),
+          count: boxes.count,
+          unreadable: boxes.unreadable,
+          optional: boxes.optional,
+        },
+      }),
+    ...(battle && {
+      battle: {
+        probe: bind(battle.probe, profile, ctx),
+        frame: bind(battle.frame, profile, ctx),
+        ...(trainers && {
+          trainers: {
+            extras: bind(trainers.extras, profile, ctx),
+            rom: (frame) => trainers.rom(profile, frame),
+            fill: (frame, rom, extras) =>
+              trainers.fill(frame, ctx, rom, extras),
+          },
+        }),
+      },
+    }),
+  };
 }

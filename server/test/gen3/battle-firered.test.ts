@@ -32,6 +32,7 @@ const noSecond: Profile<"gen3"> = { ...stock, addresses: withoutB };
 const ctxOf = (profile: Profile<"gen3">): DecodeContext<Profile<"gen3">> => ({
   profile,
   ...reference,
+  mapSection: () => null,
   names: {
     ...reference.names,
     items: reference.items("emerald"),

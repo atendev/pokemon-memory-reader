@@ -79,9 +79,18 @@ export interface TrainerFill<P> {
   ): BattleFrame;
 }
 
+export interface BoxDecoder<P> extends ResourceDecoder<P, Regions, Boxes> {
+  /** The box count the format fixes, so `/boxes/:n` can refuse an out-of-range `n` before any read (amendment 020 §3). */
+  readonly count: number;
+  /** Every box unreadable, for a read that failed outright (spec §7.9). */
+  unreadable(): Boxes;
+  /** Regions whose failed read leaves their slice out instead of failing the whole resource. */
+  readonly optional?: readonly string[];
+}
+
 export interface Decoder<F extends DataFormatId> {
   readonly party?: ResourceDecoder<Profile<F>, Regions, Party>;
-  readonly boxes?: ResourceDecoder<Profile<F>, Regions, Boxes>;
+  readonly boxes?: BoxDecoder<Profile<F>>;
   readonly player?: ResourceDecoder<Profile<F>, Regions, Player>;
   readonly bag?: ResourceDecoder<Profile<F>, Regions, Bag>;
   readonly battle?: BattleDecoder<Profile<F>>;
@@ -94,6 +103,8 @@ export interface DecodeContext<P> {
   readonly names: Names;
   readonly speciesData: SpeciesDataLookup;
   readonly moveData: MoveDataLookup;
+  /** The location ID a map shows as, for a format that stores none. null when the map has none. */
+  mapSection(mapNumber: number): number | null;
 }
 
 /** A character set inside a charmap: Japanese games use kana, every other language uses latin. */

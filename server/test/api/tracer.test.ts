@@ -165,6 +165,7 @@ describe("tracer API against the fake bridge", () => {
       {
         profile,
         ...reference,
+        mapSection: reference.mapSections(profile.artVersion),
         names: {
           ...reference.names,
           items: reference.items(profile.artVersion),

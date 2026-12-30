@@ -30,6 +30,7 @@ if (!reference) throw new Error("Gen 3 English reference data missing");
 const ctx: DecodeContext<Profile<"gen3">> = {
   profile,
   ...reference,
+  mapSection: () => null,
   names: {
     ...reference.names,
     items: reference.items("emerald"),
