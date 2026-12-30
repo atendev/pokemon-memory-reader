@@ -16,7 +16,7 @@ On Windows, after the app is killed while connected, `bizhawk.lua` never sees th
 
 - [x] A test covers a client that goes silent without closing, and a new client is then accepted.
 - [x] The real BizHawk result on Windows is recorded (the `AltServer-Windows` VM has BizHawk and snapshot `before-bizhawk-check`; ask the owner before starting it).
-- [ ] Tests pass in CI.
+- [x] Tests pass in CI.
 
 ## Answer
 
