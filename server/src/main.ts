@@ -244,8 +244,9 @@ async function run(
       try {
         const next = await generateBridges({ mgba: endpoint });
         if (next.mgba === bridges.mgba) return;
+        // Installed before served, so whoever sees the new script finds the same one on disk.
+        await installBridges(dataFolder, next, log);
         bridges = next;
-        await installBridges(dataFolder, bridges, log);
         log.info("regenerated the mGBA bridge for its new endpoint", {
           ...endpoint,
         });
