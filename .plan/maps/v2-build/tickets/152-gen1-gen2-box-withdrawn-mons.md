@@ -1,8 +1,8 @@
 ---
 type: grilling
 blocked_by: [140]
-claimed_by:
-claimed_at:
+claimed_by: wfm-v2-build-master-1798637185
+claimed_at: 2026-12-30T14:38:31Z
 ---
 
 # How should Gen 1-2 boxes treat withdrawn mons and SRAM before the first box change?
