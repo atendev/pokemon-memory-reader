@@ -19,6 +19,7 @@ describe("the Emerald profile", () => {
   test("passes both schemas and translates addresses", () => {
     expect(profileFile.safeParse(emerald).success).toBe(true);
     const parsed = profileFull.parse(emerald);
+    if (parsed.dataFormat !== "gen3") throw new Error("not a Gen 3 profile");
     expect(parsed.id).toBe("emerald-us-1.0");
     expect(parsed.addresses.gPlayerParty).toEqual({
       domain: "ewram",

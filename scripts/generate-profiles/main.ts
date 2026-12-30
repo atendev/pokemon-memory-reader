@@ -1,10 +1,10 @@
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { definitions, heldBack } from "./definitions";
+import { definitions, gbDefinitions, heldBack } from "./definitions";
 import { parseLedger } from "./evidence";
 import { parseNoIntroDat, parsePretSha1 } from "./hashes";
 import { planGeneration } from "./plan";
-import { parseLocalSymbols, parseSymFile } from "./sym";
+import { parseGbSymFile, parseLocalSymbols, parseSymFile } from "./sym";
 
 const OUT = join(import.meta.dir, "../../server/src/profile/builtin");
 const LEDGER = join(import.meta.dir, "signature-ledger.json");
@@ -67,7 +67,25 @@ for (const definition of definitions) {
   });
 }
 
-const { files, messages } = planGeneration({ built, held, ledger });
+const gb = [];
+for (const definition of gbDefinitions) {
+  const { repo, commit, symbolFile } = definition.source;
+  gb.push({
+    definition,
+    pretSha1s: parsePretSha1(
+      await fetchText(repo, definition.sha1.commit, definition.sha1.file),
+      `${repo} ${definition.sha1.file}`,
+      definition.sha1.rom,
+    ),
+    noIntro: await noIntroDat(
+      definition.noIntro.commit,
+      definition.noIntro.file,
+    ),
+    symbols: parseGbSymFile(await fetchText(repo, commit, symbolFile)),
+  });
+}
+
+const { files, messages } = planGeneration({ built, gb, held, ledger });
 for (const message of messages) console.log(message);
 
 await mkdir(OUT, { recursive: true });

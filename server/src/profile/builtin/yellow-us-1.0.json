@@ -1,0 +1,34 @@
+{
+  "id": "yellow-us-1.0",
+  "kind": "official",
+  "name": "Pokémon Yellow (US)",
+  "dataFormat": "gen1",
+  "language": "en",
+  "artVersion": "yellow",
+  "addresses": {
+    "wPartyCount": "00:d162",
+    "wPartyMons": "00:d16a",
+    "wPartyMonOT": "00:d272",
+    "wPartyMonNicks": "00:d2b4"
+  },
+  "identify": {
+    "sha1": [
+      "cc7d03262ebfaf2f06772c1a480c7d9d5f4a38e1"
+    ],
+    "crc32": [
+      "7d527d62"
+    ],
+    "header": {
+      "title": "POKEMON YELLOW",
+      "maskRomVersion": 0,
+      "globalChecksum": 1148
+    }
+  },
+  "fixture": "none",
+  "provenance": {
+    "kind": "pret",
+    "repo": "pret/pokeyellow",
+    "commit": "2dcc4b8f9b3819a898ddaa8e03c70321e7fac446",
+    "symbolFile": "pokeyellow.sym"
+  }
+}

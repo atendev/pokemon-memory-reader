@@ -3,11 +3,20 @@ export interface RomHashes {
   readonly crc32: readonly string[];
 }
 
-/** The SHA-1 values in a pret `sha1sum` file, lowercase, in file order. Fails on a file with none. */
-export function parsePretSha1(text: string, file: string): string[] {
+/**
+ * The SHA-1 values in a pret `sha1sum` file, lowercase, in file order. `rom` keeps only the line for
+ * that file name. Fails when it finds none.
+ */
+export function parsePretSha1(
+  text: string,
+  file: string,
+  rom?: string,
+): string[] {
   const found = text
     .split("\n")
-    .map((line) => line.trim().split(/\s+/)[0]?.toLowerCase() ?? "")
+    .map((line) => line.trim().split(/\s+/))
+    .filter(([, name]) => rom === undefined || name === `*${rom}`)
+    .map(([hash]) => hash?.toLowerCase() ?? "")
     .filter((hash) => /^[0-9a-f]{40}$/.test(hash));
   if (found.length === 0) throw new Error(`${file} lists no SHA-1`);
   return found;

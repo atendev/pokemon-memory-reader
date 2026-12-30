@@ -29,8 +29,8 @@ test("the built-in profiles pass the release gate", () => {
 });
 
 describe("the gate fails when", () => {
-  const [emerald] = shipped;
-  if (!emerald) throw new Error("no built-in profile");
+  const emerald = shipped.find((p) => p.id === "emerald-us-1.0");
+  if (!emerald) throw new Error("no Emerald profile");
   const without = (profile: ShippedProfile): ShippedProfile => ({
     ...profile,
     provenance: { kind: "pret", repo: profile.provenance?.repo ?? "" },

@@ -35,6 +35,11 @@ export class Bytes {
     return this.#view.getUint16(offset, true);
   }
 
+  u16be(offset: number): number {
+    this.#check(offset, 2);
+    return this.#view.getUint16(offset, false);
+  }
+
   u32le(offset: number): number {
     this.#check(offset, 4);
     return this.#view.getUint32(offset, true);

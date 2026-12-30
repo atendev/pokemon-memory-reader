@@ -1,4 +1,8 @@
-import type { ProfileDefinition, SignatureWord } from "./definition";
+import type {
+  GbProfileDefinition,
+  ProfileDefinition,
+  SignatureWord,
+} from "./definition";
 import type { SignatureEvidence } from "./evidence";
 import type { RomHashes } from "./hashes";
 import { requireAnchor, requireSymbol, type SymbolInfo } from "./sym";
@@ -102,6 +106,37 @@ export function buildProfile(
       ...definition.source,
       signatureEvidence: evidence,
     },
+  };
+}
+
+/** Builds one Game Boy profile. It declares no signature, so it carries no evidence rating. */
+export function buildGbProfile(
+  definition: GbProfileDefinition,
+  symbols: ReadonlyMap<string, string>,
+  hashes: RomHashes,
+): Record<string, unknown> {
+  const addresses = Object.fromEntries(
+    definition.addresses.map((key) => {
+      const at = symbols.get(key);
+      if (!at) throw new Error(`symbol ${key} is missing from the symbol file`);
+      return [key, at];
+    }),
+  );
+  return {
+    id: definition.id,
+    kind: "official",
+    name: definition.name,
+    dataFormat: definition.dataFormat,
+    language: "en",
+    artVersion: definition.artVersion,
+    addresses,
+    identify: {
+      sha1: hashes.sha1,
+      crc32: hashes.crc32,
+      header: definition.header,
+    },
+    fixture: definition.fixture,
+    provenance: { kind: "pret", ...definition.source },
   };
 }
 

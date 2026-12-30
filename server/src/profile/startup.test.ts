@@ -35,7 +35,7 @@ test("a broken built-in profile fails startup with its ID and the reason", () =>
   expect(result.ok).toBe(false);
   if (result.ok) return;
   expect(result.message).toStartWith("Built-in profile failed to load");
-  expect(result.message).toContain("builtin:emerald-us-1.0");
+  expect(result.message).toContain("builtin:blue-us-1.0");
 });
 
 test("a built-in profile without a fixture fails startup", () => {

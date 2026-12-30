@@ -91,7 +91,7 @@ test("starting the server loads the built-in profiles and names them", async () 
       if (done) break;
       out += decoder.decode(value);
     }
-    expect(out).toContain("Profiles: emerald-us-1.0");
+    expect(out).toContain("Profiles: blue-us-1.0, emerald-us-1.0");
   } finally {
     child.kill("SIGKILL");
     await child.exited;

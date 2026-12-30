@@ -1,5 +1,14 @@
-import { buildProfile, renderIndex, renderProfile } from "./build";
-import type { HeldBackDefinition, ProfileDefinition } from "./definition";
+import {
+  buildGbProfile,
+  buildProfile,
+  renderIndex,
+  renderProfile,
+} from "./build";
+import type {
+  GbProfileDefinition,
+  HeldBackDefinition,
+  ProfileDefinition,
+} from "./definition";
 import {
   type LedgerEntry,
   ledgerProblems,
@@ -24,6 +33,12 @@ export interface GeneratorInput {
     readonly symbols: ReadonlyMap<string, SymbolInfo>;
     /** Local symbols by name, for the signature anchors. Absent when no definition has an anchor. */
     readonly locals?: ReadonlyMap<string, readonly SymbolInfo[]>;
+  }>;
+  readonly gb?: ReadonlyArray<{
+    readonly definition: GbProfileDefinition;
+    readonly pretSha1s: readonly string[];
+    readonly noIntro: NoIntro;
+    readonly symbols: ReadonlyMap<string, string>;
   }>;
   readonly held: ReadonlyArray<{
     readonly held: HeldBackDefinition;
@@ -78,7 +93,21 @@ export function planGeneration(input: GeneratorInput): {
     );
     noted.push({ id: definition.id, name: definition.name, level });
   }
-  files.set("index.ts", renderIndex(resolved.map((r) => r.definition.id)));
+  const gb = input.gb ?? [];
+  for (const { definition, pretSha1s, noIntro, symbols } of gb) {
+    const hashes = resolveHashes(pretSha1s, noIntro, {
+      pret: `${definition.source.repo} ${definition.sha1.file}`,
+      noIntro: definition.noIntro.file,
+    });
+    files.set(
+      `${definition.id}.json`,
+      renderProfile(buildGbProfile(definition, symbols, hashes)),
+    );
+  }
+  files.set(
+    "index.ts",
+    renderIndex([...resolved, ...gb].map((r) => r.definition.id)),
+  );
   files.set(NOTES_FILE, renderEvidenceNotes(noted));
   return { files, messages };
 }

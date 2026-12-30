@@ -82,3 +82,17 @@ export function requireAnchor(
     );
   return only;
 }
+
+const GB_LINE = /^([0-9a-f]{2}:[0-9a-f]{4}) (\S+)$/;
+
+/** Parses a Game Boy pret `.sym` file to the `bank:address` of each label. A repeated label is an error. */
+export function parseGbSymFile(text: string): ReadonlyMap<string, string> {
+  const symbols = new Map<string, string>();
+  for (const line of text.split("\n")) {
+    const [, address, name] = GB_LINE.exec(line.trim()) ?? [];
+    if (!address || !name) continue;
+    if (symbols.has(name)) throw new Error(`duplicate symbol ${name}`);
+    symbols.set(name, address);
+  }
+  return symbols;
+}
