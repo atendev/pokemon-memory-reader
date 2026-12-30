@@ -1,8 +1,8 @@
 ---
 type: task
 blocked_by: [160]
-claimed_by:
-claimed_at:
+claimed_by: wfm-v2-build-master-1798637185
+claimed_at: 2026-12-30T16:14:31Z
 ---
 
 # BizHawk bridge stays busy after the app is force-closed
