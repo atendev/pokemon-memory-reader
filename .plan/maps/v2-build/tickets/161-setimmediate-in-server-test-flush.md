@@ -13,5 +13,9 @@ Other server tests wait on real timers in `flush`, the pattern that made the `po
 
 ## Done when
 
-- [ ] No server test `flush` waits on a real timer.
+- [x] No server test `flush` waits on a real timer.
 - [ ] Tests pass in CI.
+
+## Answer
+
+Every server test `flush` now uses `setImmediate`: 10 files changed, joining `read-loop.test.ts` from [the pollHz ticket](./150-flaky-pollhz-test.md). Polling helpers that wait a set interval on a socket or process are not `flush` and were left alone (decided in auto mode). The "Tests pass in CI" box stays unchecked: this child ran no CI, so the push run confirms it. [Report](../assets/161-setimmediate-in-server-test-flush-report.md).
