@@ -15,3 +15,11 @@ The RetroArch adapter gives Game Boy games 8 KB of SRAM (`server/src/adapter/ret
 
 - [ ] A fake RetroArch test shows every Gen 1 box read, or shows them reported unreadable.
 - [ ] Tests pass in CI.
+
+## Answer
+
+RetroArch gives the other boxes only on the mGBA core, which maps SRAM banks 1-3 at `0x16000` (decided in auto mode). The adapter reads them there after a guard read of `0x1C000` shows nothing is mapped past them. Gambatte and SameBoy report them unreadable, and the README says so.
+
+Excluded: reading past bank 0 with one long read on Gambatte, and trusting `0x16000` without the guard read, since SameBoy answers part of that range with WRAM.
+
+See [the report](../assets/153-retroarch-gb-sram-size-report.md).

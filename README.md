@@ -42,6 +42,17 @@ To turn the check off, open **Settings** in the viewer, clear **Look for a newer
 { "updateCheck": false }
 ```
 
+## RetroArch and Game Boy PC boxes
+
+Which PC boxes can be read through RetroArch depends on the core you play on.
+
+| Core              | Boxes that can be read                                                               |
+| ----------------- | ------------------------------------------------------------------------------------ |
+| mGBA              | All of them                                                                          |
+| Gambatte, SameBoy | Red, Blue and Yellow: only the box the game has open. Gold, Silver and Crystal: none |
+
+Gambatte and SameBoy give RetroArch no address for the part of the save that holds the other boxes, so those show as unreadable. Switch to the mGBA core to see them all. This has been checked against the cores' source code, not yet against a running RetroArch.
+
 ## Development
 
 v2 is a Bun workspace with `server/`, `viewer/`, `api/`, `internal/` and `bridges/`. Use the Bun version pinned in `package.json`.

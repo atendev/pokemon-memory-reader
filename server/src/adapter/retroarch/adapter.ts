@@ -20,6 +20,8 @@ import {
   platformOf,
   readCommand,
   type StatusReply,
+  UPPER_SRAM_END,
+  usesUpperSram,
 } from "./protocol";
 
 export interface RetroArchAdapterOptions {
@@ -487,11 +489,25 @@ export function createRetroArchAdapter(
     const game = state.game;
     if (game === null) return { kind: "failed", reason: "no_game" };
     const platform = game.platform as Platform;
-    const valid = ranges.map((range) => inBounds(range, game));
-    const plan = planChunks(platform, ranges, valid);
+    let valid = ranges.map((range) => inBounds(range, game));
     const epoch = state.gameEpoch;
+    const deadline = clock.now() + timeoutMs;
     if (clock.now() - lastStatusSent >= STATUS_INTERVAL_MS) sendStatus();
-    const { complete, slots } = await exchange(plan.chunks, timeoutMs);
+    // Asked first, so a core that answers it never gets reads it would fill from outside SRAM.
+    if (ranges.some((range) => usesUpperSram(platform, range))) {
+      const end = await exchange([UPPER_SRAM_END], timeoutMs);
+      if (phase !== "up") return { kind: "failed", reason: "disconnected" };
+      if (!end.complete) return { kind: "timeout" };
+      if (end.slots[0])
+        valid = ranges.map(
+          (range, i) => valid[i] === true && !usesUpperSram(platform, range),
+        );
+    }
+    const plan = planChunks(platform, ranges, valid);
+    const { complete, slots } = await exchange(
+      plan.chunks,
+      deadline - clock.now(),
+    );
     if (phase !== "up") return { kind: "failed", reason: "disconnected" };
     if (state.gameEpoch !== epoch) return { kind: "failed", reason: "dropped" };
     // One missing reply makes the whole batch a timeout (amendment 026, point 5).
