@@ -3,7 +3,7 @@ import type { Box, Boxes } from "@pokemon-memory-reader/api/schemas";
 import {
   boxName,
   gridColumns,
-  hasStaleBoxes,
+  keepsBoxesInSaveRam,
   monAt,
   pickBox,
   slotKind,
@@ -58,16 +58,16 @@ describe("the box shown", () => {
   });
 });
 
-describe("the grid and staleness", () => {
+describe("the grid and save RAM", () => {
   test("is 5 across for the 20 slots of Gen 1-2 and 6 across for the 30 of Gen 3", () => {
     expect(gridColumns(box({ slots: Array(20).fill(null) }))).toBe(5);
     expect(gridColumns(box())).toBe(6);
   });
 
-  test("the staleness note applies to Gen 1-2 only", () => {
-    expect(hasStaleBoxes(1)).toBe(true);
-    expect(hasStaleBoxes(2)).toBe(true);
-    expect(hasStaleBoxes(3)).toBe(false);
-    expect(hasStaleBoxes(undefined)).toBe(false);
+  test("only Gen 1-2 keep boxes in save RAM", () => {
+    expect(keepsBoxesInSaveRam(1)).toBe(true);
+    expect(keepsBoxesInSaveRam(2)).toBe(true);
+    expect(keepsBoxesInSaveRam(3)).toBe(false);
+    expect(keepsBoxesInSaveRam(undefined)).toBe(false);
   });
 });

@@ -217,7 +217,7 @@ export type Party = PartyType;
 const BOX_SLOTS_DESCRIPTION =
   "Box Pokémon use the Pokemon shape with the fields a box doesn't store set to null: hp, maxHp, stats and status in Gen 2 and Gen 3, and stats and maxHp in Gen 1. No stats are computed. In Gen 3 level is computed from experience and the growth rate, and the same holds for a boxed egg. Empty slots are null so indices hold.";
 
-/** One PC box. A corrupt Gen 3 slot is `null` and listed in `corruptSlots`. */
+/** One PC box. A corrupt slot is `null` and listed in `corruptSlots`. */
 export const Box = z.looseObject({
   index: z.int(),
   name: z.string().nullable(),
