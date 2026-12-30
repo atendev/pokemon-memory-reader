@@ -21,3 +21,4 @@
 | 162 Radical Red location names | task | claude-sonnet-5-6 | medium | default | 1 | - | 2.8M | $1.23 |
 | 163 RetroArch bank check | task | claude-sonnet-5-6 | medium | default | 1 | - | 3.3M | $1.32 |
 | 155 Gen 2 anonymize | task | claude-sonnet-5-6 | medium | default | 1 | - | 1.7M | $0.84 |
+| 147 BizHawk bridge | task | claude-sonnet-5-6 | medium | default | 1 | waited on owner test | 9.5M | $2.62 |
