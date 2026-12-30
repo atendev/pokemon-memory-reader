@@ -79,7 +79,12 @@
     ],
     "crc32": [
       "8ad48636"
-    ]
+    ],
+    "header": {
+      "title": "POKEMON_SLVAAXE",
+      "maskRomVersion": 0,
+      "globalChecksum": 3502
+    }
   },
   "fixture": "none",
   "provenance": {

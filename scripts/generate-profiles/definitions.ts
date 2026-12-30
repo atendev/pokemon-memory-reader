@@ -560,9 +560,8 @@ const GEN2_ADDRESSES = [
 ] as const;
 
 /**
- * One US Gen 2 build. The header checksums are hand-written from Data Crystal (Gold and Crystal 1.0)
- * and a GBAtemp header dump (Crystal 1.1), and are still to be checked against the owner's ROMs.
- * Silver has no header block, because no public source gives its global checksum.
+ * One US Gen 2 build. The header checksums are hand-written. Gold, Silver and Crystal 1.1 match the
+ * owner's ROMs. Crystal 1.0 comes from Data Crystal and no ROM has confirmed it.
  */
 function gen2(build: {
   readonly id: string;
@@ -619,6 +618,11 @@ export const gbDefinitions: readonly GbProfileDefinition[] = [
     name: "Pok\u00e9mon Silver (US)",
     artVersion: "silver",
     rom: "pokesilver.gbc",
+    header: {
+      title: "POKEMON_SLVAAXE",
+      maskRomVersion: 0,
+      globalChecksum: 0x0dae,
+    },
   }),
   gen2({
     id: "crystal-us-1.0",
