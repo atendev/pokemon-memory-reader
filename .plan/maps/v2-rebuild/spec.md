@@ -173,7 +173,8 @@ An `ERROR` body is `{ code, message }` with the failed request's id, or 0.
 
 ### 4.7 Hello handling, probes and problems
 
-- **Hello timer.** 3 s from each new connection. If no hello arrives, the adapter reports `unknown_bridge` but keeps the socket open, and a late hello clears it. That covers a paused emulator that answers only after unpause.
+- **The answer.** After a good hello the bridge sends a game message, or `busy`. Until then the adapter reports nothing new, so a held bridge never shows as connected.
+- **Hello timer.** 3 s from each new connection. If no hello and answer arrive, the adapter reports `unknown_bridge` but keeps the socket open, and a late one clears it. That covers a paused emulator that answers only after unpause.
 - **Two-step check.**
   1. A JSON object with a string `bridge` and an integer `protocol`. If `protocol` differs from the program's, the adapter reports `protocol_mismatch` and sends nothing. A protocol difference always wins over step 2, so a newer bridge whose hello changed shape is still a mismatch.
   2. Only a hello with the program's protocol goes through the full schema.
@@ -185,7 +186,7 @@ An `ERROR` body is `{ code, message }` with the failed request's id, or 0.
   - An error body that fails validation counts as `internal`, and the connection carries on.
 - **A refused TCP connect** is not a problem. No bridge is listening, so the adapter stays disconnected and retries, and the viewer shows the install steps (§4.11).
 - **One client.** A bridge serves one connection at a time. It sends the hello to every new connection, so probes learn which bridge answered, then sends `busy` to a second connection and closes it.
-  - The program closes each probe connection right after the hello, whatever it says, unless that adapter becomes the live one. It never probes the endpoint it is connected to.
+  - The program closes each probe connection once the bridge has answered, or right after a hello it can't use, unless that adapter becomes the live one. It never probes the endpoint it is connected to.
   - One exception: while no adapter is usable and the bridge `status.adapter` describes has `protocol_mismatch`, the program keeps that connection open and idle. A bridge reload then shows as a close, and the program reconnects at once without filling the emulator console. A switch to that adapter reuses the open connection.
   - `busy` therefore means another program instance holds the bridge.
 - **Usability.** A bridge with any problem is not usable. Probing chooses only among usable adapters, and problem bridges show in the viewer's adapter list. While no adapter is usable, `state` is `"disconnected"` and `status.adapter` describes the problem bridge that comes first in priority order. The viewer then shows reload steps that point at this program's own data-folder copy and download. For `protocol_mismatch` it also says whether the loaded bridge is older or newer than the program.
