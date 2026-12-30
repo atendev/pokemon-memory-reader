@@ -15,6 +15,8 @@ Run `wizard.sh`-style steps for the owner and never commit ROM bytes.
 
 For Radical Red, follow part 10 of [amendment 143](../assets/143-radical-red-open-questions.md): check 2 (a battle against two trainers), the values inherited from FireRed, and the first box capture.
 
+For Gen 1 and Gen 2 boxes, make the checks in [amendment 152](../assets/152-gen1-gen2-boxes.md) §6: a box after a withdrawal, a new game before its first box change or save, and the title screen.
+
 ## Done when
 
 - [ ] Red, Crystal and Radical Red have verified goldens.
