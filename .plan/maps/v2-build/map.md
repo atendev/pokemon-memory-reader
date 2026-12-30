@@ -180,6 +180,7 @@ Every format and emulator the v2.0 spec includes works in the app, including Gen
 - [BizHawk bridge](./tickets/147-bizhawk-bridge.md): `bizhawk.lua` runs over the shared core and takes part in auto selection, and the owner saw a party on Linux with LuaSocket installed. [Report](./assets/147-bizhawk-bridge-report.md).
 - [Say what BizHawk on Linux needs](./tickets/159-bizhawk-linux-wording.md): the viewer, README and console message name `lua54-socket` (Arch) and `lua-socket` (Debian, Ubuntu). Debian 13's package connects BizHawk 2.11.1 to the app (no party read there), and Ubuntu was not run. Decided in auto mode. [Report](./assets/159-bizhawk-linux-wording-report.md).
 - [Run the BizHawk bridge on Windows x64](./tickets/160-bizhawk-bridge-windows-check.md): passes with BizHawk 2.11.1 on Windows 11 in a VM, paused or not. The bridge stays "busy" after the app is force-closed. [Report](./assets/160-bizhawk-bridge-windows-check-report.md).
+- [BizHawk bridge stays busy after the app is force-closed](./tickets/164-bizhawk-bridge-busy-after-force-close.md): the app sends an empty `READ` every 2 s, and a bridge drops a client silent for 10 s when another connects, so a restarted app shows "busy" for a few seconds and then connects. Protocol stays 1. Decided in auto mode. [Report](./assets/164-bizhawk-bridge-busy-after-force-close-report.md).
 
 ## Not yet specified
 
