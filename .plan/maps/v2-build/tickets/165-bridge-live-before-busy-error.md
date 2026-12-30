@@ -14,7 +14,7 @@ The app treats a bridge as live as soon as it connects, before the `busy` error 
 ## Done when
 
 - [x] A test covers a bridge that answers `busy`: it is never reported as live.
-- [ ] Tests pass in CI.
+- [x] Tests pass in CI.
 
 ## Answer
 
