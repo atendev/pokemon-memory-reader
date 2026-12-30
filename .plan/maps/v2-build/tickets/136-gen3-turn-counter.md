@@ -19,16 +19,6 @@ The Emerald `wild-battle-turn-1` and `trainer-battle-turn-1` fixtures don't hold
 - A `proves-turn-counter` fixture past turn 1 verifies `battle.turn`, approved by the owner.
 - Existing replay tests pass.
 
-## Handoff
+## Answer
 
-Waiting for the owner's captures. Branch `wayfinder/v2-build-136` (cut from `wayfinder/v2-build-master`, not pushed), code at `b4f6233`.
-
-Done: address, decoder, tests, deslop, council round 1 APPROVE (no open problems).
-
-Left, in order:
-1. Owner runs `bash .handoff/wizard-136.sh` with mGBA open: 4 recaptures and `proves-turn-counter`.
-2. Check the draft turn matched the game. If not, the numbering or address is wrong.
-3. `bun test` (only the local Lua 5.5 version test should fail), `bun run coverage`, commit the fixtures.
-4. Commit question (merge target is the master branch, never `main`), CI, resolve the ticket.
-
-Read first: `.plan/maps/v2-build/assets/136-gen3-turn-counter-report.md`.
+`battle.turn` is read from `gBattleResults` + 0x13 in every Gen 3 profile, as the game's counter plus one, so the first turn reads 1. The owner's captures read turns 1, 1, 2 and 5 against the game. Fixture replay now reads the battle probe first and the frame only in battle, as the read loop does, so captures taken outside battle stay valid. The owner had `opponent-spikes` deleted rather than recaptured. [Report](../assets/136-gen3-turn-counter-report.md).
