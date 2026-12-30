@@ -5,8 +5,8 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-/** Bridges the executable ships today. Spec §13.3 also lists `bizhawk`, which joins when that bridge exists. */
-const BRIDGES = ["mgba"];
+/** Bridges the executable ships (spec §13.3). */
+const BRIDGES = ["mgba", "bizhawk"];
 const START_TIMEOUT_MS = 15_000;
 const EXIT_TIMEOUT_MS = 5_000;
 

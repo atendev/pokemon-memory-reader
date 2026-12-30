@@ -1,4 +1,5 @@
 // Text imports, so the sources travel inside a compiled executable (spec §4.11).
+import bizhawkShim from "./bizhawk-shim.lua" with { type: "text" };
 import core from "./core.lua" with { type: "text" };
 import { hostRejection } from "./host";
 import mgbaShim from "./mgba-shim.lua" with { type: "text" };
@@ -11,7 +12,7 @@ export interface BridgeSettings {
   readonly build: string;
 }
 
-const SHIMS = { mgba: mgbaShim } as const;
+const SHIMS = { mgba: mgbaShim, bizhawk: bizhawkShim } as const;
 
 /** Throws on settings that would not survive being written into Lua source. */
 export function checkSettings(settings: BridgeSettings): void {
@@ -33,7 +34,7 @@ export function checkSettings(settings: BridgeSettings): void {
 
 /** Joins the protocol core and one emulator shim into a single Lua file (spec §4.9). */
 export async function buildBridge(
-  name: "mgba",
+  name: keyof typeof SHIMS,
   settings: BridgeSettings,
 ): Promise<string> {
   checkSettings(settings);

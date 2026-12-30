@@ -86,6 +86,13 @@ describe("the connection screen", () => {
     expect(html).toContain('href="/bridges/mgba.lua"');
   });
 
+  test("offers the BizHawk bridge with its Lua Console steps", () => {
+    const html = render({ status: status("disconnected") });
+    expect(html).toContain('href="/bridges/bizhawk.lua"');
+    expect(html).toContain("Tools &gt; Lua Console");
+    expect(html).toContain("--lua=&quot;bizhawk.lua&quot;");
+  });
+
   test("reflects no_game without install steps", () => {
     const html = render({ status: status("no_game") });
     expect(html).toContain("No game loaded");
