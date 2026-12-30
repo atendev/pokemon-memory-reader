@@ -1,8 +1,8 @@
 ---
 type: task
 blocked_by: [143]
-claimed_by:
-claimed_at:
+claimed_by: wfm-v2-build-master-1798637185
+claimed_at: 2026-12-30T13:43:37Z
 ---
 
 # Radical Red: read names and species data from the ROM
