@@ -13,6 +13,24 @@ const text: Gen2Source["text"] = {
   itemNames: 'li "#<BSP>BALL"\nli "TERU-SAMA"\nli "?"',
   landmarkConstants:
     "const_def\nconst LANDMARK_SPECIAL\nconst LANDMARK_NEW_BARK\nconst LANDMARK_FAST_SHIP\nconst LANDMARK_AFTER",
+  itemConstants: [
+    "MACRO add_tm",
+    "const TM_\\1",
+    "ENDM",
+    "const_def",
+    "const NO_ITEM",
+    ...Array.from({ length: 50 }, (_, i) => `add_tm MOVE${i}`),
+    "const ITEM_GAP",
+    ...Array.from({ length: 7 }, (_, i) => `add_hm HM${i}`),
+  ].join("\n"),
+  maps: [
+    "dw MapGroup_B",
+    "dw MapGroup_A",
+    "MapGroup_A:",
+    "map Cave, TILESET, CAVE, LANDMARK_FAST_SHIP, MUSIC, FALSE, DAY, SHORE",
+    "MapGroup_B:",
+    "map Town, TILESET, TOWN, LANDMARK_NEW_BARK, MUSIC, FALSE, DAY, SHORE",
+  ].join("\n"),
   landmarks: [
     "landmark -8, -16, SpecialName",
     "landmark 8, 16, NewBarkName",
@@ -66,11 +84,25 @@ describe("Gen 2 reference", () => {
     });
   });
 
-  test("only Crystal gets landmarks, and ID 0 has no name", () => {
+  test("landmarks are keyed by art version, and ID 0 has no name", () => {
     const built = buildGen2Reference([gold, crystal]);
+    const names = [null, "NEW BARK TOWN", "FAST SHIP"];
     expect(built.names.locations).toEqual({
-      crystal: [null, "NEW BARK TOWN", "FAST SHIP"],
+      gold: names,
+      silver: names,
+      crystal: names,
     });
+  });
+
+  test("a map's landmark is found by its group, then its number", () => {
+    const { mapSections } = buildGen2Reference([gold, crystal]);
+    expect(mapSections.crystal).toEqual([null, [null, 1], [null, 2]]);
+  });
+
+  test("TM and HM item IDs skip the gaps between them", () => {
+    const { tmhm } = buildGen2Reference([gold, crystal]);
+    expect(tmhm).toHaveLength(57);
+    expect([tmhm[0], tmhm[49], tmhm[50]]).toEqual([1, 50, 52]);
   });
 
   test("items and landmarks may differ between sources", () => {

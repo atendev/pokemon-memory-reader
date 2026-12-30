@@ -342,7 +342,7 @@ export const Bag = z.looseObject({
   pockets: z
     .array(Pocket)
     .describe(
-      "Only the pockets the game has, in game order: Gen 3 has five, items, keyItems, balls, tmhm and berries.",
+      "Only the pockets the game has, in game order: Gen 1 has items, Gen 2 has items, keyItems, balls and tmhm, and Gen 3 has those four and berries. The Gen 2 tmhm pocket lists only the TMs and HMs held.",
     ),
 });
 export type Bag = BagType;
@@ -488,7 +488,7 @@ export const Trainer = z.looseObject({
     .array(Ref)
     .nullable()
     .describe(
-      "The trainer's starting items in Gen 3 (empty slots left out), and null when the trainers table is missing.",
+      "The trainer's remaining items in Gen 2, and the starting items in Gen 3 (empty slots left out). null in Gen 1, and in Gen 3 when the trainers table is missing.",
     ),
 });
 export type Trainer = TrainerType;

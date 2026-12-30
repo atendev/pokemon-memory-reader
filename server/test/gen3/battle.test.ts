@@ -31,6 +31,7 @@ const ctx: DecodeContext<Profile<"gen3">> = {
   profile,
   ...reference,
   mapSection: () => null,
+  tmhmItems: [],
   names: {
     ...reference.names,
     items: reference.items("emerald"),

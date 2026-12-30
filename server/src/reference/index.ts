@@ -23,6 +23,8 @@ export interface ReferenceData {
   items(artVersion: ArtVersion): Names["items"];
   /** The map to location ID table for the profile's `artVersion`, for a format whose game stores no location. */
   mapSections(artVersion: ArtVersion): DecodeContext<unknown>["mapSection"];
+  /** The item ID of each TM and HM pocket entry, for a format that stores the pocket as counts. */
+  readonly tmhmItems: readonly number[];
   readonly speciesData: SpeciesDataLookup;
   readonly moveData: MoveDataLookup;
 }
@@ -76,6 +78,7 @@ function gen3English(): ReferenceData {
     items: (artVersion) => table(itemTables[artVersion] ?? []),
     // Gen 3 reads the map section from RAM.
     mapSections: () => () => null,
+    tmhmItems: [],
     speciesData: {
       info(species) {
         const row = data.speciesData[species];
@@ -124,11 +127,12 @@ function gen1English(): ReferenceData {
       const sections = byArt[artVersion] ?? [];
       return (map) => sections[map] ?? null;
     },
+    tmhmItems: [],
     speciesData: {
       // A Gen 1 struct stores its own types and level, and the game has no gender or abilities.
       info: none,
       dex: (species) => data.dex[species] ?? null,
-      // A party struct stores its level, and the Gen 1 box decoder isn't built.
+      // A party struct and a box struct both store the level.
       level: none,
     },
     moveData: {
@@ -160,8 +164,17 @@ function gen2English(): ReferenceData {
     },
     locations: (artVersion) => table(locationTables[artVersion] ?? []),
     items: (artVersion) => table(itemTables[artVersion] ?? []),
-    // Gen 2 stores a landmark, so there is no map to convert.
-    mapSections: () => () => null,
+    mapSections: (artVersion) => {
+      const byArt: Readonly<
+        Record<
+          string,
+          ReadonlyArray<ReadonlyArray<number | null> | null> | undefined
+        >
+      > = data.mapSections;
+      const groups = byArt[artVersion] ?? [];
+      return (map, group = 0) => groups[group]?.[map] ?? null;
+    },
+    tmhmItems: data.tmhm,
     speciesData: {
       // A party struct stores its level, and Gen 2 has no abilities, so the other facts are unused.
       info(species) {
@@ -176,7 +189,7 @@ function gen2English(): ReferenceData {
       },
       // The internal species ID is the National Dex number.
       dex: (species) => (data.speciesData[species] ? species : null),
-      // A party struct stores its level, and the Gen 2 box decoder isn't built.
+      // A party struct and a box struct both store the level.
       level: () => null,
     },
     moveData: {

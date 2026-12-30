@@ -32,6 +32,7 @@ export function gen3Context(
     profile,
     ...reference,
     mapSection: () => null,
+    tmhmItems: [],
     names: {
       ...reference.names,
       items: reference.items("emerald"),

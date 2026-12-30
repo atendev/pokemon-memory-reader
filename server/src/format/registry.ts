@@ -93,7 +93,7 @@ export interface DeclaredPart {
   readonly regions: Regions;
 }
 
-function gen3FamilyRegions<F extends "gen3" | "cfru">(
+function formatRegions<F extends DataFormatId>(
   decoder: Decoder<F>,
   profile: Profile<F>,
 ): ReturnType<typeof declaredRegions> {
@@ -134,40 +134,14 @@ export function declaredRegions(profile: Profile): {
   readonly rom: readonly DeclaredPart[];
 } {
   switch (profile.dataFormat) {
-    case "gen1": {
-      const { party, player, bag, battle, boxes } = gen1Decoder;
-      return {
-        main: [
-          ...(party
-            ? [{ part: "party", regions: party.regions(profile) }]
-            : []),
-          ...(player
-            ? [{ part: "player", regions: player.regions(profile) }]
-            : []),
-          ...(bag ? [{ part: "bag", regions: bag.regions(profile) }] : []),
-          ...(battle
-            ? [{ part: "battle", regions: battle.frame.regions(profile) }]
-            : []),
-        ],
-        boxes:
-          boxes && profile.features.boxes
-            ? [{ part: "boxes", regions: boxes.regions(profile) }]
-            : [],
-        rom: [],
-      };
-    }
+    case "gen1":
+      return formatRegions(gen1Decoder, profile);
     case "gen2":
-      return {
-        main: gen2Decoder.party
-          ? [{ part: "party", regions: gen2Decoder.party.regions(profile) }]
-          : [],
-        boxes: [],
-        rom: [],
-      };
+      return formatRegions(gen2Decoder, profile);
     case "gen3":
-      return gen3FamilyRegions(gen3Decoder, profile);
+      return formatRegions(gen3Decoder, profile);
     case "cfru":
-      return gen3FamilyRegions(cfruDecoder, profile);
+      return formatRegions(cfruDecoder, profile);
   }
 }
 
@@ -192,6 +166,7 @@ export function bindGame(
     speciesData,
     moveData,
     mapSection: reference.mapSections(profile.artVersion),
+    tmhmItems: reference.tmhmItems,
   };
   switch (profile.dataFormat) {
     case "gen1":

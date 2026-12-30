@@ -21,8 +21,8 @@ export const CYNDAQUIL: Gen2MonSpec = {
   caught: [0x45, 0x81],
 };
 
-function text(value: string): Uint8Array {
-  const out = new Uint8Array(11);
+export function text(value: string, size = 11): Uint8Array {
+  const out = new Uint8Array(size);
   [...value].forEach((char, i) => {
     out[i] = 0x80 + char.charCodeAt(0) - "A".charCodeAt(0);
   });
@@ -81,4 +81,35 @@ export function partyBytes(specs: readonly Gen2MonSpec[]): Gen2PartyBytes {
     otNames,
     nicknames,
   };
+}
+
+/** A 1102-byte box: count, species list, 32-byte mons and both name lists. */
+export function boxBytes(specs: readonly Gen2MonSpec[]): Uint8Array {
+  const out = new Uint8Array(1102);
+  out[0] = specs.length;
+  specs.forEach((spec, slot) => {
+    out[1 + slot] = spec.egg ? 0xfd : spec.species;
+    out.set(encodeMon(spec).subarray(0, 32), 22 + slot * 32);
+    out.set(text("GOLD"), 662 + slot * 11);
+    out.set(text(spec.nickname), 882 + slot * 11);
+  });
+  return out;
+}
+
+/** The 32-byte battle struct of a level 5 mon with 19 of 20 HP. */
+export function battleMon(spec: Gen2MonSpec, status = 0): Uint8Array {
+  const out = new Uint8Array(32);
+  const view = new DataView(out.buffer);
+  out[0] = spec.species;
+  out[1] = spec.item ?? 0;
+  out.set([33, 43], 2);
+  view.setUint16(6, spec.dvs ?? 0);
+  out.set([35, 30], 8);
+  out[13] = 5;
+  out[14] = status;
+  [19, 20, 11, 10, 13, 12, 14].forEach((value, i) => {
+    view.setUint16(16 + i * 2, value);
+  });
+  out.set([20, 20], 30);
+  return out;
 }

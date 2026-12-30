@@ -64,8 +64,10 @@ export const GEN2_ROLES = [
   "moveConstants",
   "typeConstants",
   "itemNames",
+  "itemConstants",
   "landmarkConstants",
   "landmarks",
+  "maps",
   "baseStats",
 ] as const;
 export type Gen2Role = (typeof GEN2_ROLES)[number];
@@ -88,8 +90,10 @@ const GEN2_FILES: Readonly<Record<Gen2Role, string>> = {
   moveConstants: "constants/move_constants.asm",
   typeConstants: "constants/type_constants.asm",
   itemNames: "data/items/names.asm",
+  itemConstants: "constants/item_constants.asm",
   landmarkConstants: "constants/landmark_constants.asm",
   landmarks: "data/maps/landmarks.asm",
+  maps: "data/maps/maps.asm",
   baseStats: "data/pokemon/base_stats.asm",
 };
 

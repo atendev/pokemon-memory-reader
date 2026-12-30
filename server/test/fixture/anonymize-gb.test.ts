@@ -14,7 +14,17 @@ import {
   text,
 } from "../gen1/encode";
 import { put, redMemory, writeTrainerBattle } from "../gen1/memory";
-import { CYNDAQUIL, partyBytes as gen2Party } from "../gen2/encode";
+import {
+  CYNDAQUIL,
+  boxBytes as gen2Box,
+  partyBytes as gen2Party,
+  text as gen2Text,
+} from "../gen2/encode";
+import {
+  crystalMemory,
+  put as putCrystal,
+  writeTrainerBattle as writeCrystalBattle,
+} from "../gen2/memory";
 
 const OWNER = "ASH";
 const OWNER_ID = 54321;
@@ -90,20 +100,24 @@ function ownedRed() {
   return memory;
 }
 
+/** A Crystal game with the owner in the same places. */
 function ownedCrystal(species = CYNDAQUIL.species) {
+  const memory = crystalMemory();
+  writeCrystalBattle(memory);
   const party = gen2Party([{ ...CYNDAQUIL, species }, CYNDAQUIL]);
-  party.otNames.set(text(OWNER));
-  const wram = new Uint8Array(0x8000);
-  [
-    party.count,
-    party.species,
-    party.mons,
-    party.otNames,
-    party.nicknames,
-  ].forEach((bytes, i) => {
-    wram.set(bytes, [0x1cd7, 0x1cd8, 0x1cdf, 0x1dff, 0x1e41][i]);
-  });
-  return { wram };
+  party.otNames.set(gen2Text(OWNER));
+  putCrystal(memory, "wPartyCount", party.count);
+  putCrystal(memory, "wPartySpecies", party.species);
+  putCrystal(memory, "wPartyMons", party.mons);
+  putCrystal(memory, "wPartyMonOTs", party.otNames);
+  putCrystal(memory, "wPartyMonNicknames", party.nicknames);
+  putCrystal(memory, "wPlayerName", gen2Text(OWNER));
+  for (const name of ["sBox", "sBox14"] as const) {
+    const box = gen2Box([CYNDAQUIL]);
+    box.set(gen2Text(OWNER), 662);
+    putCrystal(memory, name, box);
+  }
+  return memory;
 }
 
 describe("fixture capture --anonymize on Gen 1 and Gen 2", () => {
@@ -131,7 +145,10 @@ describe("fixture capture --anonymize on Gen 1 and Gen 2", () => {
     const resources = await expectNoOwner("crystal-us-1.1", "crystal");
     const [mon] = resources.party.pokemon;
     expect(mon.ot.name).toBe("ANON");
+    expect(mon.ot.id).toBe(resources.player.trainerId);
     expect(mon.nickname).toBe("BLAZE");
+    expect(resources.boxes.boxes[1].slots[0].ot).toEqual(mon.ot);
+    expect(resources.boxes.boxes[13].slots[0].ot).toEqual(mon.ot);
   });
 
   // Anything that depends on the owner's ID would let a known ID elsewhere in memory reveal it.
