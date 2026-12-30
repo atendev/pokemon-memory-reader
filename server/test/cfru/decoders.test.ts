@@ -288,9 +288,36 @@ describe("battle", () => {
     const frame = decode({ flags: 0x20_0009 });
     expect(frame.opponent.trainers.map((t) => t.id)).toEqual([5, 0x397]);
     expect(frame.opponent.party.map((mon) => mon.trainer)).toEqual([0, 1]);
-    const rom = Object.keys(trainers.rom(profile, frame));
+    // A count past the frontier IDs, so only the frontier rule leaves trainer B out.
+    const roomy = {
+      ...profile,
+      trainerTables: {
+        ...profile.trainerTables,
+        trainers: profile.trainerTables.trainers && {
+          ...profile.trainerTables.trainers,
+          count: 0x400,
+        },
+      },
+    };
+    const rom = Object.keys(trainers.rom(roomy, frame));
     expect(rom).toContain("trainer:5");
     expect(rom).not.toContain(`trainer:${0x397}`);
+
+    const entry = new Uint8Array(40);
+    entry.set(encodeText("MISTY", 12), 4);
+    const filled = trainers.fill(
+      frame,
+      { ...ctx, profile: roomy },
+      { "trainer:5": new Bytes(entry) },
+      null,
+    );
+    expect(filled.opponent.trainers.map((t) => t.name)).toEqual([
+      "MISTY",
+      null,
+    ]);
+    expect(
+      filled.opponent.party.flatMap((mon) => mon.moves.map((m) => typeof m.pp)),
+    ).toEqual(["number", "number"]);
   });
 
   test("Gen 3's two-opponents bit is the ghost battle here", () => {
@@ -319,11 +346,21 @@ describe("battle", () => {
   });
 });
 
-test("a supported CFRU game binds all five resources and fits the bridge caps", () => {
-  const game = bindGame(
-    { ...profile, features: { boxes: true } },
-    { gen1: false, gen2: false, gen3: false, cfru: true },
-  );
+test("a supported CFRU game binds all five resources and fits the bridge caps with boxes on", () => {
+  const boxed = { ...radicalRed, features: { boxes: true } };
+  const { registry, problems } = loadProfiles({
+    builtin: [firered, boxed],
+    user: [],
+  });
+  expect(problems).toEqual([]);
+  const loaded = registry.get("radical-red-4.1");
+  if (!loaded) throw new Error("Radical Red with boxes missing");
+  const game = bindGame(loaded, {
+    gen1: false,
+    gen2: false,
+    gen3: false,
+    cfru: true,
+  });
   expect([
     game.party,
     game.player,
@@ -331,7 +368,7 @@ test("a supported CFRU game binds all five resources and fits the bridge caps", 
     game.boxes,
     game.battle,
   ]).not.toContain(undefined);
-  expect(declaredRegions(profile).main.map((part) => part.part)).toContain(
-    "battle",
-  );
+  expect(declaredRegions(loaded).boxes.map((part) => part.part)).toEqual([
+    "boxes",
+  ]);
 });

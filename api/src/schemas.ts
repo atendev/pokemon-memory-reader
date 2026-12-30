@@ -562,7 +562,12 @@ export const ActiveBattle = z.looseObject({
     trainers: z.array(Trainer),
   }),
   field: z.looseObject({
-    weather: z.enum(["none", "rain", "sun", "sandstorm", "hail"]).nullable(),
+    weather: z
+      .enum(["none", "rain", "sun", "sandstorm", "hail"])
+      .nullable()
+      .describe(
+        "null when the generation or data format lacks weather, or for a weather the enum has no name for (CFRU fog and strong winds).",
+      ),
     terrain: z
       .enum(["none", "electric", "grassy", "misty", "psychic"])
       .nullable(),

@@ -494,6 +494,7 @@ export type SideConditions = {
 };
 
 export type BattleField = {
+  /** null when the generation or data format lacks weather, or for a weather the enum has no name for (CFRU fog and strong winds). */
   weather: "none" | "rain" | "sun" | "sandstorm" | "hail" | null;
   terrain: "none" | "electric" | "grassy" | "misty" | "psychic" | null;
   sides: {
