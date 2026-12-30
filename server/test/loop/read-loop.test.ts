@@ -93,8 +93,9 @@ class MemoryAdapter implements Adapter {
 
 const PARTY_AT = 0x244ec;
 
+// Not setTimeout(r, 0): each waits about 1 ms of real time, so long stepping loops overran the test timeout.
 const flush = async () => {
-  for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0));
+  for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
 };
 
 const open: { close(): Promise<void> }[] = [];
