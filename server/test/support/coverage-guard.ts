@@ -1,7 +1,9 @@
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import type { ResourceMap } from "@pokemon-memory-reader/api/types";
+import { fixtureProfiles } from "../../src/fixture/decode";
 import {
+  romFieldsFor,
   sequenceVerifiedProblems,
   verifiedProblems,
 } from "../../src/fixture/golden-checks";
@@ -121,6 +123,7 @@ export async function scanFixtures(root: string): Promise<FixtureIndex> {
               verifiedProblems: sequenceVerifiedProblems(
                 verified as string[],
                 frames,
+                romFieldsFor(fixtureProfiles().get(dir)),
               ),
               resources: requireResources(
                 frames.map((frame) => frame.resources),
@@ -133,6 +136,7 @@ export async function scanFixtures(root: string): Promise<FixtureIndex> {
               verifiedProblems: verifiedProblems(
                 verified as string[],
                 json.resources,
+                romFieldsFor(fixtureProfiles().get(dir)),
               ),
               resources: requireResources([json.resources]),
             };

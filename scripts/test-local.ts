@@ -4,6 +4,11 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ShippedProfile } from "./generate-profiles/gate";
 import {
+  baseProfile,
+  hackProblems,
+  speciesInfoTable,
+} from "./generate-profiles/hack-check";
+import {
   clearSignatureFailure,
   recordSignatureCheck,
   recordSignatureFailure,
@@ -91,6 +96,8 @@ export type CheckResult =
       readonly repo: string;
       readonly status: "pass";
       readonly sha1: string;
+      /** Set on a hack check: the official profile whose signature failed on the ROM. */
+      readonly base?: string;
     }
   | {
       readonly profileId: string;
@@ -99,6 +106,7 @@ export type CheckResult =
       readonly problems: string[];
       /** Set only when the ROM is a revision the profile lists, so the failure is a mapping fault. A wrong or unreadable file has none. */
       readonly sha1?: string;
+      readonly base?: string;
     };
 
 /**
@@ -141,6 +149,45 @@ export async function checkProfile(
     : { profileId: profile.id, repo, status: "pass", sha1 };
 }
 
+/** The amendment 023 hack check: the same env var and SHA-1 rules as a signature check. */
+export async function checkHack(
+  profile: ShippedProfile,
+  base: ShippedProfile,
+  env: Readonly<Record<string, string | undefined>>,
+  read: (path: string) => Promise<Uint8Array> = readFile,
+): Promise<CheckResult> {
+  const about = { profileId: profile.id, repo: "", base: base.id };
+  const name = romEnvName(profile.id);
+  const path = env[name];
+  if (path === undefined || path === "")
+    return { ...about, status: "not-run", env: name };
+  let rom: Uint8Array;
+  try {
+    rom = await read(path);
+  } catch (error) {
+    return {
+      ...about,
+      status: "fail",
+      problems: [
+        `${name} is set but ${path} can't be read: ${(error as Error).message}`,
+      ],
+    };
+  }
+  const sha1 = createHash("sha1").update(rom).digest("hex");
+  if (!profile.identify?.sha1.includes(sha1))
+    return {
+      ...about,
+      status: "fail",
+      problems: [
+        `the ROM's SHA-1 ${sha1} is not one of the profile's identify.sha1 values`,
+      ],
+    };
+  const problems = hackProblems(profile, base, rom);
+  return problems.length > 0
+    ? { ...about, status: "fail", problems, sha1 }
+    : { ...about, status: "pass", sha1 };
+}
+
 export interface RunOptions {
   readonly profiles: readonly ShippedProfile[];
   readonly env: Readonly<Record<string, string | undefined>>;
@@ -176,12 +223,22 @@ export async function run(
   const results: CheckResult[] = [];
   for (const profile of signedProfiles(options.profiles))
     results.push(await checkProfile(profile, options.env, options.read));
+  for (const profile of options.profiles) {
+    if (speciesInfoTable(profile) === null) continue;
+    const base = baseProfile(profile, options.profiles);
+    if (!base) throw new Error(`${profile.id} extends no official profile`);
+    results.push(await checkHack(profile, base, options.env, options.read));
+  }
 
   for (const r of results) {
     if (r.status === "not-run")
       log(`not run  ${r.profileId}: ${r.env} is not set`);
     else if (r.status === "pass")
-      log(`pass     ${r.profileId}: signature matches the ROM (${r.sha1})`);
+      log(
+        r.base === undefined
+          ? `pass     ${r.profileId}: signature matches the ROM (${r.sha1})`
+          : `pass     ${r.profileId}: species table reads at 0x1c and ${r.base}'s signature fails (${r.sha1})`,
+      );
     else {
       log(`FAIL     ${r.profileId}:`);
       for (const problem of r.problems) log(`           ${problem}`);
@@ -189,7 +246,10 @@ export async function run(
   }
 
   const failedRepos = new Set(
-    results.filter((r) => r.status === "fail").map((r) => r.repo),
+    // A hack check says nothing about a pret repo, so a failure blocks only its own profile.
+    results
+      .filter((r) => r.status === "fail" && r.base === undefined)
+      .map((r) => r.repo),
   );
   for (const repo of failedRepos)
     log(
@@ -222,7 +282,7 @@ export async function run(
         if (!failedRepos.has(r.repo))
           await recordSignatureCheck(
             options.ledgerPath,
-            { profileId: r.profileId, sha1: r.sha1 },
+            { profileId: r.profileId, sha1: r.sha1, base: r.base },
             options.now,
           );
       }

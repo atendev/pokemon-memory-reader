@@ -7,6 +7,7 @@ import type {
 import type { Profile } from "../profile/schema";
 import { referenceData } from "../reference";
 import type { BattleFrame, BattleTick } from "../resource/battle-tracker";
+import { type GameTables, missingRomTables } from "../romtables/load";
 import type { Bytes } from "./bytes";
 import { gen1Decoder } from "./gen1";
 import { gen3Decoder } from "./gen3";
@@ -164,6 +165,7 @@ export function declaredRegions(profile: Profile): {
 export function bindGame(
   profile: Profile,
   support: SupportFlags = SUPPORTED,
+  tables?: GameTables,
 ): BoundGame {
   if (!isSupported(support, profile.dataFormat)) return { supported: false };
   const reference = referenceData(profile.dataFormat, profile.language);
@@ -186,14 +188,14 @@ export function bindGame(
       };
     }
     case "gen3": {
+      const { names, speciesData, moveData } =
+        tables ?? missingRomTables(profile, reference);
       const ctx: DecodeContext<Profile<"gen3">> = {
         profile,
-        ...reference,
-        names: {
-          ...reference.names,
-          items: reference.items(profile.artVersion),
-          locations: reference.locations(profile.artVersion),
-        },
+        charmap: reference.charmap,
+        names,
+        speciesData,
+        moveData,
       };
       const { party, player, bag, battle, boxes } = gen3Decoder;
       const trainers = battle?.trainers;

@@ -52,6 +52,7 @@ import { noPickStore, type PickStore } from "../identify/pick-store";
 import type { Log } from "../log";
 import type { ProfileRegistry } from "../profile/registry";
 import { type Profile, platformOf } from "../profile/schema";
+import { referenceData } from "../reference";
 import {
   type BattleTick,
   type BattleTrackerState,
@@ -59,6 +60,12 @@ import {
 } from "../resource/battle-tracker";
 import { createBoxCorruptionLog } from "../resource/box-corruption";
 import { buildStatus, isUsable } from "../resource/status";
+import {
+  declaresRomTables,
+  type GameTables,
+  missingRomTables,
+  romTablesJob,
+} from "../romtables/load";
 import { runJob } from "./job";
 import { PointerCache, readBatch } from "./plan";
 import { createStallTracker, type StallTracker } from "./stall";
@@ -185,7 +192,7 @@ export interface ReadLoopDeps {
   readonly clock: Clock;
   readonly log: Log;
   /** Turns the identified profile into decoders. Tests swap it for a game with pointer regions. */
-  readonly bind?: (profile: Profile) => BoundGame;
+  readonly bind?: (profile: Profile, tables?: GameTables) => BoundGame;
   /** The `supported` flag per data format (spec §6.1). Defaults to the committed flags. Ignored when `bind` is given. */
   readonly supported?: SupportFlags;
   /** The saved manual picks. Without it nothing is saved and a pick lasts for the session only. */
@@ -285,6 +292,8 @@ interface Session {
   identification: Identification | null;
   identifying: Promise<void> | null;
   bound: BoundGame | null;
+  /** The loaded ROM tables, null for a profile that declares none. */
+  tables: GameTables | null;
   /** The pointer values the main batch last read (spec §8.5). Empty until the first cycle, so that cycle sends two requests. */
   readonly pointers: PointerCache;
   values: { [T in MainTopic]?: ResourceMap[T] };
@@ -318,6 +327,7 @@ const sessionFor = (
   identification: null,
   identifying: null,
   bound: null,
+  tables: null,
   pointers: new PointerCache(),
   values: {},
   raw: new Map(),
@@ -349,7 +359,9 @@ const sessionFor = (
 export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
   const { adapter, registry, clock, log } = deps;
   const bind =
-    deps.bind ?? ((profile: Profile) => bindGame(profile, deps.supported));
+    deps.bind ??
+    ((profile: Profile, tables?: GameTables) =>
+      bindGame(profile, deps.supported, tables));
   const picks = deps.picks ?? noPickStore;
   const intervalFor = (hz: number) =>
     Math.max(1000 / normalizePollHz(hz, log), adapter.limits.minIntervalMs);
@@ -442,13 +454,53 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
         session: sessionPick,
         log,
       }),
-      async (ranges) => {
-        const started = clock.now();
-        const outcome = await read(ranges);
-        note(current, started, outcome.kind);
-        return outcome;
-      },
+      notedRead(current),
     );
+  }
+
+  /** A read for identification and ROM tables, counted by the stall check. */
+  const notedRead =
+    (current: Session) =>
+    async (ranges: Parameters<Adapter["read"]>[0]): Promise<ReadOutcome> => {
+      const started = clock.now();
+      const outcome = await read(ranges);
+      note(current, started, outcome.kind);
+      return outcome;
+    };
+
+  /**
+   * Loads the identified profile's ROM tables, then makes the identification the session's, so
+   * the state stays `no_game` until they have loaded or failed (spec §5.4). False when a read
+   * timed out or `stale` says the game changed, and nothing changed.
+   */
+  async function adopt(
+    current: Session,
+    found: Identification,
+    stale: () => boolean,
+  ): Promise<boolean> {
+    if (found.kind !== "identified") {
+      current.identification = found;
+      current.tables = null;
+      current.bound = null;
+      return true;
+    }
+    const { profile } = found;
+    let tables: GameTables | null = null;
+    const reference = referenceData(profile.dataFormat, profile.language);
+    if (reference && declaresRomTables(profile)) {
+      tables =
+        adapter.state.game?.domains.rom === undefined
+          ? missingRomTables(profile, reference)
+          : await runJob(
+              romTablesJob(profile, reference, log),
+              notedRead(current),
+            );
+      if (tables === null || stale()) return false;
+    }
+    current.identification = found;
+    current.tables = tables;
+    current.bound = bind(profile, tables ?? undefined);
+    return true;
   }
 
   function identify(current: Session): Promise<void> {
@@ -459,8 +511,7 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
       if (current !== session) return;
       const found = await findIdentity(current, game);
       if (current !== session || found === null) return;
-      current.identification = found;
-      current.bound = found.kind === "identified" ? bind(found.profile) : null;
+      if (!(await adopt(current, found, () => current !== session))) return;
       announceStatus();
       if (found.kind === "unidentified")
         log.info(`ROM not identified (${found.reason})`);
@@ -856,6 +907,7 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
       adapterId: adapter.id,
       adapter: adapter.state,
       identification: session.identification,
+      tables: session.tables?.sources ?? null,
       stalled: session.stall.stalled,
     });
   announced = status();
@@ -1052,8 +1104,9 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
     if (old !== session || found === null) return false;
     const fresh = newSession();
     fresh.sessionPick = sessionPick;
-    fresh.identification = found;
-    fresh.bound = found.kind === "identified" ? bind(found.profile) : null;
+    await adopt(fresh, found, () => old !== session);
+    if (old !== session) return false;
+    // A table read that timed out leaves `fresh` unidentified, and the next tick identifies it with the pick.
     session = fresh;
     announceStatus();
     return true;

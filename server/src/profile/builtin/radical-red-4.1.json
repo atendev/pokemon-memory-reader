@@ -1,0 +1,64 @@
+{
+  "id": "radical-red-4.1",
+  "kind": "hack",
+  "name": "Pokémon Radical Red 4.1",
+  "extends": "firered-us-1.0",
+  "dataFormat": "cfru",
+  "addresses": {
+    "gTrainerBattleOpponent_B": "0x0203b394",
+    "sBagRegularItems": "0x0203bb20"
+  },
+  "bag": {
+    "pocketOffsets": null,
+    "pocketCapacities": [450, 75, 50, 128, 75]
+  },
+  "identify": {
+    "sha1": ["964f951a0fdaf209e4ea1344883ef0d557bb3a80"],
+    "crc32": ["fba55dd8"],
+    "header": { "gameCode": "BPRE", "revision": 0 },
+    "signature": [
+      { "address": "0x080001bc", "bytes": "ec987b09" },
+      { "address": "0x080001c8", "bytes": "00003c09" },
+      { "address": "0x080001cc", "bytes": "d0215209" }
+    ]
+  },
+  "nameTables": {
+    "species": {
+      "base": "0x094042cc",
+      "count": 1376,
+      "stride": 11,
+      "name": { "kind": "inline", "length": 11 }
+    },
+    "moves": {
+      "base": "0x090f3188",
+      "count": 1004,
+      "stride": 13,
+      "name": { "kind": "inline", "length": 13 }
+    },
+    "items": {
+      "base": "0x093c0000",
+      "count": 751,
+      "stride": 44,
+      "name": { "kind": "inline", "length": 14 }
+    },
+    "abilities": {
+      "base": "0x090e32c0",
+      "count": 282,
+      "stride": 17,
+      "name": { "kind": "inline", "length": 17 }
+    },
+    "locations": "vanilla"
+  },
+  "speciesData": {
+    "info": { "base": "0x097b98ec", "count": 1376 },
+    "dex": { "base": "0x098218f0", "count": 1375 },
+    "exp": { "base": "0x0915514c", "maxLevel": 100 }
+  },
+  "moveData": { "base": "0x091521d0", "count": 1004 },
+  "trainerTables": {
+    "trainers": { "base": "0x0823eac8", "count": 743 },
+    "classNames": { "base": "0x0823e558", "count": 107 },
+    "money": { "base": "0x0824f220", "count": 210 }
+  },
+  "fixture": "none"
+}

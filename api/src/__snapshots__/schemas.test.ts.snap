@@ -627,12 +627,22 @@ exports[`the closed enums of every resource are unchanged 1`] = `
     "header",
     "manual",
   ],
+  "status.game.moveData": [
+    "builtin",
+    "rom",
+    "unavailable",
+  ],
   "status.game.names.abilities": [
     "builtin",
     "rom",
     "unavailable",
   ],
   "status.game.names.items": [
+    "builtin",
+    "rom",
+    "unavailable",
+  ],
+  "status.game.names.locations": [
     "builtin",
     "rom",
     "unavailable",

@@ -1,1 +1,9 @@
-[]
+[
+  {
+    "profileId": "radical-red-4.1",
+    "sha1": "964f951a0fdaf209e4ea1344883ef0d557bb3a80",
+    "date": "2026-12-30",
+    "check": "hack",
+    "base": "firered-us-1.0"
+  }
+]

@@ -6,12 +6,28 @@ import {
   rateSignatureEvidence,
   type SignatureEvidence,
 } from "./evidence";
+import { speciesInfoTable } from "./hack-check";
 
 /** The fields of a built-in profile file that the release gate reads. */
 export interface ShippedProfile {
   readonly id: string;
   readonly name: string;
   readonly kind: string;
+  readonly extends?: string;
+  readonly dataFormat?: string;
+  readonly nameTables?: {
+    readonly abilities?: { readonly count: number } | string;
+  };
+  readonly speciesData?: {
+    readonly info?:
+      | {
+          readonly base:
+            | string
+            | { readonly ptr: string; readonly offset: string };
+          readonly count: number;
+        }
+      | string;
+  };
   readonly identify?: {
     readonly sha1: readonly string[];
     readonly crc32: readonly string[];
@@ -28,7 +44,8 @@ const LEVELS: readonly string[] = ["owner", "chain", "unconfirmed"];
 
 /**
  * Amendment 022 items 7 and 8. Returns every reason the release candidate or `v2.0.0` must not ship: an
- * unresolved failed owner check in a shipped profile's repo, a shipped official profile with signature words and a missing or wrong `signatureEvidence`, a stale ledger entry,
+ * built-in hack profile with a species info table and no passing hack check (amendment 023
+ * decision 6), an unresolved failed owner check in a shipped profile's repo, a shipped official profile with signature words and a missing or wrong `signatureEvidence`, a stale ledger entry,
  * an official built-in with no No-Intro CRC32 beside each SHA-1 (a broken chain), a held-back revision in
  * the built-in set, or release notes text that leaves out a profile that isn't `owner`.
  */
@@ -63,6 +80,18 @@ export function releaseGateProblems(
     ),
   );
   const expected = rateSignatureEvidence(rated, ledger);
+  for (const p of shipped.filter((q) => speciesInfoTable(q) !== null))
+    if (
+      !ledger.some(
+        (e) =>
+          e.check === "hack" &&
+          e.profileId === p.id &&
+          p.identify?.sha1.includes(e.sha1),
+      )
+    )
+      problems.push(
+        `${p.id} reads species info from ROM and has no passing hack check on the owner's ROM`,
+      );
 
   for (const p of signed) {
     const have = p.provenance?.signatureEvidence;

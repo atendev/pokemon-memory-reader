@@ -1,4 +1,5 @@
 import type { Bytes } from "../format/bytes";
+import { levelFromExperience } from "../format/gen3/growth";
 import type {
   Charmap,
   CharSet,
@@ -84,6 +85,7 @@ function gen3English(): ReferenceData {
         const dex = data.speciesData[species]?.dex ?? null;
         return dex !== null && dex <= LAST_NATIONAL_DEX ? dex : null;
       },
+      level: levelFromExperience,
     },
     moveData: {
       move(id) {
@@ -114,6 +116,8 @@ function gen1English(): ReferenceData {
       // A Gen 1 struct stores its own types and level, and the game has no gender or abilities.
       info: none,
       dex: (species) => data.dex[species] ?? null,
+      // A party struct stores its level, and the Gen 1 box decoder isn't built.
+      level: none,
     },
     moveData: {
       move(id) {
@@ -130,6 +134,8 @@ export function referenceData(
   language: string,
 ): ReferenceData | null {
   if (format === "gen1" && language === "en") return gen1English();
-  if (format === "gen3" && language === "en") return gen3English();
+  // CFRU keeps Gen 3's charmap, and a profile takes "vanilla" tables from Gen 3's data.
+  if ((format === "gen3" || format === "cfru") && language === "en")
+    return gen3English();
   return null;
 }

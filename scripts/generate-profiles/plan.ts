@@ -48,6 +48,9 @@ export interface GeneratorInput {
   readonly ledger: readonly LedgerEntry[];
 }
 
+/** Built-in profiles no decomp builds, which the owner writes from `find-rom-tables` output. The generator lists them and leaves their files alone. */
+export const HAND_WRITTEN: readonly string[] = ["radical-red-4.1"];
+
 /**
  * Everything `generate:profiles` writes, as a pure function of what it fetched. A held-back revision
  * adds a message and no file. A built revision whose chain is broken still fails the run.
@@ -106,7 +109,10 @@ export function planGeneration(input: GeneratorInput): {
   }
   files.set(
     "index.ts",
-    renderIndex([...resolved, ...gb].map((r) => r.definition.id)),
+    renderIndex([
+      ...[...resolved, ...gb].map((r) => r.definition.id),
+      ...HAND_WRITTEN,
+    ]),
   );
   files.set(NOTES_FILE, renderEvidenceNotes(noted));
   return { files, messages };

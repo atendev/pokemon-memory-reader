@@ -1,11 +1,14 @@
 export type SignatureEvidence = "owner" | "chain" | "unconfirmed";
 
-/** One passing signature check on the owner's retail ROM. Hashes only, never ROM bytes. */
+/** One passing check on the owner's ROM: a retail signature, or a hack's species table. Hashes only, never ROM bytes. */
 export interface LedgerEntry {
   readonly profileId: string;
   readonly sha1: string;
   /** `YYYY-MM-DD`, UTC. */
   readonly date: string;
+  /** Set on a hack check, with the official profile whose signature failed on the ROM (amendment 023). */
+  readonly check?: "hack";
+  readonly base?: string;
 }
 
 /**
@@ -38,9 +41,13 @@ function checkEntry(value: unknown, where: string): LedgerEntry {
   if (typeof value !== "object" || value === null || Array.isArray(value))
     throw new Error(`${where} is not an object`);
   const keys = Object.keys(value).sort();
-  if (keys.join() !== KEYS.join())
-    throw new Error(`${where} must have exactly ${KEYS.join(", ")}`);
-  const { profileId, sha1, date } = value as Record<string, unknown>;
+  const wanted = "check" in value ? [...KEYS, "base", "check"].sort() : KEYS;
+  if (keys.join() !== wanted.join())
+    throw new Error(`${where} must have exactly ${wanted.join(", ")}`);
+  const { profileId, sha1, date, check, base } = value as Record<
+    string,
+    unknown
+  >;
   if (typeof profileId !== "string" || profileId === "")
     throw new Error(`${where} has no profileId`);
   if (typeof sha1 !== "string" || !SHA1.test(sha1))
@@ -51,7 +58,11 @@ function checkEntry(value: unknown, where: string): LedgerEntry {
     new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) !== date
   )
     throw new Error(`${where} date is not a real YYYY-MM-DD date`);
-  return { profileId, sha1, date };
+  if (check === undefined) return { profileId, sha1, date };
+  if (check !== "hack") throw new Error(`${where} has an unknown check`);
+  if (typeof base !== "string" || base === "")
+    throw new Error(`${where} has no base profile`);
+  return { profileId, sha1, date, check, base };
 }
 
 /** Reads the committed ledger. Anything that is not a list of exact entries fails, so a bad hand edit never rates a profile. */

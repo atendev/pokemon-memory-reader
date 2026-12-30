@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test";
+import { fixtureProfiles } from "../../src/fixture/decode";
 import {
+  ROM_FIELDS,
   resolvePath,
   romDependentProblems,
+  romFieldsFor,
   romSource,
   unresolvedProblems,
   verifiedProblems,
@@ -153,5 +156,35 @@ describe("unresolved paths", () => {
     expect(
       verifiedProblems(["battle.opponent.trainers[9].name"], resources),
     ).toHaveLength(1);
+  });
+});
+
+describe("a hack profile's ROM fields", () => {
+  const hack = fixtureProfiles().get("radical-red-4.1");
+  const golden = {
+    party: { pokemon: [{ species: { id: 1, name: null }, level: 5 }] },
+  };
+
+  test("adds the fields of the tables the profile declares", () => {
+    expect(
+      verifiedProblems(
+        ["party.pokemon[0].species.name"],
+        golden,
+        romFieldsFor(hack),
+      ).join(),
+    ).toContain("the species ROM table");
+    expect(
+      verifiedProblems(
+        ["party.pokemon[0].species.id"],
+        golden,
+        romFieldsFor(hack),
+      ),
+    ).toEqual([]);
+  });
+
+  test("leaves an official profile's names verifiable", () => {
+    expect(romFieldsFor(fixtureProfiles().get("emerald-us-1.0"))).toEqual(
+      ROM_FIELDS,
+    );
   });
 });
