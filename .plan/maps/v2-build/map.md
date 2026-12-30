@@ -2,7 +2,7 @@
 
 ## Destination
 
-Pokemon Memory Reader v2.0.0 is published through the release pipeline from the v2-rebuild spec. That means `RELEASING.md` passes for the `v2.0.0` tag and the program, the bridges and `@pokemon-memory-reader/api` are all released. Every feature the spec includes for v2.0 ships, and `beta` and `rc` prereleases mark the milestones on the way.
+Every format and emulator the v2.0 spec includes works in the app, including Gen 1, Gen 2, Radical Red and BizHawk. Releasing is covered by the [npm publish](../npm-publish/map.md) map.
 
 ## Notes
 
@@ -11,7 +11,7 @@ Pokemon Memory Reader v2.0.0 is published through the release pipeline from the 
 - **Execution.** The owner runs this map with the wayfinder-master skill. It uses `wayfinder/v2-build-master`, cut from `wayfinder/v2-rebuild-master`. Children implement with `tdd`. A ticket is done when its acceptance criteria pass in CI and the audit approves.
 - **Main stays untouched.** At every batch merge, answer "Keep it on the master branch". Only the final release ticket merges to `main`.
 - **Build order.** Skeleton and CI first, then a tracer: mGBA bridge, adapter, Emerald profile, Gen 3 party decoder, `/api/v2/party` and `status`, and a basic Party screen in a compiled executable. After that comes the rest of Gen 3, then RetroArch, the full viewer and icons, and `v2.0.0-beta.1`. Gen 1 and Gen 2, CFRU and hack profiles, BizHawk, the release candidate and `v2.0.0` follow, in that order.
-- **No ROMs or emulators yet.** The owner has none on hand for now. AFK tickets test against synthetic buffers, the TypeScript fake bridge, and the Lua core under stock Lua. HITL tickets that need a real emulator, ROM or capture wait until the owner says they're available. Never commit a ROM or ROM bytes.
+- **ROMs.** The owner can get any ROM asked for. Tickets test against synthetic data until [Verify against real games](./tickets/148-verify-new-formats-on-real-games.md). Never commit a ROM or ROM bytes.
 - **Tooling.** Tooling is already decided in the spec: Bun workspaces (`server/`, `viewer/`, `api/`, `internal/`, `bridges/`), `bun test`, `tsc --noEmit` strict, Biome, and `ci.yml` as defined in the release pipeline decision.
 - **Bridge tests.** CI runs the shared Lua protocol core under stock Lua with a fake shim and drives it from Bun tests over TCP. Emulator shims get a HITL smoke test in the real emulator.
 - Domain terms live in `/CONTEXT.md`. Keep using them.
@@ -159,16 +159,6 @@ Pokemon Memory Reader v2.0.0 is published through the release pipeline from the 
 
 ## Not yet specified
 
-- The `v2.0.0-beta.1` cut itself: tagging, the first real run of the release pipeline, per-OS archives and the API package on npm. The workflows are tickets [`release.yml` and per-OS archives](./tickets/089-release-workflow.md) and [npm publishing workflow for the API package](./tickets/090-npm-publishing-workflow.md). The cut waits on those, on the viewer tickets (the shell and the four screens), and on the owner's MIT reading from [046](./tickets/046-bun-mit-terms-text.md). The cut also drops the README intro line that says v2 doesn't run yet (surfaced by [107](./tickets/107-readme-update-check.md)).
-- Gen 1 and Gen 2 data formats, including Gen 1-2 boxes from SRAM. The shapes are decided by [What shapes do `player` and `bag` have?](./tickets/017-player-and-bag-shapes.md). They are sequenced after the Gen 3 resources land, so the shared patterns are known first.
-- CFRU and other hack profiles: name tables, species data, trainer B's ID, which CFRU keeps in `ExtensionState.trainerBTrainerId` (surfaced by [100](./tickets/100-spec-prize-money-two-opponent-text.md)), the `RHHEXP` refusal (which also wires `expansion_rom` into `/manual-picks` from [ticket 074](./tickets/074-manual-picks.md)), and the `find-rom-tables` script. The party is plain per [ticket 060](./tickets/060-radical-red-plain-pokemon-layout.md), the `cfru` box decoder (layout known from [061](./tickets/061-cfru-box-storage-layout.md); PP for boxed mons still to pick), which also waits on [How is the species-info layout confirmed, and does the signature still catch CFRU builds without DPE?](./tickets/023-cfru-species-layout-and-signature.md).
-- The BizHawk bridge, which also adds `bizhawk.lua` to the smoke script's bridge list and wires its adapter into the selector from [ticket 080](./tickets/080-adapter-selector-and-adapters-route.md). It depends on whether the owner has a Windows machine for smoke tests. It also depends on whether BizHawk on Linux ships LuaSocket and whether its sockets poll while paused ([Emulator Lua runtimes](./tickets/003-emulator-lua-runtimes.md)).
-- Fixture capture and tier-1 verification for each data format, once [the fixture file format](./tickets/091-slice-adapter-and-fixtures.md) and [capture tool](./tickets/092-fixture-capture-tool.md) exist. It hangs on which of the primary ROMs the owner has (Red US 1.0, Crystal US 1.1, Emerald, FireRed and Ruby US 1.0) and on a CFRU hack. A real RetroArch smoke test is also a later HITL ticket.
-- The release candidate, the `RELEASING.md` run for `v2.0.0`, and the merge to `main`. Whichever ticket creates `RELEASING.md` also adds its LGPL lines (no added terms, and the Bun upgrade steps), surfaced by [ticket 048](./tickets/048-lgpl-notices-about-relinking.md). It also moves the open-enum baseline step out of `docs/open-enums.md`, surfaced by [ticket 058](./tickets/058-open-enum-meaning-records.md). Waits on [What happens to signatures for revisions the owner doesn't own?](./tickets/022-unowned-revision-signatures.md).
-- A loader that treats a profile's ROM tables as missing for fixture tests (surfaced by [091](./tickets/091-slice-adapter-and-fixtures.md)). It waits on the first ROM-dependent decoder fixture, such as battle trainers.
-- Viewer notes for an expansion-ROM refusal and for missing ROM access, with a core suggestion (surfaced by [096](./tickets/096-viewer-identification-notes.md)). They wait on the tickets that report `status.rom.expansion` and the ROM-access state, which sit in the CFRU and RetroArch fog.
-- Extend `ROM_FIELDS` in `server/test/support/golden-checks.ts` for CFRU hack species and name tables (surfaced by [115](./tickets/115-fixture-and-golden-coverage-guard.md)). It waits on the CFRU decoder tickets in the CFRU and hack-profile fog.
-
 ## Out of scope
 
 - Everything the v2-rebuild map rules out of scope: Gen 4 and later, memory writes, v1 maintenance, package-manager distribution and code signing, and expansion hacks.
@@ -176,3 +166,4 @@ Pokemon Memory Reader v2.0.0 is published through the release pipeline from the 
 - [Viewer update banner](./tickets/095-viewer-update-banner.md): covered by the global banner in [Viewer Settings and About screens](./tickets/085-viewer-settings-and-about.md).
 - [Owner wizard for the first npm publish](./tickets/114-first-npm-publish-wizard.md): npm publishing moved to its own map, by the owner's choice.
 - New features or API changes that the v2-rebuild spec doesn't include. Those go into a v2.x map after release.
+- The beta, release candidate and `v2.0.0` releases and the merge to `main`: moved to the [npm publish](../npm-publish/map.md) map.
