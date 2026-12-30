@@ -99,27 +99,3 @@ describe("anonymize gen3", () => {
     expect(after.subarray(BATTLE_MON_SIZE).every((b) => b === 0)).toBe(true);
   });
 });
-
-describe("anonymize gen1", () => {
-  test("leaves a filler trainer ID alone, since XORing it would reveal the key", () => {
-    for (const filler of [0x00, 0xff]) {
-      const bytes = new Uint8Array(2).fill(filler);
-      anonymize(
-        "gen1",
-        {
-          regions: [{ domain: "wram", offset: 0, bytes }],
-          located: [
-            {
-              part: "player",
-              name: "id",
-              at: { domain: "wram", offset: 0 },
-              length: 2,
-            },
-          ],
-        },
-        KEY,
-      );
-      expect([...bytes]).toEqual([filler, filler]);
-    }
-  });
-});

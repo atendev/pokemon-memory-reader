@@ -18,7 +18,7 @@ import {
   type AnonymizableFormat,
   anonymize,
   canAnonymize,
-  recoverKey,
+  recoverGen3Key,
 } from "./anonymize";
 import { captureMemory } from "./capture";
 import { decodeFixture, decodeSequence, fixtureProfiles } from "./decode";
@@ -345,7 +345,9 @@ async function appendCapture(
       anonymize(
         request.anonymize,
         memory,
-        previous ? recoverKey(request.anonymize, memory, previous) : undefined,
+        request.anonymize === "gen3" && previous
+          ? recoverGen3Key(memory, previous)
+          : undefined,
       );
     }
     regions = memory.regions;

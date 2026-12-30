@@ -90,8 +90,8 @@ function ownedRed() {
   return memory;
 }
 
-function ownedCrystal() {
-  const party = gen2Party([CYNDAQUIL]);
+function ownedCrystal(species = CYNDAQUIL.species) {
+  const party = gen2Party([{ ...CYNDAQUIL, species }, CYNDAQUIL]);
   party.otNames.set(text(OWNER));
   const wram = new Uint8Array(0x8000);
   [
@@ -134,10 +134,47 @@ describe("fixture capture --anonymize on Gen 1 and Gen 2", () => {
     expect(mon.nickname).toBe("BLAZE");
   });
 
+  // Anything that depends on the owner's ID would let a known ID elsewhere in memory reveal it.
+  test("the file is the same whatever the owner's ID is", async () => {
+    const red = (ownerId: number) => {
+      const memory = redMemory();
+      put(memory, "wPlayerID", [ownerId >> 8, ownerId & 0xff]);
+      const mon = { ...own, otId: ownerId };
+      put(memory, "wPartyMons", gen1Party([mon]).mons);
+      for (const name of ["wBoxCount", "sBox2", "sBox12"] as const)
+        put(memory, name, boxBytes([mon]));
+      // Outside a battle this memory holds the map's wild Pokemon, which anyone can look up.
+      put(memory, "wEnemyMons", new Uint8Array(6 * 44).fill(20));
+      return memory;
+    };
+    const regions = async (slug: string, ownerId: number) => {
+      await capture("red-us-1.0", slug, red(ownerId), "--anonymize");
+      const path = join(out, "red-us-1.0", `${slug}.fixture.json`);
+      return (await loadFixture(path)).regions;
+    };
+
+    expect(await regions("a", OWNER_ID)).toEqual(await regions("b", 777));
+  });
+
+  test("another trainer's Pokemon stays another trainer's", async () => {
+    const memory = ownedRed();
+    put(memory, "wPartyMons", gen1Party([{ ...own, otId: 48926 }]).mons);
+    await capture("red-us-1.0", "traded", memory, "--anonymize");
+
+    const golden = await loadGolden(
+      join(out, "red-us-1.0", "traded.expected.draft.json"),
+    );
+    // biome-ignore lint/suspicious/noExplicitAny: a golden's resources are untyped JSON.
+    const resources = golden.resources as any;
+    const [mon] = resources.party.pokemon;
+    expect(mon.ot.id).not.toBe(48926);
+    expect(mon.ot.id).not.toBe(resources.player.trainerId);
+  });
+
   test.each([
     ["red-us-1.0", ownedRed],
     ["crystal-us-1.1", ownedCrystal],
-  ])("an appended %s frame reuses frame 0's key", async (profile, memory) => {
+  ])("an appended %s frame writes the same IDs", async (profile, memory) => {
     for (let frame = 0; frame < 2; frame++)
       expect(
         await capture(profile, "walk", memory(), "--anonymize", "--append"),
@@ -148,4 +185,20 @@ describe("fixture capture --anonymize on Gen 1 and Gen 2", () => {
     );
     expect(second).toEqual(first);
   });
+});
+
+test("a new Gen 2 lead Pokemon patches no ID in an appended frame", async () => {
+  for (const species of [CYNDAQUIL.species, 158])
+    await capture(
+      "crystal-us-1.1",
+      "walk",
+      ownedCrystal(species),
+      "--anonymize",
+      "--append",
+    );
+
+  const path = join(out, "crystal-us-1.1", "walk.sequence.json");
+  const sequence = await loadSequence(path);
+  // The species byte in the list and the one in the struct.
+  expect(sequence.frames[1]?.patches).toHaveLength(2);
 });
