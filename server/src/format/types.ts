@@ -128,6 +128,8 @@ export interface SpeciesInfo {
   readonly genderRatio: number;
   readonly growthRate: number;
   readonly abilities: readonly [number, number];
+  /** CFRU only. 0 when the species has none. */
+  readonly hiddenAbility?: number;
   /** Raw type IDs. Each format maps them through its own type table (amendment 016 §3). */
   readonly types: readonly [number, number];
 }

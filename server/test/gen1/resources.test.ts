@@ -152,6 +152,14 @@ describe("Gen 1 boxes", () => {
     });
   });
 
+  test("Gen 1 boxes store PP, so it is always a number", () => {
+    const moves = Boxes.parse(value(run(redMemory(), boxes))).boxes.flatMap(
+      (box) => box.slots.flatMap((mon) => mon?.moves ?? []),
+    );
+    expect(moves.length).toBeGreaterThan(0);
+    expect(moves.every((move) => typeof move.pp === "number")).toBe(true);
+  });
+
   test("a saved box that can't be read is unreadable on its own", () => {
     const saved = Array.from({ length: 12 }, (_, i) => `box${i}`);
     const result = Boxes.parse(value(run(redMemory(), boxes, saved)));

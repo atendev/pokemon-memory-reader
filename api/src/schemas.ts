@@ -140,7 +140,12 @@ export const Move = z.looseObject({
   id: z.int(),
   name: z.string().nullable(),
   type: Type.nullable(),
-  pp: z.int(),
+  pp: z
+    .int()
+    .nullable()
+    .describe(
+      "Current PP. null for a boxed Pokémon of a data format whose box record stores none (CFRU).",
+    ),
   maxPp: z.int().nullable(),
   ppUps: z.int().min(0).max(3),
 });

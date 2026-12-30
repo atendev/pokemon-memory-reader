@@ -9,7 +9,7 @@ import type {
   BattleField,
   BattleOutcome,
 } from "@pokemon-memory-reader/api/types";
-import type { Profile } from "../../profile/schema";
+import type { ProfileAddress } from "@pokemon-memory-reader/internal/memory";
 import type {
   BattleFrame,
   BattleTick,
@@ -25,9 +25,19 @@ import {
   ok,
   type ResourceDecoder,
   type Result,
+  type TrainerFill,
 } from "../types";
-import { decodeBoxMon, decodePartyMon, ref, speciesTypes, status } from "./mon";
+import {
+  decodeBoxMon,
+  decodePartyMon,
+  type MonRules,
+  ref,
+  speciesTypes,
+  status,
+  typeOf,
+} from "./mon";
 import { GEN3_CONSTANT_DEFAULTS } from "./profile";
+import type { Gen3Family } from "./save";
 import { PARTY_MAX, PARTY_MON } from "./structs";
 import { gen3Trainers } from "./trainers";
 
@@ -137,6 +147,32 @@ export function gen3Outcome(raw: number): BattleOutcome {
   return OUTCOMES[raw & OUTCOME_MASK] ?? "unknown";
 }
 
+/** What differs between the formats that share these battle globals. */
+export interface BattleRules {
+  readonly typeFlags: {
+    readonly double: number;
+    readonly trainer: number;
+    /** Either of the partner bits. */
+    readonly partner: number;
+    readonly twoOpponents: number;
+    /** The battle types whose table-derived `Trainer` fields stay null. */
+    readonly tableless: number;
+  };
+  weather(raw: number): BattleField["weather"];
+  /** The terrain byte, for a format that has terrain. */
+  readonly terrain?: {
+    readonly at: ProfileAddress;
+    value(raw: number): BattleField["terrain"];
+  };
+  /** The layers a side's `spikesAmount` byte holds. */
+  spikesLayers(raw: number): number;
+  readonly typeOf: MonRules["typeOf"];
+  /** A 100-byte record, without the party block. Null for an empty slot. */
+  readonly decodeStored: typeof decodeBoxMon;
+  readonly decodeParty: typeof decodePartyMon;
+  readonly trainers: TrainerFill<Gen3Family>;
+}
+
 interface ProbeRegions {
   readonly [name: string]: Region;
   readonly flag: Region;
@@ -157,7 +193,7 @@ interface FrameRegions extends ProbeRegions {
   readonly sideTimers: Region;
 }
 
-const probeRegions = (profile: Profile<"gen3">): ProbeRegions => {
+const probeRegions = (profile: Gen3Family): ProbeRegions => {
   const { gMain, gBattleOutcome } = profile.addresses;
   return {
     flag: region(
@@ -174,7 +210,10 @@ const probeRegions = (profile: Profile<"gen3">): ProbeRegions => {
   };
 };
 
-const frameRegions = (profile: Profile<"gen3">): FrameRegions => {
+const frameRegions = (
+  profile: Gen3Family,
+  rules: BattleRules,
+): FrameRegions => {
   const a = profile.addresses;
   return {
     ...probeRegions(profile),
@@ -199,6 +238,7 @@ const frameRegions = (profile: Profile<"gen3">): FrameRegions => {
     ),
     sideStatuses: region(a.gSideStatuses, 4),
     sideTimers: region(a.gSideTimers, 2 * SIDE_TIMER_SIZE),
+    ...(rules.terrain && { terrain: region(rules.terrain.at, 1) }),
   };
 };
 
@@ -217,9 +257,12 @@ function side(
   timers: Bytes,
   index: number,
   spikesOffset: number,
+  rules: BattleRules,
 ) {
   const has = (bit: number) => (statuses & bit) !== 0;
-  const spikesAmount = timers.u8(index * SIDE_TIMER_SIZE + spikesOffset);
+  const spikesAmount = rules.spikesLayers(
+    timers.u8(index * SIDE_TIMER_SIZE + spikesOffset),
+  );
   return {
     reflect: has(SIDE.reflect),
     lightScreen: has(SIDE.lightScreen),
@@ -238,7 +281,8 @@ function decodeBattler(
   position: number,
   owner: Battler["owner"],
   partySlot: number | null,
-  ctx: DecodeContext<Profile<"gen3">>,
+  ctx: DecodeContext<Gen3Family>,
+  rules: BattleRules,
 ): Battler | null {
   const speciesId = mon.u16le(BATTLE_MON.species);
   if (speciesId === 0) return null;
@@ -283,11 +327,12 @@ function decodeBattler(
 
   // The struct's own types, so a Transformed mon shows the copied ones. The species table covers a struct with a type ID outside the table.
   const info = ctx.speciesData.info(speciesId);
-  const structTypes = speciesTypes([
-    mon.u8(BATTLE_MON.types),
-    mon.u8(BATTLE_MON.types + 1),
-  ]);
-  const types = structTypes ?? (info ? speciesTypes(info.types) : null);
+  const structTypes = speciesTypes(
+    [mon.u8(BATTLE_MON.types), mon.u8(BATTLE_MON.types + 1)],
+    rules.typeOf,
+  );
+  const types =
+    structTypes ?? (info ? speciesTypes(info.types, rules.typeOf) : null);
 
   return {
     position,
@@ -343,19 +388,22 @@ function staleBattler(slices: Slices<FrameRegions>): string | undefined {
 
 function decodeFrame(
   slices: Slices<FrameRegions>,
-  ctx: DecodeContext<Profile<"gen3">>,
+  ctx: DecodeContext<Gen3Family>,
+  rules: BattleRules,
 ): Result<BattleFrame> {
   const typeFlags = slices.typeFlags.u32le(0);
-  const isTrainer = (typeFlags & TYPE.trainer) !== 0;
-  const isDouble = (typeFlags & TYPE.double) !== 0;
-  const hasPartner =
-    (typeFlags & (TYPE.multi | TYPE.inGamePartner)) !== 0 && isDouble;
+  const bits = rules.typeFlags;
+  // Only a format with terrain declares the region.
+  const { terrain } = slices as Readonly<Record<string, Bytes | undefined>>;
+  const isTrainer = (typeFlags & bits.trainer) !== 0;
+  const isDouble = (typeFlags & bits.double) !== 0;
+  const hasPartner = (typeFlags & bits.partner) !== 0 && isDouble;
 
   // Bit 15 is `BATTLE_TYPE_GHOST` in pokefirered, so only a profile with a trainer B symbol reads it as two opponents.
   const twoOpponents =
     isTrainer &&
     ctx.profile.addresses.gTrainerBattleOpponent_B !== undefined &&
-    (typeFlags & TYPE.twoOpponents) !== 0;
+    (typeFlags & bits.twoOpponents) !== 0;
   const monAt = (battler: number): Bytes =>
     slices.mons.sub(battler * BATTLE_MON.size, BATTLE_MON.size);
   const partyIndex = (battler: number): number =>
@@ -376,6 +424,7 @@ function decodeFrame(
         owner(position),
         slot(position),
         ctx,
+        rules,
       );
       return battler === null ? [] : [battler];
     });
@@ -402,9 +451,9 @@ function decodeFrame(
     // A wild battle lists only the wild mons on the field (spec §7.8).
     if (!isTrainer && !onField.has(slot)) continue;
     const bytes = slices.enemyParty.sub(slot * PARTY_MON.size, PARTY_MON.size);
-    const stored = decodeBoxMon(bytes, ctx);
+    const stored = rules.decodeStored(bytes, ctx);
     if (stored.ok && stored.value === null) continue;
-    const decoded = decodePartyMon(bytes, ctx);
+    const decoded = rules.decodeParty(bytes, ctx);
     if (!decoded.ok)
       return fail(`opponent party slot ${slot}: ${decoded.reason}`);
     party.push({
@@ -429,7 +478,7 @@ function decodeFrame(
     : twoOpponents
       ? [slices.opponentA.u16le(0), slices.opponentB.u16le(0)]
       : [slices.opponentA.u16le(0)];
-  const tableless = (typeFlags & TABLELESS_TYPES) !== 0;
+  const tableless = (typeFlags & bits.tableless) !== 0;
   const spikesOffset =
     ctx.profile.constants.sideTimerSpikesOffset ??
     GEN3_CONSTANT_DEFAULTS.sideTimerSpikesOffset;
@@ -455,11 +504,11 @@ function decodeFrame(
       ),
     },
     field: {
-      weather: weather(slices.weather.u16le(0)),
-      terrain: null,
+      weather: rules.weather(slices.weather.u16le(0)),
+      terrain: terrain ? (rules.terrain?.value(terrain.u8(0)) ?? null) : null,
       sides: {
-        player: side(statuses[0], slices.sideTimers, 0, spikesOffset),
-        opponent: side(statuses[1], slices.sideTimers, 1, spikesOffset),
+        player: side(statuses[0], slices.sideTimers, 0, spikesOffset, rules),
+        opponent: side(statuses[1], slices.sideTimers, 1, spikesOffset, rules),
       },
     },
     ...(tableless && { tableDerived: false as const }),
@@ -467,7 +516,7 @@ function decodeFrame(
   });
 }
 
-const probe: ResourceDecoder<Profile<"gen3">, ProbeRegions, BattleProbe> = {
+const probe: ResourceDecoder<Gen3Family, ProbeRegions, BattleProbe> = {
   regions: probeRegions,
   decode({ flag, outcome }) {
     return ok(
@@ -478,25 +527,38 @@ const probe: ResourceDecoder<Profile<"gen3">, ProbeRegions, BattleProbe> = {
   },
 };
 
-const frame: ResourceDecoder<Profile<"gen3">, FrameRegions, BattleTick> = {
-  regions: frameRegions,
-  decode(slices, ctx) {
-    if (!flagSet(slices.flag))
-      return ok({
-        flag: "clear",
-        outcome: gen3Outcome(slices.outcome.u8(0)),
-      });
-    return ok({ flag: "set", frame: decodeFrame(slices, ctx) });
-  },
-};
-
 /**
- * The Gen 3 and CFRU-neutral battle reader: `gMain.inBattle` as the flag, then the battle globals
+ * The battle reader over the Gen 3 battle globals: `gMain.inBattle` as the flag, then the globals
  * while it is set (spec §6.4, §7.8). `gBattleOutcome` is read in the cycle the flag reads clear
  * because the globals stay stale after a battle.
  */
-export const gen3Battle: BattleDecoder<Profile<"gen3">> = {
-  probe,
-  frame,
+export function battleDecoder(rules: BattleRules): BattleDecoder<Gen3Family> {
+  const frame: ResourceDecoder<Gen3Family, FrameRegions, BattleTick> = {
+    regions: (profile) => frameRegions(profile, rules),
+    decode(slices, ctx) {
+      if (!flagSet(slices.flag))
+        return ok({
+          flag: "clear",
+          outcome: gen3Outcome(slices.outcome.u8(0)),
+        });
+      return ok({ flag: "set", frame: decodeFrame(slices, ctx, rules) });
+    },
+  };
+  return { probe, frame, trainers: rules.trainers };
+}
+
+export const gen3Battle = battleDecoder({
+  typeFlags: {
+    double: TYPE.double,
+    trainer: TYPE.trainer,
+    partner: TYPE.multi | TYPE.inGamePartner,
+    twoOpponents: TYPE.twoOpponents,
+    tableless: TABLELESS_TYPES,
+  },
+  weather,
+  spikesLayers: (raw) => raw,
+  typeOf,
+  decodeStored: decodeBoxMon,
+  decodeParty: decodePartyMon,
   trainers: gen3Trainers,
-};
+});

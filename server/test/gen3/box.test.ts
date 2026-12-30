@@ -289,3 +289,10 @@ describe("empty and corrupt slots", () => {
     expect(Boxes.safeParse(boxes).success).toBe(true);
   });
 });
+
+test("a Gen 3 box stores PP, so it is always a number", () => {
+  const moves = slotOf(0, 0, {
+    slots: { 0: { 0: encodeMon(treecko) } },
+  })?.moves;
+  expect(moves?.map((move) => typeof move.pp)).toEqual(["number", "number"]);
+});

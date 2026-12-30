@@ -1,15 +1,25 @@
 import type { StatusResource } from "@pokemon-memory-reader/api/schemas";
-import { identificationNotes, missingFieldNotes } from "./notes";
+import {
+  identificationNotes,
+  missingFieldNotes,
+  romAccessNotes,
+} from "./notes";
 import { FOOTNOTE, MUTED } from "./ui";
 
 /** The notes about how sure identification is and which fields the profile can't read. Shows nothing when there are none. */
 export function IdentificationNotes({
   game,
+  rom = null,
 }: {
   game: StatusResource["game"] | undefined;
+  rom?: StatusResource["rom"];
 }) {
   if (!game) return null;
-  const notes = [...identificationNotes(game), ...missingFieldNotes(game)];
+  const notes = [
+    ...identificationNotes(game),
+    ...missingFieldNotes(game),
+    ...romAccessNotes(rom),
+  ];
   if (notes.length === 0) return null;
   return (
     <ul

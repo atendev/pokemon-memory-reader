@@ -42,7 +42,10 @@ function romOf({ adapter, identification }: StatusInputs) {
     crc32: game.crc32,
     sha1: game.sha1,
     contentName: game.contentName ?? null,
-    expansion: null,
+    expansion:
+      identification?.kind === "unidentified"
+        ? (identification.expansion ?? null)
+        : null,
   };
 }
 

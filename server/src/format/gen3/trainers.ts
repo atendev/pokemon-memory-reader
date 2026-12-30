@@ -1,5 +1,4 @@
 import type { Trainer } from "@pokemon-memory-reader/api/schemas";
-import type { Profile } from "../../profile/schema";
 import type { BattleFrame } from "../../resource/battle-tracker";
 import type { Bytes } from "../bytes";
 import { type Region, region } from "../regions";
@@ -11,7 +10,7 @@ import type {
 } from "../types";
 import { ref } from "./mon";
 import { GEN3_CONSTANT_DEFAULTS } from "./profile";
-import { at } from "./save";
+import { at, type Gen3Family } from "./save";
 import { PLAYER } from "./structs";
 
 /** `struct Trainer` in pokeemerald (`include/data.h`): 40 bytes with the class at +1, a 12-byte name at +4 and four u16 starting items at +0x10. */
@@ -29,7 +28,7 @@ const CLASS_NAME_SIZE = 13;
 /** Each `gTrainerMoneyTable` entry is a class ID and a value byte, padded to `constants.trainerMoneyEntrySize` (2 in Emerald and FireRed, 4 in Ruby and Sapphire). The table ends at a class ID of 0xFF. */
 const MONEY_TERMINATOR = 0xff;
 
-type Gen3Profile = Profile<"gen3">;
+type Gen3Profile = Gen3Family;
 type Tables = Gen3Profile["trainerTables"];
 
 const moneyEntrySize = (profile: Gen3Profile): number =>

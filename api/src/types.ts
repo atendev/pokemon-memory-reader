@@ -112,7 +112,8 @@ export type Move = {
   id: number;
   name: string | null;
   type: Type | null;
-  pp: number;
+  /** Current PP. null for a boxed Pokémon of a data format whose box record stores none (CFRU). */
+  pp: number | null;
   maxPp: number | null;
   /** 0 to 3. */
   ppUps: number;
