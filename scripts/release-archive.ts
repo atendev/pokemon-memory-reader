@@ -15,7 +15,7 @@ import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { crc32, deflateRawSync } from "node:zlib";
 import { DEFAULT_SETTINGS } from "@pokemon-memory-reader/internal/config";
-import { BRIDGE_NAMES, generateBridges } from "../server/src/bridges";
+import { generateBridges } from "../server/src/bridges";
 import { appendSums, parseSums, sha256File } from "./lgpl-sources";
 
 export const PROGRAM = "pokemon-memory-reader";
@@ -347,13 +347,11 @@ export async function main(args: string[]): Promise<number> {
         return 2;
       }
       // The release copies carry the default endpoints. The running program regenerates them for the user's own settings.
-      const bridges = await generateBridges({
-        mgba: DEFAULT_SETTINGS.adapters.mgba,
-      });
+      const bridges = await generateBridges(DEFAULT_SETTINGS.adapters);
       mkdirSync(resolve(out), { recursive: true });
-      for (const name of BRIDGE_NAMES) {
+      for (const [name, source] of Object.entries(bridges)) {
         const file = join(resolve(out), `${name}.lua`);
-        writeFileSync(file, bridges[name]);
+        writeFileSync(file, source);
         console.log(file);
       }
       return 0;

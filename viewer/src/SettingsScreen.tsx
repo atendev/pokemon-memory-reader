@@ -190,8 +190,9 @@ function ToggleInput({
 }
 
 /** Shown while the script the emulator loaded was made for an endpoint that has since changed. */
-export const STALE_SCRIPT_TEXT =
-  "The script loaded in the emulator was made for the old endpoint. Load mgba.lua again.";
+export function staleScriptText(adapter: string): string {
+  return `The script loaded in the emulator was made for the old endpoint. Load ${adapter}.lua again.`;
+}
 
 export const PROBE_TEXT: Readonly<Record<string, string>> = {
   live: "Connected",
@@ -251,7 +252,7 @@ export function AdapterList({
                 </p>
                 {adapter.scriptStale ? (
                   <p className={ADAPTER_NOTE} role="status">
-                    {STALE_SCRIPT_TEXT}
+                    {staleScriptText(adapter.id)}
                   </p>
                 ) : null}
               </div>

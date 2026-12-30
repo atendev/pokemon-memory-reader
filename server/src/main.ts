@@ -1,13 +1,18 @@
 import { spawn } from "node:child_process";
 import { join } from "node:path";
-import { hostRejection } from "../../bridges/src/host";
 import viewer from "../../viewer/src/index.html";
 import { LGPL_COMPONENTS } from "../../viewer/src/lgpl";
 import { createBridgeAdapter } from "./adapter/bridge/adapter";
 import { PROTOCOL } from "./adapter/bridge/constants";
 import { createRetroArchAdapter } from "./adapter/retroarch/adapter";
 import { createSelector } from "./adapter/selector";
-import { type BridgeEndpoint, generateBridges } from "./bridges";
+import {
+  BRIDGE_LABELS,
+  BRIDGE_NAMES,
+  type BridgeEndpoint,
+  type BridgeName,
+  generateBridges,
+} from "./bridges";
 import { buildCommit, buildTarget, versionLine } from "./build-info";
 import { type Command, parseArgs, USAGE } from "./cli";
 import { systemClock } from "./clock";
@@ -120,11 +125,18 @@ async function run(
   );
 
   // A host the script can't carry must not stop the program.
-  let bridges: Readonly<Record<string, string>> = {};
-  const { host } = settings.adapters.mgba;
-  if (hostRejection(host) === null)
-    bridges = await generateBridges({ mgba: settings.adapters.mgba });
-  else log.warn(`the mGBA bridge can't be written for the host ${host}`);
+  const warnUnwritten = (
+    made: Partial<Record<BridgeName, string>>,
+    endpoints: Readonly<Record<BridgeName, BridgeEndpoint>>,
+  ): void => {
+    for (const name of BRIDGE_NAMES)
+      if (made[name] === undefined)
+        log.warn(
+          `the ${BRIDGE_LABELS[name]} bridge can't be written for the host ${endpoints[name].host}`,
+        );
+  };
+  let bridges = await generateBridges(settings.adapters);
+  warnUnwritten(bridges, settings.adapters);
   await installBridges(dataFolder, bridges, log);
 
   const icons = createIconService({
@@ -138,20 +150,14 @@ async function run(
   const adapterDeps = { clock: systemClock, log };
   const selector = createSelector({
     create: (id) =>
-      id === "mgba"
-        ? createBridgeAdapter(
-            "mgba",
-            config.applied().adapters.mgba,
+      id === "retroarch"
+        ? createRetroArchAdapter(
+            config.applied().adapters.retroarch,
             adapterDeps,
           )
-        : id === "retroarch"
-          ? createRetroArchAdapter(
-              config.applied().adapters.retroarch,
-              adapterDeps,
-            )
-          : null,
+        : createBridgeAdapter(id, config.applied().adapters[id], adapterDeps),
     endpoint: (id) => config.applied().adapters[id],
-    scripted: ["mgba"],
+    scripted: BRIDGE_NAMES,
     pin: settings.adapter,
     clock: systemClock,
     log,
@@ -229,30 +235,42 @@ async function run(
     );
   }
   console.log(`Viewer: ${url}`);
-  if (bridges.mgba !== undefined)
+  for (const name of BRIDGE_NAMES) {
+    if (bridges[name] === undefined) continue;
     console.log(
-      `mGBA bridge: ${join(dataFolder, "bridges", "mgba.lua")} or ${url}/bridges/mgba.lua`,
+      `${BRIDGE_LABELS[name]} bridge: ${join(dataFolder, "bridges", `${name}.lua`)} or ${url}/bridges/${name}.lua`,
     );
+  }
   if (settings.openBrowser) openInBrowser(url);
   // The server is listening, so the check never delays startup.
   update.start();
 
   // One regeneration at a time, so two quick endpoint edits land in order.
   let regenerating: Promise<void> = Promise.resolve();
-  const regenerateBridges = (endpoint: BridgeEndpoint): Promise<void> => {
+  const regenerateBridges = (
+    endpoints: Readonly<Record<BridgeName, BridgeEndpoint>>,
+  ): Promise<void> => {
     regenerating = regenerating.then(async () => {
       try {
-        const next = await generateBridges({ mgba: endpoint });
-        if (next.mgba === bridges.mgba) return;
+        const made = await generateBridges(endpoints);
+        warnUnwritten(made, endpoints);
+        const changed = BRIDGE_NAMES.filter(
+          (name) => made[name] !== undefined && made[name] !== bridges[name],
+        );
+        if (changed.length === 0) return;
+        // A bridge that can't be written for its new host keeps the old script.
+        const next = { ...bridges, ...made };
         // Installed before served, so whoever sees the new script finds the same one on disk.
         await installBridges(dataFolder, next, log);
         bridges = next;
-        log.info("regenerated the mGBA bridge for its new endpoint", {
-          ...endpoint,
-        });
+        for (const name of changed)
+          log.info(
+            `regenerated the ${BRIDGE_LABELS[name]} bridge for its new endpoint`,
+            { ...endpoints[name] },
+          );
       } catch (error) {
-        // The old script stays served.
-        log.warn("could not regenerate the mGBA bridge", { error });
+        // The old scripts stay served.
+        log.warn("could not regenerate the bridges", { error });
       }
     });
     return regenerating;
@@ -263,7 +281,7 @@ async function run(
     if (changed.includes("adapter")) selector.setPin(live.adapter);
     if (changed.includes("adapters")) {
       selector.refreshEndpoints();
-      void regenerateBridges(live.adapters.mgba);
+      void regenerateBridges(live.adapters);
     }
   });
 

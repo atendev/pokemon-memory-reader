@@ -56,14 +56,29 @@ describe("build settings", () => {
 describe("generateBridges", () => {
   test("carries the host and the port of the endpoint it is given", async () => {
     const { generateBridges } = await import("../../src/bridges");
+    const bizhawk = { host: "127.0.0.1", port: 7427 };
     const first = await generateBridges({
       mgba: { host: "127.0.0.1", port: 7426 },
+      bizhawk,
     });
-    const next = await generateBridges({ mgba: { host: "::1", port: 7500 } });
+    const next = await generateBridges({
+      mgba: { host: "::1", port: 7500 },
+      bizhawk,
+    });
+    expect(next.bizhawk).toBe(first.bizhawk);
     expect(first.mgba).toContain('local HOST = "127.0.0.1"');
     expect(next.mgba).toContain('local HOST = "::1"');
     expect(next.mgba).toContain("local PORT = 7500");
     expect(next.mgba).not.toBe(first.mgba);
+  });
+
+  test("leaves out a bridge whose host a script can't carry", async () => {
+    const { generateBridges } = await import("../../src/bridges");
+    const made = await generateBridges({
+      mgba: { host: "localhost", port: 7426 },
+      bizhawk: { host: "127.0.0.1", port: 7427 },
+    });
+    expect(Object.keys(made)).toEqual(["bizhawk"]);
   });
 });
 

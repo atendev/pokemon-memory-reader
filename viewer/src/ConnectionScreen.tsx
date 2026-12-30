@@ -2,8 +2,9 @@ import type { StatusResource } from "@pokemon-memory-reader/api/schemas";
 import type { AboutBody } from "@pokemon-memory-reader/internal/about";
 import type { AdaptersBody } from "@pokemon-memory-reader/internal/adapters-route";
 import type { SettingsBody } from "@pokemon-memory-reader/internal/settings-route";
+import type { ReactNode } from "react";
 import { CopyButton } from "./CopyButton";
-import { PROBE_TEXT, PROBLEM_TEXT, STALE_SCRIPT_TEXT } from "./SettingsScreen";
+import { PROBE_TEXT, PROBLEM_TEXT, staleScriptText } from "./SettingsScreen";
 import { ADAPTER_LABELS } from "./settings-form";
 import {
   ADAPTER_LIST,
@@ -18,8 +19,6 @@ import {
   TITLE,
 } from "./ui";
 import type { Polled } from "./useInternal";
-
-const BRIDGE_PATH = "/bridges/mgba.lua";
 
 type Copy = { title: string; body: string };
 
@@ -160,6 +159,45 @@ function DataFolder({ settings }: { settings: Polled<SettingsBody> }) {
   );
 }
 
+const STEP = "mx-0 my-2";
+
+/** The installed script's path, or its file name when the viewer can't see the data folder. */
+function scriptPath(settings: Polled<SettingsBody>, name: string): string {
+  const folder =
+    settings.kind === "ready" ? settings.value.paths?.dataFolder : undefined;
+  if (folder === undefined) return `${name}.lua`;
+  const separator = folder.includes("\\") ? "\\" : "/";
+  return [folder, "bridges", `${name}.lua`].join(separator);
+}
+
+function InstallSteps({
+  name,
+  label,
+  children,
+}: {
+  name: string;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={CARD}>
+      <h3 className={HEADLINE}>Load the {label} bridge</h3>
+      <ol className="mx-0 mt-2 mb-0 pl-6">
+        <li className={STEP}>
+          <a
+            className={BUTTON}
+            href={`/bridges/${name}.lua`}
+            download={`${name}.lua`}
+          >
+            Download {name}.lua
+          </a>
+        </li>
+        {children}
+      </ol>
+    </div>
+  );
+}
+
 function adapterNote(
   entry: AdaptersBody["adapters"][number],
   programProtocol: number | null,
@@ -210,7 +248,7 @@ function AdapterSummary({
                 </p>
                 {entry.scriptStale ? (
                   <p className={ADAPTER_NOTE} role="status">
-                    {STALE_SCRIPT_TEXT}
+                    {staleScriptText(entry.id)}
                   </p>
                 ) : null}
               </div>
@@ -251,20 +289,27 @@ export function ConnectionScreen({
       </h2>
       <p className={BODY_MUTED}>{copy.body}</p>
       {showInstall ? (
-        <div className={CARD}>
-          <h3 className={HEADLINE}>Load the mGBA bridge</h3>
-          <ol className="mx-0 mt-2 mb-0 pl-6">
-            <li className="mx-0 my-2">
-              <a className={BUTTON} href={BRIDGE_PATH} download="mgba.lua">
-                Download mgba.lua
-              </a>
-            </li>
-            <li className="mx-0 my-2">In mGBA, open Tools &gt; Scripting.</li>
-            <li className="mx-0 my-2">
+        <>
+          <InstallSteps name="mgba" label="mGBA">
+            <li className={STEP}>In mGBA, open Tools &gt; Scripting.</li>
+            <li className={STEP}>
               Choose File &gt; Load script and pick the downloaded file.
             </li>
-          </ol>
-        </div>
+          </InstallSteps>
+          <InstallSteps name="bizhawk" label="BizHawk">
+            <li className={STEP}>In BizHawk, open Tools &gt; Lua Console.</li>
+            <li className={STEP}>
+              Choose Script &gt; Open Script and pick the downloaded file.
+            </li>
+            <li className={STEP}>
+              Or start BizHawk with{" "}
+              <code className="wrap-anywhere">
+                --lua="{scriptPath(settings, "bizhawk")}"
+              </code>
+              .
+            </li>
+          </InstallSteps>
+        </>
       ) : null}
       {status === null ? null : (
         <>
