@@ -1,4 +1,8 @@
 import { BATTLE_MODES } from "@pokemon-memory-reader/api/meanings";
+import type {
+  ActiveBattle,
+  ResourceMap,
+} from "@pokemon-memory-reader/api/types";
 import type { DataFormatId } from "../../src/profile/schema";
 
 /**
@@ -20,6 +24,14 @@ export interface RequiredState {
   readonly formats?: readonly DataFormatId[];
   /** A verification fixture's fact, proved by a targeted assertion (spec §12.7). */
   readonly proves?: string;
+  /**
+   * Whether a golden's resources show the state, where they can prove it. The guard asks it of
+   * tier 1 states only.
+   */
+  readonly shows?: (
+    resources: Partial<ResourceMap>,
+    format: DataFormatId,
+  ) => boolean;
 }
 
 const PARTY_MON = [
@@ -36,6 +48,19 @@ const partyFields = (indexes: readonly number[]) =>
     PARTY_MON.map((field) => `party.pokemon[${i}].${field}`),
   );
 
+/** The running single battle of this kind, when the golden holds it on turn 1. */
+function turn1Single(
+  { battle }: Partial<ResourceMap>,
+  format: DataFormatId,
+  kind: ActiveBattle["kind"],
+): ActiveBattle | null {
+  if (!battle?.active || battle.kind !== kind || battle.format !== "single")
+    return null;
+  // Only Gen 3's turn counter is proven. The others stay null until their fixtures land (spec §7.8).
+  if (battle.turn === 1) return battle;
+  return battle.turn === null && format !== "gen3" ? battle : null;
+}
+
 const GEN12: readonly DataFormatId[] = ["gen1", "gen2"];
 const GEN3_ON: readonly DataFormatId[] = ["gen3", "cfru"];
 
@@ -45,24 +70,35 @@ export const REQUIRED_STATES: readonly RequiredState[] = [
     tier: 1,
     state: "A new game with an empty party",
     verifies: ["party.pokemon", "player.name", "player.money"],
+    shows: ({ party }) => party?.pokemon.length === 0,
   },
   {
     slug: "full-party-status",
     tier: 1,
     state: "A full party of 6 with a status condition",
     verifies: partyFields([0, 1, 2, 3, 4, 5]),
+    shows: ({ party }) =>
+      party?.pokemon.length === 6 &&
+      // A null status is unknown, which shows no condition.
+      party.pokemon.some((mon) => (mon?.status ?? "none") !== "none"),
   },
   {
     slug: "nickname-special-characters",
     tier: 1,
     state: "A nickname with special characters",
     verifies: ["party.pokemon[0].nickname"],
+    shows: ({ party }) =>
+      /[^A-Za-z0-9 ]/.test(party?.pokemon[0]?.nickname ?? ""),
   },
   {
     slug: "bag-all-pockets",
     tier: 1,
     state: "A bag with every pocket non-empty",
     verifies: ["bag.pockets"],
+    shows: ({ bag }) =>
+      bag !== undefined &&
+      bag.pockets.length > 0 &&
+      bag.pockets.every((pocket) => pocket.items.length > 0),
   },
   {
     slug: "player-data",
@@ -82,6 +118,14 @@ export const REQUIRED_STATES: readonly RequiredState[] = [
     state:
       "Boxes: Gen 3 storage with several boxes filled, or the Gen 1-2 current box plus at least one non-current SRAM box",
     verifies: ["boxes.currentBox", "boxes.boxes[0].slots"],
+    shows: ({ boxes }, format) => {
+      const filled =
+        boxes?.boxes.map((box) => box.slots.some((mon) => mon !== null)) ?? [];
+      // Gen 1-2 need the current box among them. A second filled box is then a non-current one.
+      if (GEN12.includes(format) && filled[boxes?.currentBox ?? -1] !== true)
+        return false;
+      return filled.filter(Boolean).length >= 2;
+    },
   },
   {
     slug: "wild-battle-turn-1",
@@ -94,6 +138,8 @@ export const REQUIRED_STATES: readonly RequiredState[] = [
       "battle.turn",
       "battle.opponent.active",
     ],
+    shows: (resources, format) =>
+      turn1Single(resources, format, "wild") !== null,
   },
   {
     slug: "trainer-battle-turn-1",
@@ -107,6 +153,13 @@ export const REQUIRED_STATES: readonly RequiredState[] = [
       "battle.opponent.active",
       "battle.opponent.party",
     ],
+    shows: (resources, format) => {
+      const party = turn1Single(resources, format, "trainer")?.opponent.party;
+      return (
+        party?.some((mon) => mon?.revealed === true) === true &&
+        party.some((mon) => mon?.revealed === false)
+      );
+    },
   },
   {
     slug: "egg",
