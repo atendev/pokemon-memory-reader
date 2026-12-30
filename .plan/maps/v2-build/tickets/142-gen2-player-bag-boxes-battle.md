@@ -1,8 +1,8 @@
 ---
 type: task
 blocked_by: [140, 141, 152, 158]
-claimed_by:
-claimed_at:
+claimed_by: wfm-v2-build-master-1798637185
+claimed_at: 2026-12-30T15:05:06Z
 ---
 
 # Gen 2: player, bag, boxes and battle
