@@ -90,10 +90,31 @@ function shim.game()
   return game_table
 end
 
+-- mGBA's `sram` domain goes through the cartridge's RAM gate and reads 0xFF while the game has it
+-- switched off. A save state holds the RAM itself, in the extra-data table behind the fixed state.
+local GB_STATE_SIZE = 0x11800
+local SAVEDATA = 2 -- both the save state flag and the extra-data tag
+local ENTRY = "<I4i4i8"
+
+local function read_cartridge_ram(offset, length)
+  local state = emu:saveStateBuffer(SAVEDATA)
+  local at = GB_STATE_SIZE + 1
+  while true do
+    local tag, size, start = string.unpack(ENTRY, state, at)
+    if tag == 0 then error("no cartridge RAM in the save state", 0) end
+    if tag == SAVEDATA then
+      if offset + length > size then error("read past the cartridge RAM", 0) end
+      return state:sub(start + offset + 1, start + offset + length)
+    end
+    at = at + string.packsize(ENTRY)
+  end
+end
+
 function shim.read(domain, offset, length)
   local fields = DOMAIN_FIELDS[game_platform]
   local mem = fields and emu.memory[fields[domain]]
   if mem == nil then error("no memory domain " .. tostring(domain), 0) end
+  if game_platform == "gb" and domain == "sram" then return read_cartridge_ram(offset, length) end
   return mem:readRange(offset, length)
 end
 

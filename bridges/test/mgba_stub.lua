@@ -94,16 +94,36 @@ local function gba()
   }
 end
 
-local function gb()
+-- What mGBA hands a script while the game has cartridge RAM switched off, as it does outside a save.
+local function gated_domain(size)
   return {
-    platform = function() return C.PLATFORM.GB end,
-    getGameTitle = function() return "" end,
-    checksum = function() return "deadbeef" end,
-    memory = { cart0 = make_domain(1, 1048576), wram = make_domain(4, 32768), hram = make_domain(5, 127), sram = make_domain(6, 32768) },
+    size = function() return size end,
+    readRange = function(_, _, length) return string.rep("\255", length) end,
   }
 end
 
-emu = gba()
+-- A Game Boy save state: the fixed state, a table of (tag, size, offset) entries, then their data.
+local function gb_state(savedata)
+  local state_size = 0x11800
+  local entry = "<I4i4i8"
+  return string.rep("\0", state_size)
+    .. string.pack(entry, 2, #savedata, state_size + 2 * string.packsize(entry))
+    .. string.pack(entry, 0, 0, 0)
+    .. savedata
+end
+
+local function gb()
+  local savedata = make_domain(6, 32768):readRange(0, 32768)
+  return {
+    saveStateBuffer = function(_, flags) return gb_state(flags == 2 and savedata or "") end,
+    platform = function() return C.PLATFORM.GB end,
+    getGameTitle = function() return "" end,
+    checksum = function() return "deadbeef" end,
+    memory = { cart0 = make_domain(1, 1048576), wram = make_domain(4, 32768), hram = make_domain(5, 127), sram = gated_domain(32768) },
+  }
+end
+
+emu = os.getenv("STUB_GAME") == "gb" and gb() or gba()
 
 local ok, err = pcall(dofile, bridge_path)
 if not ok then
