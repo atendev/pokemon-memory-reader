@@ -16,3 +16,19 @@ All decisions were made by the implementer in auto mode. No questions went to th
 | Is Gen 2 marked supported? | yes; no | No, until real captures ([148](../tickets/148-verify-new-formats-on-real-games.md)). |
 
 ## Audit
+
+One seat (`claude-opus-5-6`). Gemini was skipped with 1% of its 5-hour quota left, and GPT with 17 Copilot credits left.
+
+- Round 1: DISAPPROVE, 6. Blocking: the Storm and Mineral badges were named the wrong way round (the game numbers Mineral bit 4). Minor: the badge test could not catch it. Both fixed in `2c37212`.
+- Round 2: APPROVE, 9. No problems.
+
+No problem was declined.
+
+## Checks
+
+Typecheck, lint, `notices --check` and `coverage --check` pass. `bun test`: 2073 pass and 1 fails, the Lua harness test, because this machine has Lua 5.5. Nothing was run in CI or against a real game.
+
+## Open
+
+- The RetroArch adapter gives Game Boy games 8 KB of SRAM, and Gen 2 keeps its boxes in banks 1 to 3, so no box is readable there ([153](../tickets/153-retroarch-gb-sram-size.md)).
+- The landmark table gives special maps (landmark 0) no name, where the game shows the map the player came from.
