@@ -14,3 +14,13 @@ HITL. [The save bank work](./153-retroarch-gb-sram-size.md) was tested only agai
 ## Done when
 
 - [ ] Each core's result is recorded, and any wrong layout is fixed or ticketed.
+
+## Answer
+
+The save bank layouts are right on a running RetroArch 1.22.2. mGBA shows all 12 saved Gen 1 boxes. Gambatte and SameBoy show only the open one.
+
+The check found a different bug, now fixed: mGBA calls a Game Boy game `game_boy_advance`, so the program could not identify any Gen 1 or Gen 2 game on it. The adapter now tells the two apart by the Game Boy logo at `0x104` (decided in auto mode).
+
+Excluded: ticketing the fix separately, since mGBA did not work at all without it.
+
+See [the report](../assets/163-check-retroarch-save-bank-layouts-report.md).

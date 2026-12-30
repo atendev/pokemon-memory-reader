@@ -23,12 +23,19 @@ async function until(condition: () => boolean, ms = 3000): Promise<void> {
 
 /** What every GB core maps alike: ROM, both WRAM halves, HRAM and the first SRAM bank. */
 const shared = (memory: Memory): Descriptor[] => [
-  { start: 0x0000, bytes: memory.rom },
+  { start: 0x0000, bytes: withLogo(memory.rom) },
   { start: 0xa000, bytes: memory.sram.subarray(0, 0x2000) },
   { start: 0xc000, bytes: memory.wram.subarray(0, 0x1000) },
   { start: 0xd000, bytes: memory.wram.subarray(0x1000) },
   { start: 0xff80, bytes: memory.hram },
 ];
+
+/** The first bytes of the logo every Game Boy cartridge carries. */
+const withLogo = (rom: Uint8Array) => {
+  const copy = rom.slice();
+  copy.set([0xce, 0xed, 0x66, 0x66], 0x104);
+  return copy;
+};
 
 /** Bytes that would decode as a full box, to show where a core answers with something else. */
 const notSram = (length: number) => new Uint8Array(length).fill(1);
@@ -56,7 +63,8 @@ async function boxesFrom(core: keyof typeof CORES) {
   const memory = redMemory();
   put(memory, "sBox7", boxBytes([CHARMANDER]));
   const fake = new FakeRetroArch();
-  fake.status = "GET_STATUS PLAYING game_boy,Pokemon - Red Version";
+  const system = core === "mgba" ? "game_boy_advance" : "game_boy";
+  fake.status = `GET_STATUS PLAYING ${system},Pokemon - Red Version`;
   fake.descriptors = CORES[core](memory);
   await fake.start();
   closers.push(() => fake.stop());

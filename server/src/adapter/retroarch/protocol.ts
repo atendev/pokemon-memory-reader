@@ -69,6 +69,21 @@ export function platformOf(systemId: string | null): Platform | "other" {
   }
 }
 
+/**
+ * The mGBA core's system id, which it keeps for Game Boy content, so the id alone doesn't give the
+ * platform. `GB_LOGO` does.
+ */
+export function namesTwoPlatforms(systemId: string | null): boolean {
+  return systemId?.toLowerCase() === "game_boy_advance";
+}
+
+/** Where a Game Boy cartridge keeps its logo. On a GBA the address is inside the BIOS. */
+export const GB_LOGO: Chunk = { address: 0x104, length: 4 };
+
+export function isGbLogo(bytes: Uint8Array): boolean {
+  return Buffer.from(bytes).toString("hex") === "ceed6666";
+}
+
 /** Memory the program can reach per platform, as `GameInfo.domains` reports it. */
 export const DOMAIN_SIZES: Record<
   Platform,
