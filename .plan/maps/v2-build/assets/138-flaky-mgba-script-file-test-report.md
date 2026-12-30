@@ -18,7 +18,7 @@ A failed write is still logged and the new script is still served, as before.
 
 - `bun test` with `lua5.4` as `lua`: 1900 pass, 21 skip, 0 fail. With this machine's default Lua 5.5, one test that requires Lua 5.3 or 5.4 fails.
 - `bun run typecheck` and `bun run lint` pass.
-- CI: not run yet.
+- CI run 52754294306 on the branch passed.
 
 ## Audit
 

@@ -155,6 +155,7 @@ Pokemon Memory Reader v2.0.0 is published through the release pipeline from the 
 - [Read the Gen 3 battle turn counter](./tickets/136-gen3-turn-counter.md): `battle.turn` is `gBattleResults` + 0x13 plus one, proven on the owner's Emerald captures. `opponent-spikes` was deleted, so Spikes has no real-game check.
 - [Capture tier 1 fixtures and lift the `supported` flags](./tickets/120-capture-tier1-fixtures-and-lift-supported.md): Gen 3 is supported on owner-approved Emerald, FireRed and Ruby 1.1 captures. Ruby 1.1 replaces 1.0 as the primary revision. Gen 1, Gen 2 and CFRU stay unsupported.
 - [Fail the coverage guard when a tier 1 state doesn't show what it names](./tickets/137-guard-checks-tier1-state-content.md): each tier 1 state a golden can prove has a content check, so a wrong capture fails with its profile and slug.
+- [Fix the flaky test for the rewritten mGBA script](./tickets/138-flaky-mgba-script-file-test.md): the program writes the regenerated script to disk before it serves it, so the served and installed copies agree.
 
 ## Not yet specified
 
