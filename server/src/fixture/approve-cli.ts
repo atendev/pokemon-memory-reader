@@ -1,15 +1,16 @@
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { fixtureProfiles } from "./decode";
 import { loadFixture } from "./file";
 import { parseGolden, parseSequenceGolden } from "./golden";
 import {
   anonymizedProblems,
+  compileRules,
   PLAIN_ANONYMIZED_RULES,
-  PLAIN_ROM_RULES,
   romDependentProblems,
+  romFieldsFor,
   SEQUENCE_ANONYMIZED_RULES,
-  SEQUENCE_ROM_RULES,
   sequenceRoot,
   unresolvedProblems,
 } from "./golden-checks";
@@ -115,6 +116,7 @@ async function approve(request: Request, deps: ApproveDeps): Promise<void> {
     throw new Refusal(`The draft has no ${files.source} beside it.`);
 
   const text = await Bun.file(files.draft).text();
+  const romFields = romFieldsFor(fixtureProfiles().get(profileId));
   const problems: string[] = [];
   let anonymized: boolean;
   let golden: unknown;
@@ -122,9 +124,10 @@ async function approve(request: Request, deps: ApproveDeps): Promise<void> {
     const parsed = parseSequenceGolden(text, files.draft);
     anonymized = (await loadSequence(files.source)).anonymized;
     const root = sequenceRoot(parsed.frames);
+    const rules = compileRules(romFields, "frames[*]");
     problems.push(
-      ...unresolvedProblems(verified, root, SEQUENCE_ROM_RULES),
-      ...romDependentProblems(verified, root, SEQUENCE_ROM_RULES),
+      ...unresolvedProblems(verified, root, rules),
+      ...romDependentProblems(verified, root, rules),
       ...(anonymized
         ? anonymizedProblems(verified, root, SEQUENCE_ANONYMIZED_RULES)
         : []),
@@ -133,9 +136,10 @@ async function approve(request: Request, deps: ApproveDeps): Promise<void> {
   } else {
     const parsed = parseGolden(text, files.draft);
     anonymized = (await loadFixture(files.source)).anonymized;
+    const rules = compileRules(romFields);
     problems.push(
-      ...unresolvedProblems(verified, parsed.resources, PLAIN_ROM_RULES),
-      ...romDependentProblems(verified, parsed.resources, PLAIN_ROM_RULES),
+      ...unresolvedProblems(verified, parsed.resources, rules),
+      ...romDependentProblems(verified, parsed.resources, rules),
       ...(anonymized
         ? anonymizedProblems(verified, parsed.resources, PLAIN_ANONYMIZED_RULES)
         : []),

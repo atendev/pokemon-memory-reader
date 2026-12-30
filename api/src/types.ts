@@ -318,6 +318,8 @@ export type Game = {
     moves: NameSource;
     items: NameSource;
     abilities: NameSource;
+    /** null where the game stores no met data: Gen 1, Gold and Silver. */
+    locations: NameSource;
     [key: string]: unknown;
   };
   speciesData: {
@@ -326,6 +328,7 @@ export type Game = {
     exp: NameSource;
     [key: string]: unknown;
   };
+  moveData: NameSource;
   [key: string]: unknown;
 };
 

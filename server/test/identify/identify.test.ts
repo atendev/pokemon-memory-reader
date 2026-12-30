@@ -14,6 +14,8 @@ import { openPickStore } from "../../src/identify/pick-store";
 import { type Log, silentLog } from "../../src/log";
 import { runJob } from "../../src/loop/job";
 import emerald from "../../src/profile/builtin/emerald-us-1.0.json";
+import fireRed from "../../src/profile/builtin/firered-us-1.0.json";
+import radicalRed from "../../src/profile/builtin/radical-red-4.1.json";
 import { loadProfiles } from "../../src/profile/registry";
 import { emeraldMemory, serve, TREECKO } from "../support/emerald-memory";
 
@@ -398,6 +400,29 @@ describe("identification job", () => {
       expect(
         await identify(gba(), tamper(1), sharedHeader.registry),
       ).toMatchObject({ kind: "unidentified", reason: "modified_rom" });
+    });
+
+    test("Radical Red and FireRed share a header, and the passing signature picks one", async () => {
+      const both = loadProfiles({
+        builtin: [fireRed, radicalRed],
+        user: [],
+      }).registry;
+      for (const [words, id] of [
+        [radicalRed.identify.signature, "radical-red-4.1"],
+        [fireRed.identify.signature, "firered-us-1.0"],
+      ] as const) {
+        const memory = emeraldMemory([TREECKO]);
+        memory.rom.set(ascii("BPRE"), 0xac);
+        memory.rom[0xbc] = 0;
+        for (const { address, bytes } of words)
+          memory.rom.set(
+            Buffer.from(bytes, "hex"),
+            Number(address) - 0x08000000,
+          );
+        const result = await identify(gba(), memory, both);
+        expect(result).toMatchObject({ kind: "identified" });
+        if (result?.kind === "identified") expect(result.profile.id).toBe(id);
+      }
     });
 
     test("an unknown game code is unidentified", async () => {

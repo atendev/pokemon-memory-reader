@@ -191,8 +191,10 @@ export function game(overrides: Partial<Game> = {}): Game {
       moves: "builtin",
       items: "builtin",
       abilities: "builtin",
+      locations: "builtin",
     },
     speciesData: { info: "builtin", dex: "builtin", exp: "builtin" },
+    moveData: "builtin",
     ...overrides,
   };
 }

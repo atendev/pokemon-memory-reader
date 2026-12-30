@@ -149,9 +149,23 @@ describe("the full schema rejects malformed profiles", () => {
     expect(profileFull.safeParse(raw).success).toBe(false);
   });
 
+  /** Emerald's profile reshaped into what the CFRU schemas take. */
+  const cfruClone = () => {
+    const base = clone();
+    return {
+      ...base,
+      addresses: {
+        ...(base.addresses as object),
+        gTrainerBattleOpponent_B: "0x0203b394",
+        sBagRegularItems: "0x0203bb20",
+      },
+      bag: { pocketCapacities: [450, 75, 50, 128, 75] },
+    };
+  };
+
   test("a hack must state every name table, species table and move table", () => {
     const hack = {
-      ...clone(),
+      ...cfruClone(),
       id: "radical-red-4.1",
       kind: "hack",
       name: "Radical Red 4.1",
@@ -180,9 +194,15 @@ describe("the full schema rejects malformed profiles", () => {
     expect(parsed.features.boxes).toBe(false);
   });
 
+  test("a cfru profile needs the trainer B and bag addresses and takes no pocket offsets", () => {
+    const text = messages({ ...clone(), dataFormat: "cfru" });
+    expect(text).toContain("addresses.sBagRegularItems");
+    expect(text).toContain('"pocketOffsets"');
+  });
+
   test("hack tables take base, count, stride and an inline name", () => {
     const hack = {
-      ...clone(),
+      ...cfruClone(),
       id: "x-hack",
       kind: "hack",
       name: "X",

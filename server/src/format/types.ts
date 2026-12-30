@@ -136,6 +136,8 @@ export interface SpeciesInfo {
 export interface SpeciesDataLookup {
   info(species: number): SpeciesInfo | null;
   dex(species: number): number | null;
+  /** The level an experience total has in a growth group. null above the cap or without a table. */
+  level(growthRate: number, experience: number): number | null;
 }
 
 export interface MoveDataLookup {

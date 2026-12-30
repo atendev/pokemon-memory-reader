@@ -57,6 +57,7 @@ Tier 1 states must exist for every primary revision of a supported format. Tier 
 | gold-us-1.0 | gen2 | none | 0 |
 | leafgreen-us-1.0 | gen3 | none | 0 |
 | leafgreen-us-1.1 | gen3 | none | 0 |
+| radical-red-4.1 | cfru | none | 0 |
 | red-us-1.0 | gen1 | none | 0 |
 | ruby-us-1.0 | gen3 | none | 0 |
 | ruby-us-1.1 | gen3 | full | 9 |

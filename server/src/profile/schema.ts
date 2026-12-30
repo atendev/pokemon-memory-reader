@@ -1,6 +1,6 @@
 import type { Platform } from "@pokemon-memory-reader/internal/memory";
 import { z } from "zod";
-import { cfruAddresses } from "../format/cfru/profile";
+import { cfruAddresses, cfruBag } from "../format/cfru/profile";
 import { gen1Addresses } from "../format/gen1/profile";
 import { gen2Addresses } from "../format/gen2/profile";
 import {
@@ -273,13 +273,7 @@ export const profileFull = z
       constants.default({}),
     ),
     member("gen3", gen3Addresses, gen3Player, gen3Bag, gen3Constants),
-    member(
-      "cfru",
-      cfruAddresses,
-      untypedPlayer,
-      untypedBag,
-      constants.default({}),
-    ),
+    member("cfru", cfruAddresses, gen3Player, cfruBag, gen3Constants),
   ])
   .superRefine((profile, ctx) => {
     if (profile.kind !== "hack") return;

@@ -5,6 +5,7 @@ import { buildProfile, renderIndex, renderProfile } from "./build";
 import { definitions, gbDefinitions } from "./definitions";
 import { parseLedger, rateSignatureEvidence } from "./evidence";
 import { parseNoIntroDat, parsePretSha1, resolveHashes } from "./hashes";
+import { HAND_WRITTEN } from "./plan";
 import { parseLocalSymbols, parseSymFile, requireAnchor } from "./sym";
 
 const excerpt = readFileSync(
@@ -95,7 +96,10 @@ describe("the Emerald profile", () => {
       "utf8",
     );
     expect(
-      renderIndex([...definitions, ...gbDefinitions].map((d) => d.id)),
+      renderIndex([
+        ...[...definitions, ...gbDefinitions].map((d) => d.id),
+        ...HAND_WRITTEN,
+      ]),
     ).toBe(committed);
   });
 

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { definitions, gbDefinitions, heldBack } from "./definitions";
 import { parseLedger } from "./evidence";
 import { parseNoIntroDat, parsePretSha1 } from "./hashes";
-import { planGeneration } from "./plan";
+import { HAND_WRITTEN, planGeneration } from "./plan";
 import { parseGbSymFile, parseLocalSymbols, parseSymFile } from "./sym";
 
 const OUT = join(import.meta.dir, "../../server/src/profile/builtin");
@@ -90,6 +90,7 @@ for (const message of messages) console.log(message);
 
 await mkdir(OUT, { recursive: true });
 for (const stale of await readdir(OUT)) {
-  if (stale.endsWith(".json")) await rm(join(OUT, stale));
+  if (stale.endsWith(".json") && !HAND_WRITTEN.includes(stale.slice(0, -5)))
+    await rm(join(OUT, stale));
 }
 for (const [name, text] of files) await writeFile(join(OUT, name), text);

@@ -8,6 +8,7 @@ import fireredUs11 from "./firered-us-1.1.json";
 import goldUs10 from "./gold-us-1.0.json";
 import leafgreenUs10 from "./leafgreen-us-1.0.json";
 import leafgreenUs11 from "./leafgreen-us-1.1.json";
+import radicalRed41 from "./radical-red-4.1.json";
 import redUs10 from "./red-us-1.0.json";
 import rubyUs10 from "./ruby-us-1.0.json";
 import rubyUs11 from "./ruby-us-1.1.json";
@@ -18,4 +19,4 @@ import sapphireUs12 from "./sapphire-us-1.2.json";
 import silverUs10 from "./silver-us-1.0.json";
 import yellowUs10 from "./yellow-us-1.0.json";
 
-export const builtinProfiles: readonly unknown[] = [blueUs10, crystalUs10, crystalUs11, emeraldUs10, fireredUs10, fireredUs11, goldUs10, leafgreenUs10, leafgreenUs11, redUs10, rubyUs10, rubyUs11, rubyUs12, sapphireUs10, sapphireUs11, sapphireUs12, silverUs10, yellowUs10];
+export const builtinProfiles: readonly unknown[] = [blueUs10, crystalUs10, crystalUs11, emeraldUs10, fireredUs10, fireredUs11, goldUs10, leafgreenUs10, leafgreenUs11, radicalRed41, redUs10, rubyUs10, rubyUs11, rubyUs12, sapphireUs10, sapphireUs11, sapphireUs12, silverUs10, yellowUs10];

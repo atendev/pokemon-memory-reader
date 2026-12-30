@@ -2,10 +2,13 @@ import type { StatusResource } from "@pokemon-memory-reader/api/schemas";
 import type { AdapterState } from "../adapter/types";
 import { GENERATION } from "../format/registry";
 import type { Identification } from "../identify/identify";
+import { type TableSources, tableSources } from "../romtables/load";
 
 export interface StatusInputs {
   readonly adapterId: string;
   readonly adapter: AdapterState;
+  /** Where the loaded profile's names and data come from, when it declares ROM tables. */
+  readonly tables?: TableSources | null;
   /** null until identification has run for the current game. */
   readonly identification: Identification | null;
   /** True after 1 s of consecutive read timeouts, until the next good read (spec §8.6). */
@@ -43,11 +46,13 @@ function romOf({ adapter, identification }: StatusInputs) {
   };
 }
 
-function gameOf(identification: Identification | null) {
+function gameOf(
+  identification: Identification | null,
+  tables: TableSources | null,
+) {
   if (identification?.kind !== "identified") return null;
   const { profile, match, signature } = identification;
-  // ROM tables load for hack profiles only, and no hack decoder exists yet, so only official profiles have shipped tables.
-  const source = profile.kind === "official" ? "builtin" : "unavailable";
+  const sources = tables ?? tableSources(profile);
   return {
     profileId: profile.id,
     name: profile.name,
@@ -57,13 +62,7 @@ function gameOf(identification: Identification | null) {
     match,
     signature,
     features: { boxes: profile.features.boxes },
-    names: {
-      species: source,
-      moves: source,
-      items: source,
-      abilities: GENERATION[profile.dataFormat] < 3 ? null : source,
-    },
-    speciesData: { info: source, dex: source, exp: source },
+    ...sources,
   } as const;
 }
 
@@ -93,6 +92,7 @@ export function buildStatus(inputs: StatusInputs): StatusResource {
           }
         : null,
     rom: usable ? romOf(inputs) : null,
-    game: state === "game" ? gameOf(identification) : null,
+    game:
+      state === "game" ? gameOf(identification, inputs.tables ?? null) : null,
   };
 }

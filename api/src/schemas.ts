@@ -378,12 +378,14 @@ export const Game = z.looseObject({
     moves: NameSource,
     items: NameSource,
     abilities: NameSource,
+    locations: NameSource,
   }),
   speciesData: z.looseObject({
     info: NameSource,
     dex: NameSource,
     exp: NameSource,
   }),
+  moveData: NameSource,
 });
 export type Game = GameType;
 

@@ -4,6 +4,7 @@
  * `{ frames: [...resources] }`, so its paths start with `frames[n]` and every rule is written once
  * (ticket 130). The guard and `fixture:approve` both call these.
  */
+import type { Profile } from "../profile/schema";
 
 /** A path into a golden's `resources`, written the way `diffValues` writes it: `party.pokemon[0].level`. */
 const STEP = /([^.[\]]+)|\[(\d+)\]/g;
@@ -66,6 +67,62 @@ export const ROM_FIELDS: readonly RomField[] = [
     })),
   ),
 ];
+
+/** Where a golden holds a party struct or a box record. */
+const STORED_MONS = [
+  "party.pokemon[*]",
+  "boxes.boxes[*].slots[*]",
+  "battle.opponent.party[*]",
+  "battle.lastBattle.opponentParty[*]",
+];
+/** Where it holds a battler, whose ability, types and level come from battle memory (spec §5.6). */
+const BATTLERS = ["battle.player.active[*]", "battle.opponent.active[*]"];
+const on = (mons: readonly string[], ...fields: string[]) =>
+  mons.flatMap((mon) => fields.map((field) => `${mon}.${field}`));
+const onMons = (...fields: string[]) =>
+  on([...STORED_MONS, ...BATTLERS], ...fields);
+/** Only a box record stores no level, so only there does it come from the ROM tables. */
+const BOX_LEVEL = "boxes.boxes[*].slots[*].level";
+
+/** The golden paths each hack ROM table feeds (spec §5.5, §5.6, amendment 016 §4). */
+const HACK_PATHS = {
+  species: onMons("species.name"),
+  moves: onMons("moves[*].name"),
+  items: [
+    ...onMons("heldItem.name", "ball.name"),
+    "bag.pockets[*].items[*].item.name",
+  ],
+  abilities: onMons("ability.name"),
+  locations: [...onMons("met.location.name"), "player.location.section.name"],
+  info: [
+    ...on(STORED_MONS, "ability", "types"),
+    ...onMons("gender"),
+    BOX_LEVEL,
+  ],
+  dex: onMons("species.dex"),
+  exp: [BOX_LEVEL],
+  moveData: onMons("moves[*].type", "moves[*].maxPp"),
+} as const;
+
+/** `ROM_FIELDS` plus, for a hack profile, the fields of every table it declares in ROM. */
+export function romFieldsFor(
+  profile: Profile | undefined,
+): readonly RomField[] {
+  if (!profile) return ROM_FIELDS;
+  const tables: Record<string, unknown> = {
+    ...profile.nameTables,
+    ...profile.speciesData,
+    moveData: profile.moveData,
+  };
+  return [
+    ...ROM_FIELDS,
+    ...Object.entries(HACK_PATHS).flatMap(([key, paths]) =>
+      typeof tables[key] === "object" && tables[key] !== null
+        ? paths.map((path) => ({ path, from: `the ${key} ROM table` }))
+        : [],
+    ),
+  ];
+}
 
 type Step = string | number;
 
@@ -221,10 +278,12 @@ export function unresolvedProblems(
 export function verifiedProblems(
   verified: readonly string[],
   resources: unknown,
+  fields: readonly RomField[] = ROM_FIELDS,
 ): string[] {
+  const rules = compileRules(fields);
   return [
-    ...romDependentProblems(verified, resources),
-    ...unresolvedProblems(verified, resources),
+    ...romDependentProblems(verified, resources, rules),
+    ...unresolvedProblems(verified, resources, rules),
   ];
 }
 
@@ -240,11 +299,13 @@ export const sequenceRoot = (
 export function sequenceVerifiedProblems(
   verified: readonly string[],
   frames: ReadonlyArray<{ readonly resources: unknown }>,
+  fields: readonly RomField[] = ROM_FIELDS,
 ): string[] {
   const root = sequenceRoot(frames);
+  const rules = compileRules(fields, "frames[*]");
   return [
-    ...romDependentProblems(verified, root, SEQUENCE_ROM_RULES),
-    ...unresolvedProblems(verified, root, SEQUENCE_ROM_RULES),
+    ...romDependentProblems(verified, root, rules),
+    ...unresolvedProblems(verified, root, rules),
   ];
 }
 

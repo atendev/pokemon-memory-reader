@@ -7,7 +7,6 @@ import {
 } from "@pokemon-memory-reader/api/schemas";
 import { Bytes } from "../bytes";
 import { type DecodeContext, fail, ok, type Result } from "../types";
-import { levelFromExperience } from "./growth";
 import {
   ATTACKS,
   EVS,
@@ -209,7 +208,7 @@ export function decodeBoxMon(
     },
     isEgg,
     eggCycles: isEgg ? friendshipByte : null,
-    level: info ? levelFromExperience(info.growthRate, experience) : null,
+    level: info ? ctx.speciesData.level(info.growthRate, experience) : null,
     experience,
     friendship: isEgg ? null : friendshipByte,
     types: info ? speciesTypes(info.types) : null,
