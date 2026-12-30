@@ -25,8 +25,8 @@ Both ways of loading the script worked: **Tools > Lua Console**, then open the s
 ## Problem found: the bridge stays busy after the app is force-closed
 
 - **What happens.** Close the app with `Stop-Process` while it is connected, then start it again. The new app gets `problem: "busy"` and the viewer says "The bridge is in use". It stays that way, paused or not, for as long as the script runs (watched for about 3 minutes).
-- **What was measured.** After the app was gone, `netstat` showed only the bridge's listening socket. A temporary log line in a copy of `bizhawk.lua` showed that `receive` on the old connection still returned `timeout` with no data, never `closed`. So the bridge keeps its old client and refuses new ones.
-- **Workaround.** Reload the script or restart BizHawk. Restarting BizHawk was tried.
+- **What was measured.** After the app was gone, `netstat` showed only the bridge's listening socket. A temporary log line in a copy of `bizhawk.lua` printed each change in what `receive` returned. While the app ran, it alternated between `timeout` with a 38-byte request and `timeout` with nothing. After the app was killed it stayed at `timeout` with nothing and never changed to `closed`. So the bridge keeps its old client and refuses new ones.
+- **Workaround.** Restart BizHawk. Reloading only the script may work, but was not tried.
 - **Not checked.** Closing the app's window or pressing Ctrl+C, the same steps on Linux, and the mGBA bridge on Windows.
 
 It doesn't change any of the three results. It needs its own build ticket.
@@ -42,4 +42,4 @@ It doesn't change any of the three results. It needs its own build ticket.
 
 ## Audit
 
-Pending.
+Council round 1: APPROVE. claude `claude-opus-5-6`, 8. Gemini skipped (5-hour quota 1% left). GPT skipped (17 Copilot credits left). Two minor problems, both fixed: the workaround overstated what was tried, and the log evidence did not say it prints only changes. None declined.
