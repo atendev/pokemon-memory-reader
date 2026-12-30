@@ -1,8 +1,8 @@
 ---
 type: task
 blocked_by: []
-claimed_by:
-claimed_at:
+claimed_by: wfm-v2-build-master-1798637185
+claimed_at: 2026-12-30T14:49:32Z
 ---
 
 # Gen 3 anonymize key can be recovered from a fixed in-game trade ID

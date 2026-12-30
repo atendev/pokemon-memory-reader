@@ -1,8 +1,8 @@
 ---
 type: grilling
 blocked_by: [144]
-claimed_by:
-claimed_at:
+claimed_by: wfm-v2-build-master-1798637185
+claimed_at: 2026-12-30T14:49:32Z
 ---
 
 # Radical Red location names: ROM table or vanilla?
