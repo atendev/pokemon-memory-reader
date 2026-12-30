@@ -16,7 +16,7 @@ Council APPROVE in round 1: claude (claude-opus-5-6) 9, no problems. Skipped: ge
 
 - `LUA_BIN=lua5.4 bun test`: 2045 pass, 21 skip, 0 fail. With the machine's default Lua 5.5, one bridge test fails on the version check.
 - `bun run typecheck` and `bun run lint`: clean.
-- CI: not run. A child of a master run has no CI.
+- CI: runs on pull request 102, still pending at hand-back. This child run does not wait for it.
 - No real game has confirmed the rules (ticket 148).
 
 ## Skipped gates

@@ -22,4 +22,4 @@ Built amendment 152's "Gen 1 and shared code" list. The count byte now decides w
 
 Excluded: Gen 2 (its own ticket) and edits to the v2-rebuild spec, which the amendment overrides.
 
-CI was not run in this child run. Local tests, type check and lint pass. [Decision report](../assets/158-gen1-boxes-follow-box-count-report.md).
+Local tests, type check and lint pass. CI runs on pull request 102 and was still pending at hand-back. [Decision report](../assets/158-gen1-boxes-follow-box-count-report.md).
