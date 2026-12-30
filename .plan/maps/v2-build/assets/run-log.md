@@ -14,3 +14,6 @@
 | 153 RetroArch Gen 1 boxes | task | claude-sonnet-5-6 | medium | default | 1 | - | 4.8M | $2.34 |
 | 154 Radical Red location names | grilling | claude-opus-5-6 | medium | default | 1 | - | 2.3M | $2.51 |
 | 156 Gen 3 anonymize leak | task | claude-sonnet-5-6 | medium | default | 1 | - | 1.9M | $1.07 |
+| 157 Anonymize CFRU | task | claude-sonnet-5-6 | medium | default | 1 | - | 2.9M | $1.31 |
+| 158 Gen 1 box count | task | claude-sonnet-5-6 | medium | default | 1 | - | 3.1M | $1.15 |
+| 161 setImmediate in tests | task | claude-sonnet-5-6 | medium | default | 2 | - | 1.6M | $0.81 |
