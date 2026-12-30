@@ -13,5 +13,13 @@ The "Gen 1 and shared code" list in section 6 of [amendment 152](../assets/152-g
 
 ## Done when
 
-- [ ] Each test listed there passes on synthetic data.
+- [x] Each test listed there passes on synthetic data.
 - [ ] Tests pass in CI.
+
+## Answer
+
+Built amendment 152's "Gen 1 and shared code" list. The count byte now decides which slots hold a mon, a count above 20 makes only that box unreadable, a species with no Dex number is listed as corrupt, and saved boxes read as empty before the first box change. The API text is updated, and the viewer no longer shows the staleness note.
+
+Excluded: Gen 2 (its own ticket) and edits to the v2-rebuild spec, which the amendment overrides.
+
+CI was not run in this child run. Local tests, type check and lint pass. [Decision report](../assets/158-gen1-boxes-follow-box-count-report.md).
