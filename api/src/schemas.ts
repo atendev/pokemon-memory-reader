@@ -140,7 +140,12 @@ export const Move = z.looseObject({
   id: z.int(),
   name: z.string().nullable(),
   type: Type.nullable(),
-  pp: z.int(),
+  pp: z
+    .int()
+    .nullable()
+    .describe(
+      "Current PP. null for a boxed Pokémon of a data format whose box record stores none (CFRU).",
+    ),
   maxPp: z.int().nullable(),
   ppUps: z.int().min(0).max(3),
 });
@@ -557,7 +562,12 @@ export const ActiveBattle = z.looseObject({
     trainers: z.array(Trainer),
   }),
   field: z.looseObject({
-    weather: z.enum(["none", "rain", "sun", "sandstorm", "hail"]).nullable(),
+    weather: z
+      .enum(["none", "rain", "sun", "sandstorm", "hail"])
+      .nullable()
+      .describe(
+        "null when the generation or data format lacks weather, or for a weather the enum has no name for (CFRU fog and strong winds).",
+      ),
     terrain: z
       .enum(["none", "electric", "grassy", "misty", "psychic"])
       .nullable(),

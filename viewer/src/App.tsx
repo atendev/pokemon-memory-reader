@@ -87,7 +87,7 @@ export function Screen({
   if (GAME_SCREENS.includes(route) && status?.state !== "game") {
     return <ConnectionScreen status={status} {...connection} />;
   }
-  const notes = <IdentificationNotes game={status?.game} />;
+  const notes = <IdentificationNotes game={status?.game} rom={status?.rom} />;
   if (route === "party") {
     if (party.kind === "unavailable" && party.code === "unsupported") {
       return <ConnectionScreen status={status} unsupported {...connection} />;

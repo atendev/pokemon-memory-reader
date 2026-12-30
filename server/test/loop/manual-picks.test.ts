@@ -418,3 +418,41 @@ describe("the candidates list after a failed read", () => {
     });
   });
 });
+
+describe("an expansion ROM", () => {
+  async function expansion() {
+    const harness = await setup(null);
+    harness.adapter.memory.rom.set(
+      new TextEncoder().encode("RHHEXP\x01\x09\x02\x01"),
+      0x204,
+    );
+    harness.adapter.load(game());
+    await flush();
+    return harness;
+  }
+
+  test("stays unidentified and status names its version", async () => {
+    const { loop } = await expansion();
+    expect(loop.status().state).toBe("unidentified");
+    expect(loop.status().rom?.expansion).toEqual({
+      version: "1.9.2",
+      tagged: true,
+    });
+  });
+
+  test("takes no pick and offers no candidates", async () => {
+    const { loop } = await expansion();
+    expect(await loop.pick(pickEmerald)).toMatchObject({
+      ok: false,
+      code: "expansion_rom",
+    });
+    expect(await loop.pickList()).toMatchObject({
+      romKey: "crc32:deadbeef",
+      current: null,
+      candidates: [],
+    });
+    expect(await loop.forget()).toMatchObject({
+      code: "forget_not_allowed",
+    });
+  });
+});

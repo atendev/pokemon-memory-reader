@@ -112,7 +112,8 @@ export type Move = {
   id: number;
   name: string | null;
   type: Type | null;
-  pp: number;
+  /** Current PP. null for a boxed Pokémon of a data format whose box record stores none (CFRU). */
+  pp: number | null;
   maxPp: number | null;
   /** 0 to 3. */
   ppUps: number;
@@ -493,6 +494,7 @@ export type SideConditions = {
 };
 
 export type BattleField = {
+  /** null when the generation or data format lacks weather, or for a weather the enum has no name for (CFRU fog and strong winds). */
   weather: "none" | "rain" | "sun" | "sandstorm" | "hail" | null;
   terrain: "none" | "electric" | "grassy" | "misty" | "psychic" | null;
   sides: {

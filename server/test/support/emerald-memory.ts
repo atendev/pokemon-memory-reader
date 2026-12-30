@@ -29,7 +29,7 @@ const EWRAM_PARTY = 0x244ec;
 export function emeraldMemory(
   mons: readonly MonSpec[],
 ): Record<Domain, Uint8Array> {
-  const rom = new Uint8Array(0x400);
+  const rom = new Uint8Array(0x800);
   rom.set(new TextEncoder().encode("POKEMON EMER"), 0xa0);
   rom.set(new TextEncoder().encode("BPEE"), 0xac);
   rom[0xbc] = 0;

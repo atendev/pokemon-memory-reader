@@ -2,7 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Screen } from "./App";
 import { IdentificationNotes } from "./IdentificationNotes";
-import { identificationNotes, missingFieldNotes } from "./notes";
+import {
+  identificationNotes,
+  missingFieldNotes,
+  romAccessNotes,
+} from "./notes";
 import { game, status } from "./testing";
 
 const unavailable = { species: "unavailable", moves: "unavailable" } as const;
@@ -128,4 +132,22 @@ describe("the notes in the viewer", () => {
     );
     expect(about).not.toContain("matched by header");
   });
+});
+
+test("missing ROM access suggests a core that maps ROM", () => {
+  const rom = { title: null } as Parameters<typeof romAccessNotes>[0];
+  expect(romAccessNotes(rom)[0]?.text).toContain("RetroArch's mGBA core");
+  expect(romAccessNotes({ ...rom, title: "" } as typeof rom)).toEqual([]);
+  expect(romAccessNotes(null)).toEqual([]);
+});
+
+test("unreadable location names and move data are noted", () => {
+  const notes = missingFieldNotes(
+    game({
+      names: { ...game().names, locations: "unavailable" },
+      moveData: "unavailable",
+    }),
+  );
+  expect(notes.map((note) => note.text).join(" ")).toContain("location names");
+  expect(notes.map((note) => note.text).join(" ")).toContain("max PP");
 });
