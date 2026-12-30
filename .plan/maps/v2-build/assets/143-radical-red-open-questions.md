@@ -19,7 +19,7 @@ Decided in auto mode on 2026-12-30. The main thread asked each question with a r
 
 The `cfru` decoder reads trainer B's ID from the script variable `VAR_SECOND_OPPONENT`, not from `ExtensionState.trainerBTrainerId`. This replaces the ticket's wording.
 
-- **Where.** Variable `0x5010` is stored at `gExpandedVars + 0x10 * 2`. `gExpandedVars` is `0x0203B174 + 0x200` (`include/new/ram_locs.h:137`), so the address is `0x0203B394`, a u16.
+- **Where.** Variable `0x5010` is stored at `gExpandedVars + 0x10 * 2`. `gExpandedVars` is `0x0203B174 + 0x200` (`include/new/ram_locs.h:138`), so the address is `0x0203B394`, a u16.
 - **Why.** The game reads the variable for trainer B's party, name, class and prize money (`build_pokemon.c:259`, `battle_strings.c:810`, `multi.c:485`). In `overworld.c`, the default battle mode never writes the `ExtensionState` field when a script sets up two opponents through `FLAG_TWO_OPPONENTS`.
 - **Profile key.** The address goes in the existing `gTrainerBattleOpponent_B` key, because CFRU lets each hack pick the variable. The key is required for `cfru`, so a missing one fails at load. Its doc comment says that in CFRU it points at the variable's storage.
 - **Gate.** The ID counts only while `gBattleTypeFlags` has both the trainer bit and the two-opponents bit. It stays stale after a battle.
@@ -42,8 +42,8 @@ The `cfru` decoder reads trainer B's ID from the script variable `VAR_SECOND_OPP
 
 ## 4. Weather, terrain and spikes
 
-- **Weather.** Same u16 as Gen 3, with more bits. Rain is `0x1`, `0x2`, `0x4` and `0x1000`. Sandstorm is `0x8`, `0x10` and `0x4000`. Sun is `0x20`, `0x40` and `0x800`. Hail is `0x80` and `0x100`. The Battle Circus bit `0x8000` is ignored.
-  - Fog (`0x200`, `0x400`) and strong winds (`0x2000`) give `null`. `none` appears only when no weather bit is set, and a test checks that. `.describe()` says `null` also covers a weather the enum has no name for.
+- **Weather.** Same u16 as Gen 3, with more bits. Rain is `0x1`, `0x2`, `0x4` and `0x1000`. Sandstorm is `0x8`, `0x10` and `0x4000`. Sun is `0x20`, `0x40` and `0x800`. Hail is `0x80` and `0x100`. The Battle Circus bit `0x8000` is masked off first, so on its own it gives `none`.
+  - Fog (`0x200`, `0x400`) and strong winds (`0x2000`) give `null`. `none` appears only when no weather bit is left after that mask, and a test checks it. `.describe()` says `null` also covers a weather the enum has no name for.
   - **Known loss.** The map keeps API values the spec lacks out of this release, so the enum gains no `fog` or `strongWinds`. It is closed, so nothing can be added within `/api/v2` once it ships. The owner can still reverse this before the npm publish.
 - **Terrain.** A u8 at `0x0203E028`: 0 `none`, 1 `electric`, 2 `grassy`, 3 `misty`, 4 `psychic` (`asm_defines.s:295`). Any other value gives `null`. The address is a decoder constant, like the box run at `0x0203CB44`.
 - **Spikes.** The low 2 bits of the spikes byte. The higher bits hold Toxic Spikes, Stealth Rock and Sticky Web.
@@ -117,12 +117,25 @@ done
 
 | Read | Expected |
 | --- | --- |
-| status | `rom.crc32`. mGBA gives no SHA-1, so run `sha1sum` on the ROM file for that |
+| status | `rom.crc32`. mGBA gives no SHA-1, so the ROM file commands below give it |
 | `0x08000100` | no `524848455850` (`RHHEXP`) in the hex |
 | `0x080001BC` | bytes 0-3, 12-15 and 16-19 are the three signature words. The last one, at `0x080001CC`, should differ from FireRed's `040c2508` |
 | `0x0800FC00`, `0x0811B4B4`, `0x080259CC` | pointers to the trainer, class name and money tables |
 | `0x0203988C` | five pointer and capacity pairs: the part 5 addresses with 450, 75, 50, 128, 75. If the pockets aren't back to back, `bag` needs one offset per pocket |
 | `0x0203BB20` | the first bag items: item ID, then the XORed quantity |
+
+**ROM file commands, in ticket 144.** Run from the repo folder. The first line finds the ROM by name and prints its path. If it prints nothing, rename the file so that it contains `radical red`.
+
+```sh
+ROM="$(find ~ -iname '*radical*red*.gba' -print -quit 2>/dev/null)"; echo "$ROM"
+sha1sum "$ROM"
+bun scripts/find-rom-tables.ts "$ROM"
+PMR_ROM_RADICAL_RED_4_1="$ROM" bun run test:local --record
+```
+
+- `sha1sum` gives the SHA-1 for `identify`, and settles whether v1's hash goes in. It works today.
+- `find-rom-tables` prints the table fragments and the last names for the owner to review. Ticket 144 writes the script and keeps this command form.
+- `test:local --record` writes the ledger row the release gate wants. The command exists, but it skips hack profiles until ticket 144 adds the hack check and the profile.
 
 **Check 2, in ticket 148 or sooner: a battle against two trainers.** Run during the battle, with a terrain active if the owner can set one:
 
@@ -134,11 +147,18 @@ done
 
 In order: battle flags with bits `0x200009` set, trainer A's ID, trainer B's ID from the variable, the same ID from `ExtensionState`, weather, terrain. Ticket 148 also checks trainer B's name on screen, because a wrong address gives a believable wrong trainer and no error.
 
-**Also unconfirmed.** The badge flag IDs, `rivalNameOffset` and the three rival class IDs are inherited from FireRed. Ticket 148 checks them against the trainer card and a rival battle.
+**Also unconfirmed.** The badge flag IDs, `rivalNameOffset` and the three rival class IDs are inherited from FireRed. Ticket 148 checks them against the trainer card and a rival battle, with the app running as above:
+
+```sh
+curl -s http://127.0.0.1:7425/api/v2/player; echo
+curl -s http://127.0.0.1:7425/api/v2/battle; echo
+```
+
+The badges must match the trainer card, and during a rival battle the opponent's name must be the one on screen. Both need ticket 145's decoders.
 
 If Radical Red differs from CFRU, the profile value changes. A difference in format code (flag bits, terrain, trainer ID list) needs a ticket.
 
-**First box capture, in ticket 148.** Boxes answer 503 while `features.boxes` is false. The owner uses a temporary user profile that is a full copy of the built-in Radical Red file, with the same ID and `features.boxes: true`. It still extends FireRed, since extending its own ID is a cycle. The wizard makes the copy and removes it afterwards. Then the built-in flag flips and the golden runs again against the built-in profile.
+**First box capture, in ticket 148.** Boxes answer 503 while `features.boxes` is false. The owner uses a temporary user profile that is a full copy of the built-in Radical Red file, with the same ID and `features.boxes: true`. It still extends FireRed, since extending its own ID is a cycle. The wizard makes the copy and removes it afterwards. Then the built-in flag flips and the golden runs again against the built-in profile. The capture uses `bun run fixture:capture`, and ticket 148's wizard fills in its arguments, since they depend on the profile copy it makes.
 
 ## 11. Who builds what
 
