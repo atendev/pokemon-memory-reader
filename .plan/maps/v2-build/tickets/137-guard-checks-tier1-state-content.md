@@ -1,6 +1,8 @@
 ---
 type: task
 blocked_by: []
+claimed_by: claude-sonnet-runner
+claimed_at: 2026-12-30T11:00:57Z
 ---
 
 # Fail the coverage guard when a tier 1 state doesn't show what it names
