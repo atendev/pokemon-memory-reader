@@ -14,4 +14,12 @@ Test changes: the generator's `.sym` excerpts gained the `gBattleResults` line f
 
 Council round 1: APPROVE. Claude `claude-opus-5-6` 9, Gemini `gemini-4-neon` 10, no problems. GPT skipped (Copilot credits 17, floor 20).
 
-Not yet checked: the address against a running game. The owner's `proves-turn-counter` capture does that.
+## Owner captures
+
+The owner recaptured `wild-battle-turn-1`, `trainer-battle-turn-1` and `trainer-battle`, and added `proves-turn-counter`. Approved goldens read turn 1, 1, 2 and 5, so the address and numbering match the game.
+
+| Question | Options | Choice | Who |
+|---|---|---|---|
+| `opponent-spikes`, hard to set up again | delete or recapture | deleted. No coverage state requires it, so no real-game check of Spikes remains | owner |
+
+Biome reformatted the new goldens (whitespace only, parsed JSON unchanged).
