@@ -14,3 +14,9 @@ Surfaced by [Fail the coverage guard when a tier 1 state doesn't show what it na
 ## Acceptance criteria
 
 - The cause is confirmed, and the test or the write order is fixed so the test can't read a stale file.
+
+## Answer
+
+The cause was the write order in `server/src/main.ts`: the new script was served before the installed file was written. It is now written first. A 500 ms delay before the write made the test fail before the change and pass after it.
+
+Making the test poll the file was excluded, because it would leave the two copies disagreeing for other readers. A failed write is still logged and the new script is still served.
