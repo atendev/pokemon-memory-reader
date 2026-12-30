@@ -5,6 +5,7 @@ export type GbFiles = Readonly<Record<GbRole, string>>;
 
 export interface GbSource {
   readonly repo: string;
+  readonly artKey: string;
   readonly commit: string;
   readonly files: readonly string[];
   readonly text: GbFiles;
@@ -24,7 +25,12 @@ export interface GbReferenceFile {
   readonly names: {
     readonly species: ReadonlyArray<string | null>;
     readonly moves: ReadonlyArray<string | null>;
+    readonly items: ReadonlyArray<string | null>;
+    /** The town map's location names, indexed by name ID. */
+    readonly locations: ReadonlyArray<string>;
   };
+  /** Per art version, the location name ID of each map ID. A map past the end has no entry. */
+  readonly mapSections: Readonly<Record<string, ReadonlyArray<number>>>;
   /** Index is the internal species ID. null where the ID has no National Dex number. */
   readonly dex: ReadonlyArray<number | null>;
   readonly moveData: ReadonlyArray<{ type: number; pp: number } | null>;
@@ -94,6 +100,76 @@ function need(table: ReadonlyMap<string, number>, name: string): number {
   return value;
 }
 
+/** Item names by ID. HMs and TMs have no stored name: the game builds "HM01" and "TM01", and so does this. */
+function itemNames(namesText: string, constantsText: string) {
+  const items: Array<string | null> = [
+    null,
+    ...matches(namesText, /^li\s+"([^"]*)"/).map(([name]) => name ?? ""),
+  ];
+  const counts = { HM: 0, TM: 0 };
+  let value = 0;
+  // A macro body's own `const` is not an item.
+  const outsideMacros = constantsText.replace(
+    /^\s*MACRO\b[\s\S]*?^\s*ENDM\b/gm,
+    "",
+  );
+  for (const line of lines(outsideMacros)) {
+    const [, op, arg] =
+      /^(const_def|const_skip|const_next|const|add_hm|add_tm)(?:\s+([$\w]+))?/.exec(
+        line,
+      ) ?? [];
+    if (op === "const_def") value = arg ? number(arg) : 0;
+    else if (op === "const_next") value = number(arg ?? "");
+    else if (op === "const_skip") value += arg ? number(arg) : 1;
+    else if (op === "const") value++;
+    else if (op === "add_hm" || op === "add_tm") {
+      const kind = op === "add_hm" ? "HM" : "TM";
+      counts[kind]++;
+      items[value++] = `${kind}${String(counts[kind]).padStart(2, "0")}`;
+    }
+  }
+  return Array.from(items, (name) => name ?? null);
+}
+
+/** Text macros the town map names use. */
+const placeName = (text: string) =>
+  text.replace(/@$/, "").replaceAll("#", "POKé").replaceAll("<PKMN>", "PKMN");
+
+/**
+ * The town map's lookup, as `LoadTownMapEntry` does it: an outdoor map indexes its own entry, and
+ * an indoor map takes the first group whose end is above its ID.
+ */
+function townMap(mapText: string, entriesText: string, namesText: string) {
+  const labels = matches(namesText, /^(\w+):\s+db\s+"([^"]*)"$/);
+  const nameId = (label: string) => {
+    const id = labels.findIndex(([name]) => name === label);
+    if (id < 0) throw new Error(`unknown town map name ${label}`);
+    return id;
+  };
+  const groupEnds = new Map<string, number>();
+  let maps = 0;
+  for (const line of lines(mapText)) {
+    if (/^map_const\s+\w+,/.test(line)) maps++;
+    const [, group] = /^end_indoor_group\s+(\w+)$/.exec(line) ?? [];
+    if (group) groupEnds.set(group, maps);
+  }
+  const sections = matches(
+    entriesText,
+    /^outdoor_map\s+\d+,\s*\d+,\s*(\w+)$/,
+  ).map(([label = ""]) => nameId(label));
+  for (const [group = "", label = ""] of matches(
+    entriesText,
+    /^indoor_map\s+(\w+),\s*\d+,\s*\d+,\s*(\w+)$/,
+  )) {
+    const end = need(groupEnds, group);
+    while (sections.length < end) sections.push(nameId(label));
+  }
+  return {
+    locations: labels.map(([, name = ""]) => placeName(name)),
+    sections,
+  };
+}
+
 function extract(text: GbFiles) {
   const pokedex = readConsts(text.pokedexConstants);
   const moveIds = readConsts(text.moveConstants);
@@ -122,15 +198,26 @@ function extract(text: GbFiles) {
     throw new Error(
       `${moves.length} move names but ${moveData.length - 1} moves`,
     );
+  const { locations, sections } = townMap(
+    text.mapConstants,
+    text.townMapEntries,
+    text.townMapNames,
+  );
   return {
+    sections,
     charmap: readCharmap(text.charmap),
-    names: { species: [null, ...species], moves: [null, ...moves] },
+    names: {
+      species: [null, ...species],
+      moves: [null, ...moves],
+      items: itemNames(text.itemNames, text.itemConstants),
+      locations,
+    },
     dex: [null, ...dex],
     moveData,
   };
 }
 
-/** Every source must give the same tables, or they need per-game keys (amendment 019 §4). */
+/** Every source must give the same tables, or they need per-game keys (amendment 019 §4). The town map's sections are keyed by art version. */
 export function buildGbReference(
   sources: readonly GbSource[],
 ): GbReferenceFile {
@@ -157,7 +244,16 @@ export function buildGbReference(
       commit,
       files,
     })),
-    ...first.tables,
+    charmap: first.tables.charmap,
+    names: first.tables.names,
+    dex: first.tables.dex,
+    moveData: first.tables.moveData,
+    mapSections: Object.fromEntries(
+      [first, ...rest].map(({ source, tables }) => [
+        source.artKey,
+        tables.sections,
+      ]),
+    ),
   };
 }
 
@@ -171,10 +267,20 @@ export function renderGbReference(file: GbReferenceFile): string {
     `  "charmap": ${JSON.stringify(file.charmap)},`,
     `  "names": {`,
     `    "species": ${JSON.stringify(file.names.species)},`,
-    `    "moves": ${JSON.stringify(file.names.moves)}`,
+    `    "moves": ${JSON.stringify(file.names.moves)},`,
+    `    "items": ${JSON.stringify(file.names.items)},`,
+    `    "locations": ${JSON.stringify(file.names.locations)}`,
     "  },",
     `  "dex": ${JSON.stringify(file.dex)},`,
-    `  "moveData": ${JSON.stringify(file.moveData)}`,
+    `  "moveData": ${JSON.stringify(file.moveData)},`,
+    `  "mapSections": {`,
+    Object.entries(file.mapSections)
+      .map(
+        ([key, table]) =>
+          `    ${JSON.stringify(key)}: ${JSON.stringify(table)}`,
+      )
+      .join(",\n"),
+    "  }",
     "}",
   ].join("\n")}\n`;
 }

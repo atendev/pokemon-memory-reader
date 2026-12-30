@@ -55,6 +55,7 @@ const gen1: GbSource[] = [];
 for (const definition of gen1Sources) {
   gen1.push({
     repo: definition.repo,
+    artKey: definition.artKey,
     commit: definition.commit,
     files: Object.values(definition.files).sort(),
     text: await fetchFiles(definition),

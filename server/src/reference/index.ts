@@ -2,6 +2,7 @@ import type { Bytes } from "../format/bytes";
 import type {
   Charmap,
   CharSet,
+  DecodeContext,
   MoveDataLookup,
   Names,
   SpeciesDataLookup,
@@ -18,6 +19,8 @@ export interface ReferenceData {
   locations(artVersion: ArtVersion): Names["locations"];
   /** Item names for the profile's `artVersion`. Every ID is null when that art version has no table. */
   items(artVersion: ArtVersion): Names["items"];
+  /** The map to location ID table for the profile's `artVersion`, for a format whose game stores no location. */
+  mapSections(artVersion: ArtVersion): DecodeContext<unknown>["mapSection"];
   readonly speciesData: SpeciesDataLookup;
   readonly moveData: MoveDataLookup;
 }
@@ -69,6 +72,8 @@ function gen3English(): ReferenceData {
     },
     locations: (artVersion) => table(locationTables[artVersion] ?? []),
     items: (artVersion) => table(itemTables[artVersion] ?? []),
+    // Gen 3 reads the map section from RAM.
+    mapSections: () => () => null,
     speciesData: {
       info(species) {
         const row = data.speciesData[species];
@@ -107,9 +112,15 @@ function gen1English(): ReferenceData {
       moves: table(data.names.moves),
       abilities: none,
     },
-    locations: () => none,
-    // Gen 1 item names ship with the bag decoder.
-    items: () => none,
+    // One table for every art version: the generator fails if the repos disagree.
+    locations: () => table(data.names.locations),
+    items: () => table(data.names.items),
+    mapSections: (artVersion) => {
+      const byArt: Readonly<Record<string, readonly number[] | undefined>> =
+        data.mapSections;
+      const sections = byArt[artVersion] ?? [];
+      return (map) => sections[map] ?? null;
+    },
     speciesData: {
       // A Gen 1 struct stores its own types and level, and the game has no gender or abilities.
       info: none,

@@ -30,9 +30,13 @@ import {
 import type { Adapter, ReadOutcome } from "../adapter/types";
 import type { Clock } from "../clock";
 import type { Bytes } from "../format/bytes";
-import { unreadableBoxes } from "../format/gen3/box";
 import type { Regions } from "../format/regions";
-import { type BoundGame, type BoundPart, bindGame } from "../format/registry";
+import {
+  type BoundBoxes,
+  type BoundGame,
+  type BoundPart,
+  bindGame,
+} from "../format/registry";
 import type { SupportFlags } from "../format/support";
 import type { BattleExtras, BattleProbe } from "../format/types";
 import {
@@ -60,7 +64,12 @@ import {
 import { createBoxCorruptionLog } from "../resource/box-corruption";
 import { buildStatus, isUsable } from "../resource/status";
 import { runJob } from "./job";
-import { PointerCache, readBatch } from "./plan";
+import {
+  type BatchSample,
+  type PartSlices,
+  PointerCache,
+  readBatch,
+} from "./plan";
 import { createStallTracker, type StallTracker } from "./stall";
 
 /** A trainer-table ROM region that failed to read is not asked for again until this long after. A cached region is never read again in the session. */
@@ -743,7 +752,7 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
         readBox,
       );
       if (current !== session || result.kind !== "sample") return;
-      const sliced = result.sample.slices(bound.regions);
+      const sliced = sliceBoxes(result.sample, bound);
       if (!sliced.ok) {
         // The pointer moved under the read, or it never read: the bytes are stale, so try again next time.
         if (
@@ -753,7 +762,7 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
           return;
         // The storage block itself couldn't be read, so every box is unreadable (spec §7.9).
         log.debug(`boxes unreadable: ${sliced.reason}`);
-        keepBoxes(current, UNREADABLE, unreadableBoxes());
+        keepBoxes(current, UNREADABLE, bound.unreadable());
         return;
       }
       const hash = hashOf(sliced.slices);
@@ -769,6 +778,25 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
         log.error("boxes decoder threw, which is a layout bug", { error });
       }
     }).catch((error) => log.error("box read failed", { error }));
+  }
+
+  /** The box slices, without the optional regions that failed to read. */
+  function sliceBoxes(
+    sample: BatchSample,
+    { regions, optional = [] }: BoundBoxes,
+  ): PartSlices {
+    const required = Object.fromEntries(
+      Object.entries(regions).filter(([name]) => !optional.includes(name)),
+    );
+    const sliced = sample.slices(required);
+    if (!sliced.ok) return sliced;
+    for (const name of optional) {
+      const region = regions[name];
+      if (region === undefined) continue;
+      const one = sample.slices({ [name]: region });
+      if (one.ok) Object.assign(sliced.slices, one.slices);
+    }
+    return sliced;
   }
 
   const isFresh = (state: BoxState): boolean =>
