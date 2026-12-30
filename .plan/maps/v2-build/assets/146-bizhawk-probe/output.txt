@@ -1,0 +1,58 @@
+=== plain
+version Lua 5.4
+cpath /tmp/bh/Lua/?.so;/tmp/bh/Lua/loadall.so;/usr/local/lib/lua/5.4/?.so;/usr/lib/lua/5.4/?.so;/usr/local/lib/lua/5.4/loadall.so;/usr/lib/lua/5.4/loadall.so
+require socket.core false module 'socket.core' not found:
+require socket (wrapper) false
+DONE
+=== system
+version Lua 5.4
+cpath /tmp/bh/Lua/?.so;/tmp/bh/Lua/loadall.so;/usr/local/lib/lua/5.4/?.so;/usr/lib/lua/5.4/?.so;/usr/local/lib/lua/5.4/loadall.so;/usr/lib/lua/5.4/loadall.so
+require socket.core true table: 0x55fc18afad30
+require socket (wrapper) true
+tcp() then setoption before bind nil setsockopt failed
+listening
+# running
+ping         -> frame=2 paused=false mode=yield  (319.1 ms)
+ping         -> frame=32 paused=false mode=yield  (13.8 ms)
+ping         -> frame=62 paused=false mode=yield  (0.8 ms)
+# paused, script loops on emu.yield()
+pause        -> ok  (0.4 ms)
+ping         -> frame=92 paused=true mode=yield  (20.2 ms)
+ping         -> frame=92 paused=true mode=yield  (39.9 ms)
+ping         -> frame=92 paused=true mode=yield  (12.0 ms)
+ping         -> frame=92 paused=true mode=yield  (35.5 ms)
+ping         -> frame=92 paused=true mode=yield  (22.8 ms)
+# unpaused
+unpause      -> ok  (23.5 ms)
+ping         -> frame=123 paused=false mode=yield  (0.7 ms)
+ping         -> frame=153 paused=false mode=yield  (18.3 ms)
+# paused, script loops on emu.frameadvance()
+frameadvance -> ok  (15.6 ms)
+pause        -> ok  (1.8 ms)
+ping         -> NO REPLY in 2 s  (2001.6 ms)
+=== dropin
+version Lua 5.4
+cpath /tmp/bh/Lua/?.so;/tmp/bh/Lua/loadall.so;/usr/local/lib/lua/5.4/?.so;/usr/lib/lua/5.4/?.so;/usr/local/lib/lua/5.4/loadall.so;/usr/lib/lua/5.4/loadall.so
+require socket.core true table: 0x55ddc0343b10
+require socket (wrapper) false
+tcp() then setoption before bind nil setsockopt failed
+listening
+# running
+ping         -> frame=2 paused=false mode=yield  (41.0 ms)
+ping         -> frame=34 paused=false mode=yield  (13.7 ms)
+ping         -> frame=61 paused=false mode=yield  (7.9 ms)
+# paused, script loops on emu.yield()
+pause        -> ok  (1.2 ms)
+ping         -> frame=95 paused=true mode=yield  (37.2 ms)
+ping         -> frame=95 paused=true mode=yield  (10.5 ms)
+ping         -> frame=95 paused=true mode=yield  (13.2 ms)
+ping         -> frame=95 paused=true mode=yield  (5.1 ms)
+ping         -> frame=95 paused=true mode=yield  (2.9 ms)
+# unpaused
+unpause      -> ok  (2.4 ms)
+ping         -> frame=125 paused=false mode=yield  (2.7 ms)
+ping         -> frame=156 paused=false mode=yield  (6.6 ms)
+# paused, script loops on emu.frameadvance()
+frameadvance -> ok  (3.2 ms)
+pause        -> ok  (1.0 ms)
+ping         -> NO REPLY in 2 s  (2001.4 ms)
