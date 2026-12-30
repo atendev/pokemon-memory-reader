@@ -428,6 +428,18 @@ describe("error codes", () => {
     await expectError(second, 0, "busy");
   });
 
+  test("a client whose keep-alive waited while the script was stopped is not dropped", async () => {
+    await bridge.command("open 911");
+    await bridge.command("step");
+    const ping = encodeFrame(FRAME_KIND.READ, 1, encodeReadBody([]));
+    await bridge.command(`data 911 ${Buffer.from(ping).toString("hex")}`);
+    await bridge.command("time 60");
+    await bridge.command("open 912");
+    const lines = await bridge.command("step");
+    expect(lines).toContain("close 912");
+    expect(lines).not.toContain("close 911");
+  });
+
   test("a client that connects in the same step another one closed is accepted", async () => {
     await bridge.command("open 901");
     await bridge.command("step");
