@@ -19,6 +19,9 @@ const TYPE = {
 /** Frontier and raid trainers, which have no `gTrainers` row (CFRU `IsFrontierTrainerId`). */
 const FRONTIER_TRAINERS = { first: 0x395, last: 0x399 } as const;
 
+const isFrontierTrainer = (id: number) =>
+  id >= FRONTIER_TRAINERS.first && id <= FRONTIER_TRAINERS.last;
+
 const BATTLE_CIRCUS = 0x8000;
 const WEATHER = {
   rain: 0x1007,
@@ -47,19 +50,13 @@ if (!terrainAt) throw new Error("CFRU terrain address is unmapped");
 const trainers: TrainerFill<Gen3Family> = {
   ...gen3Trainers,
   rom(profile, frame) {
-    const skipped = new Set(
-      frame.opponent.trainers
-        .filter(
-          ({ id }) =>
-            id >= FRONTIER_TRAINERS.first && id <= FRONTIER_TRAINERS.last,
-        )
-        .map(({ id }) => id),
-    );
     return gen3Trainers.rom(profile, {
       ...frame,
       opponent: {
         ...frame.opponent,
-        trainers: frame.opponent.trainers.filter(({ id }) => !skipped.has(id)),
+        trainers: frame.opponent.trainers.filter(
+          ({ id }) => !isFrontierTrainer(id),
+        ),
       },
     });
   },

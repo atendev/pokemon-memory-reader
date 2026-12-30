@@ -99,6 +99,7 @@ function gen3FamilyRegions<F extends "gen3" | "cfru">(
 ): ReturnType<typeof declaredRegions> {
   const { party, player, bag, battle, boxes } = decoder;
   const trainers = battle?.trainers;
+  const { features }: Profile = profile;
   return {
     main: [
       ...(party ? [{ part: "party", regions: party.regions(profile) }] : []),
@@ -112,7 +113,7 @@ function gen3FamilyRegions<F extends "gen3" | "cfru">(
         : []),
     ],
     boxes:
-      boxes && (profile as Profile).features.boxes
+      boxes && features.boxes
         ? [{ part: "boxes", regions: boxes.regions(profile) }]
         : [],
     rom: trainers
