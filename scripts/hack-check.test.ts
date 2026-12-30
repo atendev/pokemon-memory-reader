@@ -105,6 +105,20 @@ describe("the hack check", () => {
     expect(failures.map((f) => f.profileId)).toEqual(["my-hack"]);
   });
 
+  test("a hack signature that fails on the hack's own ROM fails", async () => {
+    const stale: ShippedProfile = {
+      ...hack,
+      identify: {
+        sha1: [sha1],
+        crc32: [],
+        signature: [{ address: "0x08000000", bytes: "ffffffff" }],
+      },
+    };
+    const { code, ledger } = await record([base, stale]);
+    expect(code).toBe(1);
+    expect(ledger).toEqual([]);
+  });
+
   test("a table that doesn't validate fails", async () => {
     const wrong: ShippedProfile = {
       ...hack,

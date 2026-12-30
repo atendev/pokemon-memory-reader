@@ -1,7 +1,8 @@
 /**
  * The `test:local` check for a built-in hack profile that reads species info from ROM (amendment
- * 023 decisions 2 and 7). The owner's ROM must confirm the 0x1C stride, and the base game's
- * signature must fail on it, so a ROM with no hash never loads the base profile.
+ * 023 decisions 2 and 7). The owner's ROM must confirm the 0x1C stride, the base game's
+ * signature must fail on it, so a ROM with no hash never loads the base profile, and the hack's
+ * own signature must pass, so it does load the hack.
  */
 import {
   parseInfo,
@@ -46,6 +47,21 @@ function offsetOf(rom: Uint8Array, address: RomAddress): number | null {
   return value - ROM_BASE + Number.parseInt(address.offset, 16);
 }
 
+/** A profile with no words of its own passes. */
+function signaturePasses(profile: ShippedProfile, rom: Uint8Array): boolean {
+  const signature = (profile.identify?.signature ?? []) as ReadonlyArray<{
+    address: string;
+    bytes: string;
+  }>;
+  return signature.every(({ address, bytes }) => {
+    const at = Number.parseInt(address, 16) - ROM_BASE;
+    return (
+      Buffer.from(rom.subarray(at, at + bytes.length / 2)).toString("hex") ===
+      bytes
+    );
+  });
+}
+
 /** Every reason the hack's ROM doesn't bear the profile out. Empty when the check passes. */
 export function hackProblems(
   profile: ShippedProfile,
@@ -83,20 +99,13 @@ export function hackProblems(
         `the species info table also passes its checks at stride 0x${stride.toString(16)}, so they can't confirm the stride`,
       );
 
-  const signature = (base.identify?.signature ?? []) as ReadonlyArray<{
-    address: string;
-    bytes: string;
-  }>;
-  const matches = signature.every(({ address, bytes }) => {
-    const at = Number.parseInt(address, 16) - ROM_BASE;
-    return (
-      Buffer.from(rom.subarray(at, at + bytes.length / 2)).toString("hex") ===
-      bytes
-    );
-  });
-  if (matches)
+  if (signaturePasses(base, rom))
     problems.push(
       `${base.id}'s signature passes on this ROM, so without a hash it would load as the base game`,
+    );
+  if (!signaturePasses(profile, rom))
+    problems.push(
+      `${profile.id}'s own signature fails on this ROM, so without a hash it would not load`,
     );
   return problems;
 }

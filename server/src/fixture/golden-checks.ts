@@ -68,17 +68,21 @@ export const ROM_FIELDS: readonly RomField[] = [
   ),
 ];
 
-/** Every place a golden holds a Pokémon. */
-const MONS = [
+/** Where a golden holds a party struct or a box record. */
+const STORED_MONS = [
   "party.pokemon[*]",
   "boxes.boxes[*].slots[*]",
-  "battle.player.active[*]",
-  "battle.opponent.active[*]",
   "battle.opponent.party[*]",
   "battle.lastBattle.opponentParty[*]",
 ];
+/** Where it holds a battler, whose ability, types and level come from battle memory (spec §5.6). */
+const BATTLERS = ["battle.player.active[*]", "battle.opponent.active[*]"];
+const on = (mons: readonly string[], ...fields: string[]) =>
+  mons.flatMap((mon) => fields.map((field) => `${mon}.${field}`));
 const onMons = (...fields: string[]) =>
-  MONS.flatMap((mon) => fields.map((field) => `${mon}.${field}`));
+  on([...STORED_MONS, ...BATTLERS], ...fields);
+/** Only a box record stores no level, so only there does it come from the ROM tables. */
+const BOX_LEVEL = "boxes.boxes[*].slots[*].level";
 
 /** The golden paths each hack ROM table feeds (spec §5.5, §5.6, amendment 016 §4). */
 const HACK_PATHS = {
@@ -90,9 +94,13 @@ const HACK_PATHS = {
   ],
   abilities: onMons("ability.name"),
   locations: [...onMons("met.location.name"), "player.location.section.name"],
-  info: onMons("ability", "gender", "types", "level"),
+  info: [
+    ...on(STORED_MONS, "ability", "types"),
+    ...onMons("gender"),
+    BOX_LEVEL,
+  ],
   dex: onMons("species.dex"),
-  exp: onMons("level"),
+  exp: [BOX_LEVEL],
   moveData: onMons("moves[*].type", "moves[*].maxPp"),
 } as const;
 
