@@ -1,6 +1,7 @@
 ---
 type: task
 blocked_by: [146]
+assets: [../assets/147-bizhawk-bridge-report.md]
 claimed_by: wfm-v2-build-master-1798637185
 claimed_at: 2026-12-30T14:12:26Z
 ---
@@ -13,6 +14,10 @@ claimed_at: 2026-12-30T14:12:26Z
 
 ## Done when
 
-- [ ] The shim passes the bridge tests with a fake emulator.
-- [ ] The compiled app serves `/bridges/bizhawk.lua`.
+- [x] The shim passes the bridge tests with a fake emulator.
+- [x] The compiled app serves `/bridges/bizhawk.lua`.
 - [ ] The owner loads it in BizHawk and sees a party.
+
+## Waiting on the owner
+
+Built and reviewed on branch `t3/bizhawk-bridge-auto-mode`. Left: load `bizhawk.lua` in BizHawk and see a party. Linux needs `mono` and `lua54-socket` first.
