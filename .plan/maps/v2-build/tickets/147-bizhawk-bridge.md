@@ -16,8 +16,12 @@ claimed_at: 2026-12-30T14:12:26Z
 
 - [x] The shim passes the bridge tests with a fake emulator.
 - [x] The compiled app serves `/bridges/bizhawk.lua`.
-- [ ] The owner loads it in BizHawk and sees a party.
+- [x] The owner loads it in BizHawk and sees a party, on Linux, with LuaSocket installed ([ticket 151](./151-bizhawk-linux-support-statement.md)).
 
-## Waiting on the owner
+## Answer
 
-Built and reviewed on branch `t3/bizhawk-bridge-auto-mode`. Left: load `bizhawk.lua` in BizHawk and see a party. Linux needs `mono` and `lua54-socket` first.
+Built. `bizhawk.lua` runs over the shared protocol core, the app generates, installs and serves it like `mgba.lua`, its adapter takes part in auto selection, and the smoke script checks it. The connection screen has BizHawk load steps.
+
+The owner ran the smoke test on their Linux desktop with BizHawk 2.11.1, with LuaSocket installed, and the party showed up (reported as a pass by the wayfinder-master thread). BizHawk was started with `--lua=<data folder>/bridges/bizhawk.lua` by a wizard script, so loading through the Lua console menu was not tried. Windows was not run.
+
+Decisions and checks are in the [report](../assets/147-bizhawk-bridge-report.md).
