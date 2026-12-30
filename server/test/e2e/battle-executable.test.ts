@@ -325,7 +325,6 @@ suite("the compiled executable on the fake bridge", () => {
     expect(code).not.toContain("This screen isn't built yet.Battle");
     expect(code).toContain("Reading the boxes");
     expect(code).toContain("marked corrupt");
-    expect(code).toContain("only as fresh as the last in-game save");
     expect(code).toContain("Reading the trainer");
     expect(code).toContain("no bag pockets");
     expect(code).toContain("/icons/");

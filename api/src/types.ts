@@ -187,10 +187,11 @@ export type Party = {
 };
 
 /**
- * One PC box. A readable box's `slots` has a fixed length (30 in Gen 3) in game slot order, with
- * `null` for empty slots so indices hold. An unreadable box has `readable: false` and empty
- * `slots` and `corruptSlots`, and keeps `name` and `wallpaper` where known. `corruptSlots` lists
- * the `null` slots that hold a Pokémon the program couldn't decode (checksum failure or bad egg).
+ * One PC box. A readable box's `slots` has a fixed length (20 in Gen 1 and 2, 30 in Gen 3) in game
+ * slot order, with `null` for empty slots so indices hold. An unreadable box has `readable: false`
+ * and empty `slots` and `corruptSlots`, and keeps `name` and `wallpaper` where known.
+ * `corruptSlots` lists the `null` slots that hold a Pokémon the program couldn't decode: a species
+ * with no National Dex number in Gen 1 and 2, a checksum failure or bad egg in Gen 3.
  */
 export type Box = {
   index: number;

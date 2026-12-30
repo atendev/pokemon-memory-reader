@@ -25,8 +25,8 @@ export function gridColumns(box: Box): number {
   return box.slots.length === 20 ? 5 : 6;
 }
 
-/** Gen 1-2 keep non-current boxes in save RAM, so they are only as fresh as the last save or box switch (spec §7.9). */
-export function hasStaleBoxes(generation: number | undefined): boolean {
+/** Gen 1-2 keep their saved boxes in save RAM, which not every adapter can read (spec §7.9). */
+export function keepsBoxesInSaveRam(generation: number | undefined): boolean {
   return generation !== undefined && generation <= 2;
 }
 

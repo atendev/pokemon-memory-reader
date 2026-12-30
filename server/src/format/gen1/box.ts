@@ -7,46 +7,66 @@ import { type BoxDecoder, type DecodeContext, ok } from "../types";
 import { decodeBoxMon } from "./mon";
 import { BOX } from "./structs";
 
-/** Bit 7 of `wCurrentBoxNum` says the player has changed boxes before. */
+/** Bit 7 of `wCurrentBoxNum` is set by the first box change, which also erases every saved box. */
 const BOX_NUM_MASK = 0x7f;
+const HAS_CHANGED_BOX = 0x80;
 
 const savedName = (index: number) => `box${index}`;
 
-const box = (index: number, slots: Box["slots"] | null): Box => ({
+const unreadableBox = (index: number): Box => ({
   index,
   name: null,
   wallpaper: null,
-  readable: slots !== null,
+  readable: false,
   corruptSlots: [],
-  slots: slots ?? [],
+  slots: [],
+});
+
+const emptyBox = (index: number): Box => ({
+  ...unreadableBox(index),
+  readable: true,
+  slots: Array<null>(BOX.slots).fill(null),
 });
 
 const unreadable = (): Boxes => ({
   currentBox: null,
-  boxes: Array.from({ length: BOX.count }, (_, index) => box(index, null)),
+  boxes: Array.from({ length: BOX.count }, (_, index) => unreadableBox(index)),
 });
 
 /**
- * Every slot by position, ignoring the count byte and the species list (spec §6.5). Gen 1 has no
- * checksum, so a species with no National Dex number is what reads as an empty slot.
+ * The count byte says which slots hold a mon (spec §6.5, as amended by amendment 152 §1): a
+ * withdrawal leaves the last mon's bytes behind. Gen 1 has no checksum, so a species with no
+ * National Dex number is what reads as corrupt.
  */
-function slots(bytes: Bytes, ctx: DecodeContext<unknown>): Box["slots"] {
-  return Array.from({ length: BOX.slots }, (_, slot) => {
+function readBox(
+  index: number,
+  bytes: Bytes,
+  ctx: DecodeContext<unknown>,
+): Box {
+  const count = bytes.u8(0);
+  if (count > BOX.slots) return unreadableBox(index);
+  const result = emptyBox(index);
+  for (let slot = 0; slot < count; slot++) {
     const mon = bytes.sub(BOX.mons + slot * BOX.monSize, BOX.monSize);
-    if (ctx.speciesData.dex(mon.u8(0)) === null) return null;
-    return decodeBoxMon(
+    if (ctx.speciesData.dex(mon.u8(0)) === null) {
+      result.corruptSlots.push(slot);
+      continue;
+    }
+    result.slots[slot] = decodeBoxMon(
       mon,
       bytes.sub(BOX.otNames + slot * NAME_LENGTH, NAME_LENGTH),
       bytes.sub(BOX.nicknames + slot * NAME_LENGTH, NAME_LENGTH),
       ctx,
     );
-  });
+  }
+  return result;
 }
 
 /**
- * The PC: the current box from WRAM and the other eleven from SRAM, trusted as stored. A saved box
- * that can't be read, on an adapter with no SRAM, is unreadable on its own (spec §6.5). A current
- * box number past the last box means the memory isn't a game in progress.
+ * The PC: the current box from WRAM and the other eleven from SRAM, trusted as stored. Until the
+ * first box change the saved boxes are empty, whatever SRAM holds. After it, a saved box that
+ * can't be read, on an adapter with no SRAM, is unreadable on its own (spec §6.5). A current box
+ * number past the last box means the memory isn't a game in progress.
  */
 export const gen1Boxes: BoxDecoder<Profile<"gen1">> = {
   count: BOX.count,
@@ -83,11 +103,14 @@ export const gen1Boxes: BoxDecoder<Profile<"gen1">> = {
     const { number, current } = slices as { number: Bytes; current: Bytes };
     const currentBox = number.u8(0) & BOX_NUM_MASK;
     if (currentBox >= BOX.count) return ok(unreadable());
+    const hasSaved = (number.u8(0) & HAS_CHANGED_BOX) !== 0;
     return ok({
       currentBox,
       boxes: Array.from({ length: BOX.count }, (_, index) => {
-        const bytes = index === currentBox ? current : slices[savedName(index)];
-        return box(index, bytes ? slots(bytes, ctx) : null);
+        if (index === currentBox) return readBox(index, current, ctx);
+        if (!hasSaved) return emptyBox(index);
+        const bytes = slices[savedName(index)];
+        return bytes ? readBox(index, bytes, ctx) : unreadableBox(index);
       }),
     });
   },

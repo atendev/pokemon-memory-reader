@@ -10,7 +10,7 @@ import {
 } from "../../src/resource/battle-tracker";
 import { serve } from "../support/emerald-memory";
 import { ALL_SUPPORTED } from "../support/supported";
-import { CHARMANDER } from "./encode";
+import { boxBytes, CHARMANDER } from "./encode";
 import {
   type Memory,
   put,
@@ -129,9 +129,8 @@ describe("Gen 1 boxes", () => {
     expect(result.currentBox).toBe(1);
     expect(result.boxes).toHaveLength(12);
     expect(result.boxes.every((box) => box.readable)).toBe(true);
-    expect(species(result, 1)?.slice(0, 4)).toEqual([
+    expect(species(result, 1)?.slice(0, 3)).toEqual([
       "RATTATA",
-      null,
       "CHARMANDER",
       null,
     ]);
@@ -142,7 +141,7 @@ describe("Gen 1 boxes", () => {
       wallpaper: null,
       corruptSlots: [],
     });
-    expect(result.boxes[1]?.slots[2]).toMatchObject({
+    expect(result.boxes[1]?.slots[1]).toMatchObject({
       nickname: "BLAZE",
       ot: { name: "RED", id: CHARMANDER.otId },
       level: 5,
@@ -161,12 +160,92 @@ describe("Gen 1 boxes", () => {
   });
 
   test("a saved box that can't be read is unreadable on its own", () => {
-    const saved = Array.from({ length: 12 }, (_, i) => `box${i}`);
     const result = Boxes.parse(value(run(redMemory(), boxes, saved)));
     expect(result.boxes.filter((box) => box.readable)).toHaveLength(1);
     expect(result.boxes[0]).toMatchObject({ readable: false, slots: [] });
     expect(species(result, 1)?.[0]).toBe("RATTATA");
   });
+
+  const current = (bytes: Uint8Array) =>
+    Boxes.parse(
+      value(
+        run(
+          changed((m) => put(m, "wBoxCount", bytes)),
+          boxes,
+        ),
+      ),
+    );
+
+  test("a mon left past the count is not read", () => {
+    // A withdrawal moves the later mons up and leaves the last one's bytes.
+    const bytes = boxBytes([RATTATA, CHARMANDER, CHARMANDER]);
+    bytes[0] = 2;
+    const box = current(bytes).boxes[1];
+    expect(box?.slots.filter((mon) => mon !== null)).toHaveLength(2);
+    expect(box?.slots[2]).toBeNull();
+    expect(box?.corruptSlots).toEqual([]);
+  });
+
+  test("a count of 0 is an empty box", () => {
+    const bytes = boxBytes([RATTATA]);
+    bytes[0] = 0;
+    expect(current(bytes).boxes[1]).toMatchObject({
+      readable: true,
+      slots: Array(20).fill(null),
+      corruptSlots: [],
+    });
+  });
+
+  test("a count of 20 fills the box", () => {
+    const box = current(boxBytes(Array(20).fill(RATTATA))).boxes[1];
+    expect(box?.slots.filter((mon) => mon !== null)).toHaveLength(20);
+  });
+
+  test("a count of 21 makes only that box unreadable", () => {
+    const bytes = boxBytes([RATTATA]);
+    bytes[0] = 21;
+    const result = current(bytes);
+    expect(result.currentBox).toBe(1);
+    expect(result.boxes[1]).toMatchObject({
+      readable: false,
+      slots: [],
+      corruptSlots: [],
+    });
+    expect(result.boxes.filter((box) => box.readable)).toHaveLength(11);
+  });
+
+  test("a species with no Dex number below the count is a corrupt slot", () => {
+    const box = current(
+      boxBytes([RATTATA, { ...RATTATA, species: 0 }, RATTATA]),
+    ).boxes[1];
+    expect(box?.slots[1]).toBeNull();
+    expect(box?.slots[2]).not.toBeNull();
+    expect(box?.corruptSlots).toEqual([1]);
+  });
+
+  const saved = Array.from({ length: 12 }, (_, i) => `box${i}`);
+
+  test.each([
+    ["junk in SRAM", []],
+    ["no SRAM", saved],
+  ])(
+    "before the first box change, with %s, saved boxes are empty",
+    (_, without) => {
+      const memory = changed((m) => {
+        put(m, "wCurrentBoxNum", [1]);
+        put(m, "sBox1", new Uint8Array(1122).fill(0xff));
+      });
+      const result = Boxes.parse(value(run(memory, boxes, without)));
+      expect(result.currentBox).toBe(1);
+      expect(species(result, 1)?.[0]).toBe("RATTATA");
+      for (const box of result.boxes.filter((b) => b.index !== 1))
+        expect(box).toMatchObject({
+          readable: true,
+          slots: Array(20).fill(null),
+          corruptSlots: [],
+        });
+    },
+  );
 
   test("a current box number past the last box makes every box unreadable", () => {
     const memory = changed((m) => put(m, "wCurrentBoxNum", [12]));
