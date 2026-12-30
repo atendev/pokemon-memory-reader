@@ -3,7 +3,12 @@ import type { Log } from "../log";
 import type { ReadJob } from "../loop/job";
 import type { ProfileRegistry, RomHeader } from "../profile/registry";
 import { type Profile, platformOf } from "../profile/schema";
-import { headerRange, parseHeader } from "./header";
+import {
+  type Expansion,
+  findExpansion,
+  identifyRange,
+  parseHeader,
+} from "./header";
 import { baseKey, type PickKey, romKeys } from "./pick-keys";
 import type { PickStore } from "./pick-store";
 import { planSignature, type SignatureResult } from "./signature";
@@ -18,7 +23,8 @@ export interface AppliedPick {
 
 /**
  * Identification in the order of spec §5.4: exact hash, then header plus signature, then header
- * alone, then a manual pick (amendment 014 §4). The RHHEXP scan slots in before the pick.
+ * alone, then a manual pick (amendment 014 §4). A ROM with an RHHEXP block ends unidentified
+ * before any of them (spec §5.7).
  */
 export type Identification =
   | {
@@ -40,7 +46,13 @@ export type Identification =
        * `modified_rom`: the hash matched nothing while the header matches a base game, or a
        * header match failed its signature or couldn't be checked (spec §5.4).
        */
-      readonly reason: "no_match" | "other_platform" | "modified_rom";
+      readonly reason:
+        | "no_match"
+        | "other_platform"
+        | "modified_rom"
+        | "expansion";
+      /** Set for `reason: "expansion"`. */
+      readonly expansion?: Expansion;
       readonly header: RomHeader | null;
       /**
        * The profiles a base-game pick may name (amendment 014 §3): the emulator gave a hash, the
@@ -192,7 +204,7 @@ function automatic(
     step(previous) {
       if (previous === null)
         return {
-          read: [headerRange(platform), ...(exactPlan?.ranges ?? [])],
+          read: [identifyRange(platform), ...(exactPlan?.ranges ?? [])],
         };
       const slices = data(previous);
       if (slices === null) return { done: null };
@@ -200,6 +212,17 @@ function automatic(
       if (phase === "header") {
         const bytes = slices[0];
         header = bytes ? parseHeader(platform, bytes) : null;
+        const expansion =
+          bytes && platform === "gba" ? findExpansion(bytes) : null;
+        if (expansion)
+          return {
+            done: {
+              kind: "unidentified",
+              reason: "expansion",
+              header,
+              expansion,
+            },
+          };
         if (exact && exactPlan)
           return {
             done: identified(
@@ -362,7 +385,8 @@ export function identification(
         if (
           done === null ||
           done.kind === "identified" ||
-          done.reason === "other_platform"
+          done.reason === "other_platform" ||
+          done.reason === "expansion"
         )
           return { done };
         found = done;

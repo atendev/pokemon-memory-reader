@@ -1,9 +1,8 @@
 import type { Player } from "@pokemon-memory-reader/api/schemas";
-import type { Profile } from "../../profile/schema";
 import { BADGE_NAMES } from "../../reference/badges";
 import { type Region, region } from "../regions";
 import { fail, ok, type ResourceDecoder } from "../types";
-import { at } from "./save";
+import { at, type Gen3Family } from "./save";
 import { PLAYER } from "./structs";
 
 interface PlayerRegions {
@@ -31,11 +30,7 @@ const badgeBytes = (flags: readonly number[]) => {
  * blocks sit apart and the loop merges nearby ranges. A play time with minutes, seconds or frames
  * above 59 fails the resource, because the game is mid-write or the memory isn't a save block.
  */
-export const gen3Player: ResourceDecoder<
-  Profile<"gen3">,
-  PlayerRegions,
-  Player
-> = {
+export const gen3Player: ResourceDecoder<Gen3Family, PlayerRegions, Player> = {
   regions({ addresses, player }) {
     const { first, length } = badgeBytes(player.badgeFlags);
     return {

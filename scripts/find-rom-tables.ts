@@ -27,6 +27,11 @@ const MONEY_ROW = 4;
 const MONEY_ENTRY = 2;
 const MONEY_CAP = 256;
 const ITEM_NAME_LENGTH = 14;
+/** FireRed's location names start at this map section, and it has this many (amendment 154). */
+const FIRERED_FIRST_SECTION = 88;
+const FIRERED_SECTIONS = 109;
+/** Met locations from here up are special values, not map sections. */
+const SPECIAL_SECTIONS = 0xfd;
 
 const codes = new Map(
   gen3En.charmap.latin.flatMap((glyph, code) =>
@@ -241,12 +246,32 @@ export function findRomTables(rom: Uint8Array): Found {
   );
   if (!move) notes.push("moveData: no move table found");
 
+  /** The names a pointer table holds, up to the first entry that isn't a readable string in ROM. */
+  function pointedNames(
+    base: number,
+    stride: number,
+    nameOffset: number,
+    limit: number,
+  ): string[] {
+    const names: string[] = [];
+    while (
+      names.length < limit &&
+      base + (names.length + 1) * stride <= data.length
+    ) {
+      const value = u32(base + names.length * stride + nameOffset);
+      const name = inRom(value) ? readText(data, value - ROM_BASE, 32) : null;
+      if (name === null) break;
+      names.push(name);
+    }
+    return names;
+  }
+
   let locations: unknown;
-  for (const [first, stride, nameOffset] of [
-    ["Pallet Town", 4, 0],
-    ["PALLET TOWN", 4, 0],
-    ["Littleroot Town", 8, 4],
-    ["LITTLEROOT TOWN", 8, 4],
+  for (const [first, stride, nameOffset, firstId] of [
+    ["Pallet Town", 4, 0, FIRERED_FIRST_SECTION],
+    ["PALLET TOWN", 4, 0, FIRERED_FIRST_SECTION],
+    ["Littleroot Town", 8, 4, 0],
+    ["LITTLEROOT TOWN", 8, 4, 0],
   ] as const) {
     const pointers: Array<{ base: number }> = [];
     for (const at of occurrences([...encode(first), 0xff])) {
@@ -258,28 +283,29 @@ export function findRomTables(rom: Uint8Array): Found {
     }
     const table = mostReferenced(pointers);
     if (!table) continue;
-    if (stride === 4) {
-      // FireRed's names start at map section 88, which a table's first entry can't say.
-      locations = "vanilla";
-      notes.push(
-        `locations: FireRed-style name pointers at ${hex(table.base)} start at map section 88, so "vanilla" is printed`,
-      );
-    } else {
-      let count = 0;
-      while (table.base + (count + 1) * stride <= data.length) {
-        const value = u32(table.base + count * stride + nameOffset);
-        if (!inRom(value) || readText(data, value - ROM_BASE, 32) === null)
-          break;
-        count++;
-      }
-      locations = {
-        base: hex(table.base),
-        count,
-        stride,
-        nameOffset,
-        name: { kind: "pointer", maxLength: 32 },
-      };
-    }
+    const names = pointedNames(
+      table.base,
+      stride,
+      nameOffset,
+      SPECIAL_SECTIONS - firstId,
+    );
+    const { length } = names;
+    const fireRed = firstId === FIRERED_FIRST_SECTION;
+    locations = {
+      base: hex(table.base),
+      ...(fireRed && { firstId }),
+      count: length,
+      stride,
+      ...(!fireRed && { nameOffset }),
+      name: { kind: "pointer", maxLength: 32 },
+    };
+    notes.push(
+      `locations: ${length} names, ending ${names.slice(-5).join(", ")}${
+        fireRed && length !== FIRERED_SECTIONS
+          ? `. FireRed has ${FIRERED_SECTIONS}, so the hack changed the table's length or the walk stopped in the wrong place`
+          : ""
+      }`,
+    );
     break;
   }
   if (locations === undefined) notes.push("locations: no name table found");

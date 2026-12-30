@@ -14,12 +14,17 @@ import type {
 import {
   type Chunk,
   DOMAIN_SIZES,
+  GB_LOGO,
+  isGbLogo,
+  namesTwoPlatforms,
   parseRead,
   parseStatus,
   planChunks,
   platformOf,
   readCommand,
   type StatusReply,
+  UPPER_SRAM_END,
+  usesUpperSram,
 } from "./protocol";
 
 export interface RetroArchAdapterOptions {
@@ -118,10 +123,18 @@ export function createRetroArchAdapter(
     update({ game, gameEpoch: state.gameEpoch + 1 });
   }
 
-  function gameFrom(reply: StatusReply): GameInfo | null {
+  /** undefined when the content had to be read to tell its platform, and no reply came. */
+  async function gameFrom(
+    reply: StatusReply,
+  ): Promise<GameInfo | null | undefined> {
     if (reply.kind !== "content") return null;
-    const platform = platformOf(reply.systemId);
+    let platform = platformOf(reply.systemId);
     if (platform === "other") return null;
+    if (namesTwoPlatforms(reply.systemId)) {
+      const { complete, slots } = await exchange([GB_LOGO], CHECK_TIMEOUT_MS);
+      if (!complete) return undefined;
+      if (slots[0] && isGbLogo(slots[0])) platform = "gb";
+    }
     return {
       platform,
       crc32: reply.crc32,
@@ -204,19 +217,25 @@ export function createRetroArchAdapter(
     cancelProbe?.();
     cancelProbe = null;
     phase = "idle";
+    for (const waiter of [...pending]) waiter.settle(null);
     scheduleRetry();
   }
 
-  function onProbeOk(reply: StatusReply): void {
+  async function onProbeOk(reply: StatusReply): Promise<void> {
     cancelProbe?.();
     cancelProbe = null;
+    const game = await gameFrom(reply);
+    if (phase !== "probing") return;
+    if (game === undefined) {
+      failProbe("no_reply");
+      return;
+    }
     lastMiss = null;
     phase = "up";
     badStatusLogged = false;
     shortLogged = false;
     statusKey = keyOf(reply);
     headerKey = undefined;
-    const game = gameFrom(reply);
     update({
       connection: "connected",
       ...(game ? { game, gameEpoch: state.gameEpoch + 1 } : {}),
@@ -283,7 +302,9 @@ export function createRetroArchAdapter(
     if (status !== null) {
       // GET_STATUS ERROR isn't a valid probe reply (amendment 026, point 1).
       if (phase === "probing") {
-        if (status.kind !== "error") onProbeOk(status);
+        // A cleared probe timer means a reply is already being handled.
+        if (status.kind !== "error" && cancelProbe !== null)
+          void onProbeOk(status);
       } else if (phase === "up") onStatus(status);
       return;
     }
@@ -296,7 +317,7 @@ export function createRetroArchAdapter(
       }
       return;
     }
-    if (phase !== "up") return;
+    if (phase === "idle") return;
     const read = parseRead(text);
     if (read !== null) onRead(read);
   }
@@ -427,7 +448,8 @@ export function createRetroArchAdapter(
     const epoch = state.gameEpoch;
     const reply = await askStatus();
     if (reply === null || reply.kind === "error" || phase !== "up") return;
-    const game = gameFrom(reply);
+    const game = await gameFrom(reply);
+    if (game === undefined || phase !== "up") return;
     let header: string | undefined;
     if (game !== null) {
       const read = await readHeader(game.platform as Platform);
@@ -438,6 +460,7 @@ export function createRetroArchAdapter(
     const key = keyOf(reply);
     const changed =
       key !== statusKey ||
+      (game !== null && game.platform !== state.game?.platform) ||
       (headerKey !== undefined && header !== undefined && header !== headerKey);
     statusKey = key;
     headerKey = header;
@@ -487,11 +510,25 @@ export function createRetroArchAdapter(
     const game = state.game;
     if (game === null) return { kind: "failed", reason: "no_game" };
     const platform = game.platform as Platform;
-    const valid = ranges.map((range) => inBounds(range, game));
-    const plan = planChunks(platform, ranges, valid);
+    let valid = ranges.map((range) => inBounds(range, game));
     const epoch = state.gameEpoch;
+    const deadline = clock.now() + timeoutMs;
     if (clock.now() - lastStatusSent >= STATUS_INTERVAL_MS) sendStatus();
-    const { complete, slots } = await exchange(plan.chunks, timeoutMs);
+    // Asked first, so a core that answers it never gets reads it would fill from outside SRAM.
+    if (ranges.some((range) => usesUpperSram(platform, range))) {
+      const end = await exchange([UPPER_SRAM_END], timeoutMs);
+      if (phase !== "up") return { kind: "failed", reason: "disconnected" };
+      if (!end.complete) return { kind: "timeout" };
+      if (end.slots[0])
+        valid = ranges.map(
+          (range, i) => valid[i] === true && !usesUpperSram(platform, range),
+        );
+    }
+    const plan = planChunks(platform, ranges, valid);
+    const { complete, slots } = await exchange(
+      plan.chunks,
+      deadline - clock.now(),
+    );
     if (phase !== "up") return { kind: "failed", reason: "disconnected" };
     if (state.gameEpoch !== epoch) return { kind: "failed", reason: "dropped" };
     // One missing reply makes the whole batch a timeout (amendment 026, point 5).

@@ -24,6 +24,7 @@ const ctx: DecodeContext<Profile<"gen3">> = {
   profile,
   ...reference,
   mapSection: () => null,
+  tmhmItems: [],
   names: {
     ...reference.names,
     items: reference.items("emerald"),
@@ -288,4 +289,11 @@ describe("empty and corrupt slots", () => {
     expect(boxes.boxes[0]?.corruptSlots).toEqual([0, 10, 20]);
     expect(Boxes.safeParse(boxes).success).toBe(true);
   });
+});
+
+test("a Gen 3 box stores PP, so it is always a number", () => {
+  const moves = slotOf(0, 0, {
+    slots: { 0: { 0: encodeMon(treecko) } },
+  })?.moves;
+  expect(moves?.map((move) => typeof move.pp)).toEqual(["number", "number"]);
 });

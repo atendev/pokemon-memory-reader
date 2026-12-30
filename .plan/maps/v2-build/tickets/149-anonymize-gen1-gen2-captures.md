@@ -13,5 +13,9 @@ claimed_at: 2026-12-30T14:12:26Z
 
 ## Done when
 
-- [ ] A synthetic Gen 1 and Gen 2 capture is anonymized, and no owner name or ID stays in the fixture or golden.
-- [ ] Tests pass in CI and no ROM bytes are committed.
+- [x] A synthetic Gen 1 and Gen 2 capture is anonymized, and no owner name or ID stays in the fixture or golden.
+- [x] Tests pass in CI and no ROM bytes are committed.
+
+## Answer
+
+`fixture:capture --anonymize` now accepts Gen 1 and Gen 2 (decided in auto mode). Player and OT names become `ANON`. Trainer IDs become fixed numbers, 10000 for the owner and 20000 for anyone else, because a random XOR key could be worked out from publicly known IDs in memory. Gen 2 captures no player ID yet, so all its IDs become 10000. Gen 3 is unchanged. Tested on synthetic memory, and CI run 52768869718 passed. [Report](../assets/149-anonymize-gen1-gen2-captures-report.md).

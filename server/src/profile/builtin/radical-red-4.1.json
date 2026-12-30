@@ -47,7 +47,13 @@
       "stride": 17,
       "name": { "kind": "inline", "length": 17 }
     },
-    "locations": "vanilla"
+    "locations": {
+      "base": "0x083f1cac",
+      "firstId": 88,
+      "count": 109,
+      "stride": 4,
+      "name": { "kind": "pointer", "maxLength": 32 }
+    }
   },
   "speciesData": {
     "info": { "base": "0x097b98ec", "count": 1376 },

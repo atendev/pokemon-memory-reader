@@ -28,8 +28,8 @@ const JOHTO = [
   "Hive",
   "Plain",
   "Fog",
-  "Storm",
   "Mineral",
+  "Storm",
   "Glacier",
   "Rising",
 ] as const;

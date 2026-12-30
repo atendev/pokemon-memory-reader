@@ -1,6 +1,6 @@
 ---
 type: task
-blocked_by: [140, 142, 145, 147, 149]
+blocked_by: [140, 142, 145, 147, 149, 155, 157, 158, 162]
 claimed_by:
 claimed_at:
 ---
@@ -14,6 +14,8 @@ HITL. Capture tier 1 fixtures for Gen 1, Gen 2 and CFRU, check them on screen, a
 Run `wizard.sh`-style steps for the owner and never commit ROM bytes.
 
 For Radical Red, follow part 10 of [amendment 143](../assets/143-radical-red-open-questions.md): check 2 (a battle against two trainers), the values inherited from FireRed, and the first box capture.
+
+For Gen 1 and Gen 2 boxes, make the checks in [amendment 152](../assets/152-gen1-gen2-boxes.md) §6: a box after a withdrawal, a new game before its first box change or save, and the title screen.
 
 ## Done when
 

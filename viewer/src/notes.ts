@@ -35,6 +35,7 @@ const NAME_LABELS = {
   moves: "move",
   items: "item",
   abilities: "ability",
+  locations: "location",
 } as const;
 
 const DATA_LABELS = {
@@ -77,5 +78,22 @@ export function missingFieldNotes(game: Game): Note[] {
       text: `This profile can't read ${list(data)}, so those fields show as — or stay blank.`,
     });
   }
+  if (game.moveData === "unavailable") {
+    notes.push({
+      kind: "info",
+      text: "This profile can't read move data, so move types and max PP stay blank.",
+    });
+  }
   return notes;
+}
+
+/** No header while a game is loaded means the emulator doesn't give access to the ROM (spec §5.5, §11.1). */
+export function romAccessNotes(rom: StatusResource["rom"]): Note[] {
+  if (rom === null || rom.title !== null) return [];
+  return [
+    {
+      kind: "info",
+      text: "The program can't read the ROM, so some names and details are missing. A core that maps ROM, such as RetroArch's mGBA core, gives them.",
+    },
+  ];
 }

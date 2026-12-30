@@ -6,7 +6,13 @@ import {
   type Type,
 } from "@pokemon-memory-reader/api/schemas";
 import { Bytes } from "../bytes";
-import { type DecodeContext, fail, ok, type Result } from "../types";
+import {
+  type DecodeContext,
+  fail,
+  ok,
+  type Result,
+  type SpeciesInfo,
+} from "../types";
 import {
   ATTACKS,
   EVS,
@@ -57,12 +63,6 @@ const HIDDEN_POWER_TYPES: readonly Type[] = [
 
 export const typeOf = (id: number): Type | null => TYPE_BY_ID[id] ?? null;
 
-/** The species' types with a repeated type collapsed. null when a stored ID isn't in the type table. */
-export function speciesTypes(ids: readonly number[]): Type[] | null {
-  const types = [...new Set(ids)].map(typeOf);
-  return types.every((type) => type !== null) ? types : null;
-}
-
 export const ref = (id: number, name: string | null) => ({ id, name });
 
 /** Packs one bit of each IV, in Hidden Power's order: hp, atk, def, spe, spa, spd. */
@@ -100,29 +100,60 @@ function gender(genderRatio: number, personality: number): Pokemon["gender"] {
   return (personality & 0xff) < genderRatio ? "female" : "male";
 }
 
-/**
- * Decodes the 80 bytes every Pokémon stores, which is a whole boxed Pokémon. Fails on a bad egg or
- * a checksum mismatch. Species 0 is an empty slot, which gives null. The fields only a party
- * Pokémon stores (`hp`, `maxHp`, `stats`, `status`) are null, and `level` is computed from
- * experience and the growth rate.
- */
-export function decodeBoxMon(
-  mon: Bytes,
-  ctx: DecodeContext<{ readonly language: string }>,
-): Result<Pokemon | null> {
-  const flags = mon.u8(PARTY_MON.flags);
-  if (Bytes.bits(flags, FLAG.badEgg, 1)) return fail("bad egg");
-  const secure = readSecure(mon);
-  if (!secure.checksumOk) return fail("checksum mismatch");
+/** The stored fields of one Pokémon, wherever a data format keeps them. */
+export interface MonFields {
+  readonly personality: number;
+  readonly otId: number;
+  readonly language: number;
+  readonly nickname: Bytes;
+  readonly otName: Bytes;
+  readonly species: number;
+  readonly heldItem: number;
+  readonly experience: number;
+  readonly friendship: number;
+  readonly ppBonuses: number;
+  readonly moves: readonly number[];
+  /** null when the record stores no PP. */
+  readonly pp: readonly number[] | null;
+  readonly evs: Stats;
+  readonly pokerus: number;
+  readonly metLocation: number;
+  /** Met level, met game and OT gender packed as `struct Pokemon` stores them. */
+  readonly origins: number;
+  /** Six 5-bit IVs, `isEgg`, then the ability bit. */
+  readonly ivWord: number;
+  /** The ball's item ID, or null for a ball with no known item. */
+  readonly ball: number | null;
+}
 
-  const speciesId = secure.growth.u16le(GROWTH.species);
-  if (speciesId === 0) return ok(null);
-  const personality = mon.u32le(PARTY_MON.personality);
-  const otId = mon.u32le(PARTY_MON.otId);
+/** What differs between the formats that share these fields. */
+export interface MonRules {
+  typeOf(id: number): Type | null;
+  abilityId(info: SpeciesInfo, fields: MonFields): number;
+}
+
+/** The species' types with a repeated type collapsed. null when a stored ID isn't in the type table. */
+export function speciesTypes(
+  ids: readonly number[],
+  toType: MonRules["typeOf"] = typeOf,
+): Type[] | null {
+  const types = [...new Set(ids)].map(toType);
+  return types.every((type) => type !== null) ? types : null;
+}
+
+/**
+ * Turns stored fields into a `Pokemon`. The fields only a party Pokémon stores (`hp`, `maxHp`,
+ * `stats`, `status`) are null, and `level` is computed from experience and the growth rate.
+ */
+export function buildMon(
+  fields: MonFields,
+  ctx: DecodeContext<{ readonly language: string }>,
+  rules: MonRules,
+): Pokemon {
+  const { personality, otId, language, ivWord, origins, experience } = fields;
   const trainerId = otId & 0xffff;
   const secretId = otId >>> 16;
 
-  const ivWord = secure.misc.u32le(MISC.ivs);
   const iv = (shift: number) => Bytes.bits(ivWord, shift, 5);
   const ivs: Stats = {
     hp: iv(0),
@@ -133,11 +164,7 @@ export function decodeBoxMon(
     spd: iv(25),
   };
   const isEgg = Bytes.bits(ivWord, 30, 1) === 1;
-  const abilityNum = Bytes.bits(ivWord, 31, 1);
-
-  const language = mon.u8(PARTY_MON.language);
-  const origins = secure.misc.u16le(MISC.origins);
-  const info = ctx.speciesData.info(speciesId);
+  const info = ctx.speciesData.info(fields.species);
 
   const nickSet = language === JAPANESE ? "kana" : "latin";
   const otSet = isEgg
@@ -146,86 +173,58 @@ export function decodeBoxMon(
       : "latin"
     : nickSet;
 
-  const friendshipByte = secure.growth.u8(GROWTH.friendship);
-  const ppBonuses = secure.growth.u8(GROWTH.ppBonuses);
-
   const moves: Pokemon["moves"] = [];
   for (let slot = 0; slot < 4; slot++) {
-    const id = secure.attacks.u16le(ATTACKS.moves + slot * 2);
+    const id = fields.moves[slot] ?? 0;
     if (id === 0) continue;
-    const ppUps = Bytes.bits(ppBonuses, slot * 2, 2);
+    const ppUps = Bytes.bits(fields.ppBonuses, slot * 2, 2);
     const data = ctx.moveData.move(id);
     moves.push({
       id,
       name: ctx.names.moves(id),
-      type: data ? typeOf(data.typeId) : null,
-      pp: secure.attacks.u8(ATTACKS.pp + slot),
+      type: data ? rules.typeOf(data.typeId) : null,
+      pp: fields.pp === null ? null : (fields.pp[slot] ?? 0),
       maxPp: data ? data.basePp + Math.floor(data.basePp / 5) * ppUps : null,
       ppUps,
     });
   }
 
-  const abilityId = info
-    ? abilityNum && info.abilities[1] !== 0
-      ? info.abilities[1]
-      : info.abilities[0]
-    : 0;
-  const heldItemId = secure.growth.u16le(GROWTH.heldItem);
-  const ballId = Bytes.bits(origins, 11, 4);
-  const metLocation = secure.misc.u8(MISC.metLocation);
-  const experience = secure.growth.u32le(GROWTH.experience);
-  const evs = {
-    hp: secure.evs.u8(EVS.hp),
-    atk: secure.evs.u8(EVS.atk),
-    def: secure.evs.u8(EVS.def),
-    spa: secure.evs.u8(EVS.spa),
-    spd: secure.evs.u8(EVS.spd),
-    spe: secure.evs.u8(EVS.spe),
-  };
+  const abilityId = info ? rules.abilityId(info, fields) : 0;
+  const { heldItem, metLocation, ball } = fields;
 
-  return ok({
+  return {
     species: {
-      id: speciesId,
-      dex: ctx.speciesData.dex(speciesId),
-      name: ctx.names.species(speciesId),
+      id: fields.species,
+      dex: ctx.speciesData.dex(fields.species),
+      name: ctx.names.species(fields.species),
     },
     nickname: isEgg
       ? null
-      : ctx.charmap.decode(
-          mon.sub(PARTY_MON.nickname, PARTY_MON.nicknameLength),
-          PARTY_MON.nicknameLength,
-          nickSet,
-        ),
+      : ctx.charmap.decode(fields.nickname, PARTY_MON.nicknameLength, nickSet),
     ot: {
-      name: ctx.charmap.decode(
-        mon.sub(PARTY_MON.otName, PARTY_MON.otNameLength),
-        PARTY_MON.otNameLength,
-        otSet,
-      ),
+      name: ctx.charmap.decode(fields.otName, PARTY_MON.otNameLength, otSet),
       id: trainerId,
       secretId,
       gender: Bytes.bits(origins, 15, 1) ? "female" : "male",
     },
     isEgg,
-    eggCycles: isEgg ? friendshipByte : null,
+    eggCycles: isEgg ? fields.friendship : null,
     level: info ? ctx.speciesData.level(info.growthRate, experience) : null,
     experience,
-    friendship: isEgg ? null : friendshipByte,
-    types: info ? speciesTypes(info.types) : null,
+    friendship: isEgg ? null : fields.friendship,
+    types: info ? speciesTypes(info.types, rules.typeOf) : null,
     hp: null,
     maxHp: null,
     stats: null,
     ivs,
-    evs,
+    evs: fields.evs,
     status: null,
     ability:
       abilityId === 0 ? null : ref(abilityId, ctx.names.abilities(abilityId)),
-    heldItem:
-      heldItemId === 0 ? null : ref(heldItemId, ctx.names.items(heldItemId)),
+    heldItem: heldItem === 0 ? null : ref(heldItem, ctx.names.items(heldItem)),
     nature: NATURES[personality % 25] ?? null,
-    ball:
-      ballId >= 1 && ballId <= 12 ? ref(ballId, ctx.names.items(ballId)) : null,
-    pokerus: pokerus(secure.misc.u8(MISC.pokerus)),
+    ball: ball === null ? null : ref(ball, ctx.names.items(ball)),
+    pokerus: pokerus(fields.pokerus),
     moves,
     met: {
       location: ref(
@@ -246,7 +245,93 @@ export function decodeBoxMon(
       SHINY_THRESHOLD,
     gender: info ? gender(info.genderRatio, personality) : null,
     hiddenPower: hiddenPower(ivs),
-  });
+  };
+}
+
+/** The six EV bytes, stored hp, atk, def, spe, spa, spd. */
+export const readEvs = (evs: Bytes): Stats => ({
+  hp: evs.u8(EVS.hp),
+  atk: evs.u8(EVS.atk),
+  def: evs.u8(EVS.def),
+  spa: evs.u8(EVS.spa),
+  spd: evs.u8(EVS.spd),
+  spe: evs.u8(EVS.spe),
+});
+
+const GEN3_RULES: MonRules = {
+  typeOf,
+  abilityId: (info, { ivWord }) =>
+    Bytes.bits(ivWord, 31, 1) && info.abilities[1] !== 0
+      ? info.abilities[1]
+      : info.abilities[0],
+};
+
+/**
+ * Decodes the 80 bytes every Pokémon stores, which is a whole boxed Pokémon. Fails on a bad egg or
+ * a checksum mismatch. Species 0 is an empty slot, which gives null.
+ */
+export function decodeBoxMon(
+  mon: Bytes,
+  ctx: DecodeContext<{ readonly language: string }>,
+): Result<Pokemon | null> {
+  const flags = mon.u8(PARTY_MON.flags);
+  if (Bytes.bits(flags, FLAG.badEgg, 1)) return fail("bad egg");
+  const secure = readSecure(mon);
+  if (!secure.checksumOk) return fail("checksum mismatch");
+
+  const species = secure.growth.u16le(GROWTH.species);
+  if (species === 0) return ok(null);
+  const origins = secure.misc.u16le(MISC.origins);
+  const ballId = Bytes.bits(origins, 11, 4);
+
+  return ok(
+    buildMon(
+      {
+        personality: mon.u32le(PARTY_MON.personality),
+        otId: mon.u32le(PARTY_MON.otId),
+        language: mon.u8(PARTY_MON.language),
+        nickname: mon.sub(PARTY_MON.nickname, PARTY_MON.nicknameLength),
+        otName: mon.sub(PARTY_MON.otName, PARTY_MON.otNameLength),
+        species,
+        heldItem: secure.growth.u16le(GROWTH.heldItem),
+        experience: secure.growth.u32le(GROWTH.experience),
+        friendship: secure.growth.u8(GROWTH.friendship),
+        ppBonuses: secure.growth.u8(GROWTH.ppBonuses),
+        moves: [0, 1, 2, 3].map((slot) =>
+          secure.attacks.u16le(ATTACKS.moves + slot * 2),
+        ),
+        pp: [0, 1, 2, 3].map((slot) => secure.attacks.u8(ATTACKS.pp + slot)),
+        evs: readEvs(secure.evs),
+        pokerus: secure.misc.u8(MISC.pokerus),
+        metLocation: secure.misc.u8(MISC.metLocation),
+        origins,
+        ivWord: secure.misc.u32le(MISC.ivs),
+        ball: ballId >= 1 && ballId <= 12 ? ballId : null,
+      },
+      ctx,
+      GEN3_RULES,
+    ),
+  );
+}
+
+/** Adds the trailing party block, which party Pokémon store and boxed ones don't. */
+export function withPartyBlock(mon: Bytes, stored: Pokemon): Pokemon {
+  const maxHp = mon.u16le(PARTY_MON.maxHp);
+  return {
+    ...stored,
+    level: mon.u8(PARTY_MON.level),
+    hp: mon.u16le(PARTY_MON.hp),
+    maxHp,
+    stats: {
+      hp: maxHp,
+      atk: mon.u16le(PARTY_MON.atk),
+      def: mon.u16le(PARTY_MON.def),
+      spa: mon.u16le(PARTY_MON.spa),
+      spd: mon.u16le(PARTY_MON.spd),
+      spe: mon.u16le(PARTY_MON.spe),
+    },
+    status: status(mon.u32le(PARTY_MON.status)),
+  };
 }
 
 /**
@@ -260,20 +345,5 @@ export function decodePartyMon(
   const stored = decodeBoxMon(mon, ctx);
   if (!stored.ok) return stored;
   if (stored.value === null) return fail("species 0");
-  const maxHp = mon.u16le(PARTY_MON.maxHp);
-  return ok({
-    ...stored.value,
-    level: mon.u8(PARTY_MON.level),
-    hp: mon.u16le(PARTY_MON.hp),
-    maxHp,
-    stats: {
-      hp: maxHp,
-      atk: mon.u16le(PARTY_MON.atk),
-      def: mon.u16le(PARTY_MON.def),
-      spa: mon.u16le(PARTY_MON.spa),
-      spd: mon.u16le(PARTY_MON.spd),
-      spe: mon.u16le(PARTY_MON.spe),
-    },
-    status: status(mon.u32le(PARTY_MON.status)),
-  });
+  return ok(withPartyBlock(mon, stored.value));
 }

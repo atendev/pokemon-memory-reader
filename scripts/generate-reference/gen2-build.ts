@@ -31,6 +31,12 @@ export interface Gen2ReferenceFile {
     readonly locations: ByArt;
   };
   readonly speciesData: ReadonlyArray<SpeciesRow | null>;
+  /** The item ID of each `wTMsHMs` entry: TM01-TM50, then HM01-HM07. */
+  readonly tmhm: readonly number[];
+  /** Landmark by map group, then map number, keyed by art version. Both count from 1. */
+  readonly mapSections: Readonly<
+    Record<string, ReadonlyArray<ReadonlyArray<number | null> | null>>
+  >;
   readonly moveData: ReadonlyArray<{ type: number; pp: number } | null>;
 }
 
@@ -108,6 +114,50 @@ function extractLandmarks(text: Gen2Source["text"]): Array<string | null> {
   return [null, ...table.slice(1)];
 }
 
+/** TMs and HMs are declared by macro, which advances the item constants like `const`. */
+function extractTmhm(text: string): number[] {
+  const ids = readConsts(
+    text
+      .replace(/^MACRO [\s\S]*?^ENDM/gm, "")
+      .replace(/^(\s*)add_(tm|hm)\s+/gm, "$1const $2_"),
+  );
+  const of = (prefix: string) =>
+    [...ids].filter(([name]) => name.startsWith(prefix)).map(([, id]) => id);
+  const tms = of("tm_");
+  const hms = of("hm_");
+  if (tms.length !== 50 || hms.length !== 7)
+    throw new Error(`${tms.length} TMs and ${hms.length} HMs`);
+  return [...tms, ...hms];
+}
+
+/** `MapGroupPointers` orders the groups, and each group lists its maps' landmarks in order. */
+function extractMapSections(
+  text: Gen2Source["text"],
+): Array<Array<number | null> | null> {
+  const landmarks = readConsts(text.landmarkConstants);
+  const groups = new Map<string, Array<number | null>>();
+  let group: Array<number | null> | undefined;
+  for (const line of text.maps.split("\n")) {
+    const label = /^(MapGroup_\w+):/.exec(line)?.[1];
+    if (label) {
+      group = [null];
+      groups.set(label, group);
+      continue;
+    }
+    const landmark = /^\s*map\s+\w+,\s*\w+,\s*\w+,\s*(\w+),/.exec(line)?.[1];
+    if (landmark) group?.push(need(landmarks, landmark));
+  }
+  const order = matches(text.maps, /^dw\s+(MapGroup_\w+)$/).map(
+    ([label = ""]) => {
+      const maps = groups.get(label);
+      if (!maps) throw new Error(`no map group ${label}`);
+      return maps;
+    },
+  );
+  if (order.length === 0) throw new Error("no map groups");
+  return [null, ...order];
+}
+
 function extract(text: Gen2Source["text"]) {
   const moveIds = readConsts(text.moveConstants);
   const types = readConsts(text.typeConstants);
@@ -140,6 +190,7 @@ function extract(text: Gen2Source["text"]) {
       moves: [null, ...moves],
       speciesData,
       moveData,
+      tmhm: extractTmhm(text.itemConstants),
     },
     items: [
       null,
@@ -148,6 +199,7 @@ function extract(text: Gen2Source["text"]) {
       ),
     ],
     locations: extractLandmarks(text),
+    mapSections: extractMapSections(text),
   };
 }
 
@@ -169,6 +221,7 @@ export function buildGen2Reference(
       "moves",
       "speciesData",
       "moveData",
+      "tmhm",
     ] as const) {
       if (
         JSON.stringify(shared[key]) !== JSON.stringify(other.tables.shared[key])
@@ -178,14 +231,12 @@ export function buildGen2Reference(
         );
     }
   }
-  const byArt = (key: "items" | "locations"): ByArt =>
+  const byArt = <K extends "items" | "locations" | "mapSections">(key: K) =>
     Object.fromEntries(
       read.flatMap(({ source, tables }) =>
         source.artKeys.map((art) => [art, tables[key]] as const),
       ),
     );
-  const { crystal } = byArt("locations");
-  if (!crystal) throw new Error("no Crystal source");
   return {
     dataFormat: "gen2",
     language: "en",
@@ -199,10 +250,11 @@ export function buildGen2Reference(
       species: shared.species,
       moves: shared.moves,
       items: byArt("items"),
-      // Only Crystal records where a mon was caught.
-      locations: { crystal },
+      locations: byArt("locations"),
     },
     speciesData: shared.speciesData,
+    tmhm: shared.tmhm,
+    mapSections: byArt("mapSections"),
     moveData: shared.moveData,
   };
 }
@@ -226,6 +278,8 @@ export function renderGen2Reference(file: Gen2ReferenceFile): string {
     `    "locations": {\n${byArt(file.names.locations)}\n    }`,
     "  },",
     `  "speciesData": ${JSON.stringify(file.speciesData)},`,
+    `  "tmhm": ${JSON.stringify(file.tmhm)},`,
+    `  "mapSections": ${JSON.stringify(file.mapSections)},`,
     `  "moveData": ${JSON.stringify(file.moveData)}`,
     "}",
   ].join("\n")}\n`;

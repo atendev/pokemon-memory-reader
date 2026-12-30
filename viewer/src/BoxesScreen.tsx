@@ -4,7 +4,7 @@ import { SpeciesArt } from "./Art";
 import {
   boxName,
   gridColumns,
-  hasStaleBoxes,
+  keepsBoxesInSaveRam,
   monAt,
   pickBox,
   slotKind,
@@ -42,9 +42,9 @@ function Note({ children }: { children: string }) {
 }
 
 /** What an unreadable box says depends on why it can't be read in that generation (spec §7.9). */
-function unreadableNote(stale: boolean): string {
-  return stale
-    ? "This box can't be read. Without save RAM access only the box the game has open can be read."
+function unreadableNote(saveRam: boolean): string {
+  return saveRam
+    ? "This box can't be read. Either save RAM can't be accessed or the game's data for the box isn't valid."
     : "This box can't be read. The game's PC storage couldn't be decoded.";
 }
 
@@ -158,7 +158,6 @@ export function BoxesScreen({
       </section>
     );
   }
-  const stale = hasStaleBoxes(generation);
   const box = pickBox(boxes.value, chosen);
   if (box === null) {
     return (
@@ -195,12 +194,6 @@ export function BoxesScreen({
           <span className={FOOTNOTE_MUTED}>Wallpaper {box.wallpaper}</span>
         )}
       </div>
-      {stale ? (
-        <Note>
-          Boxes other than the current one are only as fresh as the last in-game
-          save or box switch.
-        </Note>
-      ) : null}
       {box.readable ? (
         <>
           <BoxGrid
@@ -216,7 +209,7 @@ export function BoxesScreen({
         </>
       ) : (
         <p className={`${CARD} mx-0 mt-4 mb-4 ${READABLE}`}>
-          {unreadableNote(stale)}
+          {unreadableNote(keepsBoxesInSaveRam(generation))}
         </p>
       )}
       {mon === null ? null : (

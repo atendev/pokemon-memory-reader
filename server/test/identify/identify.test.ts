@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { GameInfo } from "../../src/adapter/types";
-import { headerRange, parseHeader } from "../../src/identify/header";
+import { identifyRange, parseHeader } from "../../src/identify/header";
 import {
   identification,
   type PickInputs,
@@ -339,7 +339,7 @@ describe("identification job", () => {
         return read(r);
       });
       expect(reads).toEqual([
-        [headerRange("gba")],
+        [identifyRange("gba")],
         [
           { domain: "rom", offset: 0x1bc, length: 4 },
           { domain: "rom", offset: 0x1c8, length: 4 },

@@ -1148,6 +1148,9 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
       : romKeys(game, current.identification?.header ?? null);
   }
 
+  const isExpansion = (found: Identification | null): boolean =>
+    found?.kind === "unidentified" && found.reason === "expansion";
+
   async function pick({ profileId, scope }: PickRequest): Promise<PickResult> {
     const current = session;
     const game = adapter.state.game;
@@ -1158,6 +1161,8 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
     ): PickResult => ({ ok: false, code, message });
     if (!current.usable || game === null || game.platform === "other")
       return fail("no_rom", "No ROM is loaded.");
+    if (isExpansion(found))
+      return fail("expansion_rom", "An expansion ROM can't take a pick.");
     if (found === null)
       return fail("pick_not_allowed", "The ROM is still being identified.");
     const manualNow = found.kind === "identified" && found.match === "manual";
@@ -1227,7 +1232,8 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
           : null,
       candidates,
     });
-    if (found.kind === "identified" && !manual) return body([]);
+    if ((found.kind === "identified" && !manual) || isExpansion(found))
+      return body([]);
 
     const profiles = profilesFor(registry, game);
     const run =

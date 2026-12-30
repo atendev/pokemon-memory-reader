@@ -46,3 +46,41 @@ export function parseHeader(
     globalChecksum: ((bytes[0x1a] ?? 0) << 8) | (bytes[0x1b] ?? 0),
   };
 }
+
+/** The RHHEXP window: `0x08000100` to `0x08000400` in 2-byte steps, plus the block's ten bytes past the last start (spec §5.7). */
+const EXPANSION = { first: 0x100, last: 0x400, size: 10 } as const;
+const MAGIC = "RHHEXP";
+
+/** The first read of an identification. For a GBA ROM it covers the header and the RHHEXP window in one range. */
+export function identifyRange(platform: "gb" | "gba"): Range {
+  const header = headerRange(platform);
+  if (platform === "gb") return header;
+  return {
+    ...header,
+    length: EXPANSION.last + EXPANSION.size - header.offset,
+  };
+}
+
+export type Expansion = {
+  readonly version: string;
+  readonly tagged: boolean;
+};
+
+/** The expansion block in the bytes `identifyRange("gba")` read, or null when the scan finds none. */
+export function findExpansion(bytes: Uint8Array): Expansion | null {
+  const base = GBA_HEADER.offset;
+  for (let at = EXPANSION.first; at <= EXPANSION.last; at += 2) {
+    const block = bytes.subarray(at - base, at - base + EXPANSION.size);
+    if (block.length < EXPANSION.size) return null;
+    if (String.fromCharCode(...block.subarray(0, MAGIC.length)) !== MAGIC)
+      continue;
+    const [major = 0, minor = 0, patch = 0, flags = 0] = block.subarray(
+      MAGIC.length,
+    );
+    return {
+      version: `${major}.${minor}.${patch}`,
+      tagged: (flags & 1) === 1,
+    };
+  }
+  return null;
+}

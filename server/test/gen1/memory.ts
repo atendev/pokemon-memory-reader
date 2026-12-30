@@ -86,7 +86,7 @@ export function redMemory(): Memory {
 
   // Box 2 is current. Its SRAM copy is older and must not show.
   put(memory, "wCurrentBoxNum", [0x80 | 1]);
-  put(memory, "wBoxCount", boxBytes([RATTATA, null, CHARMANDER]));
+  put(memory, "wBoxCount", boxBytes([RATTATA, CHARMANDER]));
   put(memory, "sBox2", boxBytes([CHARMANDER]));
   put(memory, "sBox12", boxBytes([RATTATA]));
   return memory;

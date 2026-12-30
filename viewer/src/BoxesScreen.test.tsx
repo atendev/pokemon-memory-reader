@@ -45,19 +45,13 @@ describe("the boxes screen", () => {
     expect(html).toContain("repeat(6, 1fr)");
   });
 
-  test("a Gen 1-2 box has 20 slots, five across, and carries the staleness note", () => {
+  test("a Gen 1-2 box has 20 slots, five across", () => {
     const html = render(
       { currentBox: 0, boxes: [box({ slots: slotsOf(20, {}) })] },
       2,
     );
     expect(html).toContain("repeat(5, 1fr)");
     expect(html.match(/data-box-slot="empty"/g)).toHaveLength(20);
-    expect(html).toContain("only as fresh as the last in-game save");
-  });
-
-  test("Gen 3 shows no staleness note", () => {
-    const html = render({ currentBox: 0, boxes: [box()] });
-    expect(html).not.toContain("only as fresh as");
   });
 
   test("a corrupt slot is marked apart from an empty one", () => {
@@ -84,7 +78,7 @@ describe("the boxes screen", () => {
       { box: 1 },
     );
     expect(html).toContain("This box can&#x27;t be read");
-    expect(html).toContain("save RAM access");
+    expect(html).toContain("save RAM can&#x27;t be accessed");
     expect(html).toContain("SPARE (unreadable)");
     expect(html).not.toContain("data-box-grid");
   });

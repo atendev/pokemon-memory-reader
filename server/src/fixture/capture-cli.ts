@@ -14,7 +14,7 @@ import { runJob } from "../loop/job";
 import { type Profile, platformOf } from "../profile/schema";
 import { isUsable } from "../resource/status";
 import { APP_VERSION } from "../version";
-import { anonymizeGen3, recoverGen3Key } from "./anonymize";
+import { anonymize } from "./anonymize";
 import { captureMemory } from "./capture";
 import { decodeFixture, decodeSequence, fixtureProfiles } from "./decode";
 import { dumpAdapter } from "./dump";
@@ -90,8 +90,6 @@ function parse(argv: readonly string[]): Request {
         .map((p) => p.id)
         .join(", ")}`,
     );
-  if (values.anonymize && profile.dataFormat !== "gen3")
-    throw new UsageError("--anonymize only knows Gen 3.");
   const dumps = new Map<Domain, string>();
   for (const entry of values["from-dump"] ?? []) {
     const [domain, ...rest] = entry.split("=");
@@ -250,7 +248,7 @@ async function capture(request: Request, deps: CaptureDeps): Promise<void> {
   let fixture: FixtureFile;
   try {
     const memory = await captureMemory(source.adapter, profile);
-    if (request.anonymize) anonymizeGen3(memory);
+    if (request.anonymize) anonymize(profile.dataFormat, memory);
     fixture = buildFixture(
       {
         profileId: profile.id,
@@ -330,13 +328,7 @@ async function appendCapture(
   let meta: Omit<SequenceFile, "frames">;
   try {
     const memory = await captureMemory(source.adapter, profile);
-    if (request.anonymize) {
-      const previous = existing ? frameStates(existing).at(-1) : undefined;
-      anonymizeGen3(
-        memory,
-        previous ? recoverGen3Key(memory, previous) : undefined,
-      );
-    }
+    if (request.anonymize) anonymize(profile.dataFormat, memory);
     regions = memory.regions;
     meta = {
       profileId: profile.id,

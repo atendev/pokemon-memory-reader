@@ -85,8 +85,8 @@ export function moves(
   ppAt: number,
   ctx: DecodeContext<unknown>,
   typeOf: (id: number) => Type | null,
-): Pokemon["moves"] {
-  const found: Pokemon["moves"] = [];
+): Array<Pokemon["moves"][number] & { pp: number }> {
+  const found: ReturnType<typeof moves> = [];
   for (let slot = 0; slot < 4; slot++) {
     const id = mon.u8(movesAt + slot);
     if (id === 0) continue;

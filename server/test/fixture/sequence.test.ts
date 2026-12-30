@@ -263,7 +263,7 @@ describe("fixture:capture --append", () => {
     expect(otName(0)).not.toBe("BRENDAN");
   });
 
-  test("--anonymize reuses frame 0's key, so an unchanged ID is not patched", async () => {
+  test("--anonymize patches no more than a plain capture, so an unchanged ID stays put", async () => {
     await fx.capture(frame0(), "plain", "--append");
     await fx.capture(hurt(), "plain", "--append");
     await fx.capture(frame0(), "masked", "--append", "--anonymize");
@@ -276,25 +276,6 @@ describe("fixture:capture --append", () => {
       );
     };
     expect(await patchedBytes("masked")).toBe(await patchedBytes("plain"));
-  });
-
-  test("--anonymize draws a fresh key per sequence, not one the slug fixes", async () => {
-    const other = dumpCapture();
-    try {
-      await fx.capture(frame0(), "walk", "--append", "--anonymize");
-      await other.capture(frame0(), "walk", "--append", "--anonymize");
-      const first = frameStates(await loadSequence(seqPath("walk")))[0];
-      const second = frameStates(
-        await loadSequence(other.path("walk.sequence.json")),
-      )[0];
-      const bytes = (state: FrameState | undefined) =>
-        Buffer.concat((state ?? []).map((r) => Buffer.from(r.bytes)));
-      // The same slug and the same game memory: a slug-derived key would give identical files.
-      // Two random keys collide once in 65535 runs.
-      expect(bytes(first).equals(bytes(second))).toBe(false);
-    } finally {
-      other.cleanup();
-    }
   });
 
   describe("refuses and leaves every file untouched", () => {

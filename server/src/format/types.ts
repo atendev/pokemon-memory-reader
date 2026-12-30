@@ -104,7 +104,9 @@ export interface DecodeContext<P> {
   readonly speciesData: SpeciesDataLookup;
   readonly moveData: MoveDataLookup;
   /** The location ID a map shows as, for a format that stores none. null when the map has none. */
-  mapSection(mapNumber: number): number | null;
+  mapSection(mapNumber: number, mapGroup?: number): number | null;
+  /** The item IDs of the TMs, then the HMs, for a format whose game counts them by number. */
+  readonly tmhmItems: readonly number[];
 }
 
 /** A character set inside a charmap: Japanese games use kana, every other language uses latin. */
@@ -128,6 +130,8 @@ export interface SpeciesInfo {
   readonly genderRatio: number;
   readonly growthRate: number;
   readonly abilities: readonly [number, number];
+  /** CFRU only. 0 when the species has none. */
+  readonly hiddenAbility?: number;
   /** Raw type IDs. Each format maps them through its own type table (amendment 016 §3). */
   readonly types: readonly [number, number];
 }

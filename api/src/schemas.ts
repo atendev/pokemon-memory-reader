@@ -140,7 +140,12 @@ export const Move = z.looseObject({
   id: z.int(),
   name: z.string().nullable(),
   type: Type.nullable(),
-  pp: z.int(),
+  pp: z
+    .int()
+    .nullable()
+    .describe(
+      "Current PP. null for a boxed Pokémon of a data format whose box record stores none (CFRU).",
+    ),
   maxPp: z.int().nullable(),
   ppUps: z.int().min(0).max(3),
 });
@@ -181,7 +186,9 @@ export const Pokemon = z.looseObject({
   moves: z.array(Move),
   met: z
     .looseObject({
-      location: Ref.nullable(),
+      location: Ref.nullable().describe(
+        "Match on id, because name is the running game's own spelling.",
+      ),
       level: z.int().nullable(),
       game: z
         .enum([
@@ -212,7 +219,7 @@ export type Party = PartyType;
 const BOX_SLOTS_DESCRIPTION =
   "Box Pokémon use the Pokemon shape with the fields a box doesn't store set to null: hp, maxHp, stats and status in Gen 2 and Gen 3, and stats and maxHp in Gen 1. No stats are computed. In Gen 3 level is computed from experience and the growth rate, and the same holds for a boxed egg. Empty slots are null so indices hold.";
 
-/** One PC box. A corrupt Gen 3 slot is `null` and listed in `corruptSlots`. */
+/** One PC box. A corrupt slot is `null` and listed in `corruptSlots`. */
 export const Box = z.looseObject({
   index: z.int(),
   name: z.string().nullable(),
@@ -259,7 +266,7 @@ export const MapLocation = z.looseObject({
       "Steps from the map's top edge, as the game stores it, without the engine's border offset.",
     ),
   section: Ref.nullable().describe(
-    "The map section in Gen 3 and CFRU, the landmark in Gen 2 (a landmark ID, not a map header ID) and the town-map entry in Gen 1. name is null when the ID has no name, and the whole value is null when the game has no section for this map.",
+    "The map section in Gen 3 and CFRU, the landmark in Gen 2 (a landmark ID, not a map header ID) and the town-map entry in Gen 1. name is null when the ID has no name, and the whole value is null when the game has no section for this map. Match on id, because name is the running game's own spelling.",
   ),
 });
 export type MapLocation = MapLocationType;
@@ -337,7 +344,7 @@ export const Bag = z.looseObject({
   pockets: z
     .array(Pocket)
     .describe(
-      "Only the pockets the game has, in game order: Gen 3 has five, items, keyItems, balls, tmhm and berries.",
+      "Only the pockets the game has, in game order: Gen 1 has items, Gen 2 has items, keyItems, balls and tmhm, and Gen 3 has those four and berries. The Gen 2 tmhm pocket lists only the TMs and HMs held.",
     ),
 });
 export type Bag = BagType;
@@ -483,7 +490,7 @@ export const Trainer = z.looseObject({
     .array(Ref)
     .nullable()
     .describe(
-      "The trainer's starting items in Gen 3 (empty slots left out), and null when the trainers table is missing.",
+      "The trainer's remaining items in Gen 2, and the starting items in Gen 3 (empty slots left out). null in Gen 1, and in Gen 3 when the trainers table is missing.",
     ),
 });
 export type Trainer = TrainerType;
@@ -557,7 +564,12 @@ export const ActiveBattle = z.looseObject({
     trainers: z.array(Trainer),
   }),
   field: z.looseObject({
-    weather: z.enum(["none", "rain", "sun", "sandstorm", "hail"]).nullable(),
+    weather: z
+      .enum(["none", "rain", "sun", "sandstorm", "hail"])
+      .nullable()
+      .describe(
+        "null when the generation or data format lacks weather, or for a weather the enum has no name for (CFRU fog and strong winds).",
+      ),
     terrain: z
       .enum(["none", "electric", "grassy", "misty", "psychic"])
       .nullable(),

@@ -85,6 +85,33 @@ describe("loading a hack's ROM tables", () => {
     });
   });
 
+  test("starts a location table at its firstId", async () => {
+    const { locations } = syntheticProfile().nameTables;
+    const tables = await tablesFor(
+      load(
+        syntheticProfile({
+          nameTables: { locations: { ...locations, firstId: 88 } },
+        }),
+      ),
+      syntheticRom().rom,
+    );
+    expect(tables.names.locations(88)).toBe("Pallet Town");
+    expect(tables.names.locations(90)).toBe("Pewter City");
+    expect(tables.names.locations(87)).toBeNull();
+    expect(tables.names.locations(91)).toBeNull();
+    expect(tables.names.locations(0)).toBeNull();
+  });
+
+  test("starts a location table without a firstId at 0", async () => {
+    const tables = await tablesFor(
+      load(syntheticProfile()),
+      syntheticRom().rom,
+    );
+    expect(tables.names.locations(0)).toBe("Pallet Town");
+    expect(tables.names.locations(2)).toBe("Pewter City");
+    expect(tables.names.locations(3)).toBeNull();
+  });
+
   test("uses reference data for a vanilla category", async () => {
     const tables = await tablesFor(
       load(
