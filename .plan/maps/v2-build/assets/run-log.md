@@ -11,3 +11,6 @@
 | 150 Flaky pollHz test | task | claude-sonnet-5-6 | medium | default | 1 | - | 1.7M | $0.78 |
 | 151 BizHawk Linux wording decision | grilling | claude-opus-5-6 | medium | default | 1 | - | 1.8M | $2.01 |
 | 152 Gen 1-2 box decision | grilling | claude-opus-5-6 | medium | default | 1 | - | 2.9M | $3.08 |
+| 153 RetroArch Gen 1 boxes | task | claude-sonnet-5-6 | medium | default | 1 | - | 4.8M | $2.34 |
+| 154 Radical Red location names | grilling | claude-opus-5-6 | medium | default | 1 | - | 2.3M | $2.51 |
+| 156 Gen 3 anonymize leak | task | claude-sonnet-5-6 | medium | default | 1 | - | 1.9M | $1.07 |
