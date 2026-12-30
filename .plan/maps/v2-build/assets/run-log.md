@@ -17,3 +17,6 @@
 | 157 Anonymize CFRU | task | claude-sonnet-5-6 | medium | default | 1 | - | 2.9M | $1.31 |
 | 158 Gen 1 box count | task | claude-sonnet-5-6 | medium | default | 1 | - | 3.1M | $1.15 |
 | 161 setImmediate in tests | task | claude-sonnet-5-6 | medium | default | 2 | - | 1.6M | $0.81 |
+| 142 Gen 2 resources | task | claude-sonnet-5-6 | medium | default | 2 | - | 10.2M | $3.40 |
+| 162 Radical Red location names | task | claude-sonnet-5-6 | medium | default | 1 | - | 2.8M | $1.23 |
+| 163 RetroArch bank check | task | claude-sonnet-5-6 | medium | default | 1 | - | 3.3M | $1.32 |
