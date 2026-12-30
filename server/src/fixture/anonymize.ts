@@ -1,3 +1,5 @@
+import { RUNS } from "../format/cfru/box";
+import { BOX_RECORD } from "../format/cfru/mon";
 import { NAME_LENGTH } from "../format/gb/mon";
 import * as gen1 from "../format/gen1/structs";
 import * as gen2 from "../format/gen2/structs";
@@ -54,21 +56,36 @@ function replaceId(
 }
 
 /**
- * A stored Pokémon. Its secure block is keyed by `otId ^ personality`, so what changed in the ID
- * goes over each of its words. The plain data and so the checksum stay as they were.
+ * Rewrites the OT fields a record starts with, which every Gen 3 and CFRU record shares. Returns
+ * the XOR of the old and new IDs, or null for an empty slot. All a CFRU record needs, since it is
+ * stored plain.
+ */
+function monHeader(
+  view: DataView,
+  at: number,
+  owner: number | undefined,
+): number | null {
+  if (
+    view.getUint32(at + PARTY_MON.personality, true) === 0 &&
+    view.getUint32(at + PARTY_MON.otId, true) === 0
+  )
+    return null;
+  const mask = replaceId(view, at + PARTY_MON.otId, owner);
+  writeName(view, at + PARTY_MON.otName, PARTY_MON.otNameLength);
+  return mask;
+}
+
+/**
+ * A stored Gen 3 Pokémon. Its secure block is keyed by `otId ^ personality`, so what changed in the
+ * ID goes over each of its words. The plain data and so the checksum stay as they were.
  */
 function storedMon(
   view: DataView,
   at: number,
   owner: number | undefined,
 ): void {
-  if (
-    view.getUint32(at + PARTY_MON.personality, true) === 0 &&
-    view.getUint32(at + PARTY_MON.otId, true) === 0
-  )
-    return;
-  const mask = replaceId(view, at + PARTY_MON.otId, owner);
-  writeName(view, at + PARTY_MON.otName, PARTY_MON.otNameLength);
+  const mask = monHeader(view, at, owner);
+  if (mask === null) return;
   for (let i = 0; i < PARTY_MON.secureSize; i += 4)
     xor32(view, at + PARTY_MON.secure + i, mask);
 }
@@ -151,8 +168,31 @@ const GEN2_REWRITES: Rewrites = {
   "party.otNames": gbNames,
 };
 
+/** What each declared CFRU region holds that names the owner. */
+function cfruRewrites(owner: number | undefined): Rewrites {
+  const records = (stride: number): Rewrite =>
+    each(stride, (view, at) => monHeader(view, at, owner));
+  const gen3 = gen3Rewrites(owner);
+  const party = records(PARTY_MON.size);
+  const boxRun = records(BOX_RECORD.size);
+  return {
+    "player.identity": gen3["player.identity"],
+    "battle.mons": gen3["battle.mons"],
+    "party.party": party,
+    "battle.enemyParty": party,
+    // Boxes 1-19 sit inside `gPokemonStorage`, with box names and other data around them.
+    "boxes.storage": (view) => {
+      for (let i = 0; i < RUNS.extra * STORAGE.slotCount; i++)
+        monHeader(view, STORAGE.boxes + i * BOX_RECORD.size, owner);
+    },
+    "boxes.extra": boxRun,
+    "boxes.block1": boxRun,
+    "boxes.block2": boxRun,
+  };
+}
+
 /** What each declared Gen 3 region holds that names the owner. */
-function gen3Rewrites(owner: number | undefined): Rewrites {
+function gen3Rewrites(owner: number | undefined) {
   const mons = (
     stride: number,
     mon: (view: DataView, at: number, owner: number | undefined) => void,
@@ -169,21 +209,12 @@ function gen3Rewrites(owner: number | undefined): Rewrites {
       for (let i = 0; i < STORAGE.boxCount * STORAGE.slotCount; i++)
         storedMon(view, STORAGE.boxes + i * BOX_MON_SIZE, owner);
     },
-  };
+  } satisfies Rewrites;
 }
-
-const ANONYMIZABLE = ["gen1", "gen2", "gen3"] as const;
-
-export type AnonymizableFormat = (typeof ANONYMIZABLE)[number];
-
-export const canAnonymize = (
-  format: DataFormatId,
-): format is AnonymizableFormat =>
-  (ANONYMIZABLE as readonly DataFormatId[]).includes(format);
 
 /** The player's trainer ID in a capture, in Gen 3 with the secret ID above it. */
 function ownerId(
-  format: "gen1" | "gen3",
+  format: "gen1" | "gen3" | "cfru",
   { regions, located }: Capture,
 ): number | undefined {
   const name = format === "gen1" ? "id" : "identity";
@@ -212,18 +243,26 @@ const viewOf = (
   );
 };
 
+function rewritesFor(format: DataFormatId, capture: Capture): Rewrites {
+  switch (format) {
+    case "gen1":
+      return gen1Rewrites(ownerId(format, capture));
+    case "gen2":
+      return GEN2_REWRITES;
+    case "gen3":
+      return gen3Rewrites(ownerId(format, capture));
+    case "cfru":
+      return cfruRewrites(ownerId(format, capture));
+  }
+}
+
 /**
  * Overwrites the player name, OT names and trainer IDs of a capture, in place (spec §12.4). Which
  * Pokémon are the player's own stays true, except in Gen 2, which captures no player ID. The same
  * memory always comes out the same, so a sequence only patches what changed in the game.
  */
-export function anonymize(format: AnonymizableFormat, capture: Capture): void {
-  const rewrites =
-    format === "gen3"
-      ? gen3Rewrites(ownerId(format, capture))
-      : format === "gen2"
-        ? GEN2_REWRITES
-        : gen1Rewrites(ownerId(format, capture));
+export function anonymize(format: DataFormatId, capture: Capture): void {
+  const rewrites = rewritesFor(format, capture);
   const seen = new Set<string>();
   for (const region of capture.located) {
     const rewrite = rewrites[`${region.part}.${region.name}`];

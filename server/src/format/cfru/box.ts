@@ -13,7 +13,7 @@ const SLOTS = STORAGE.slotCount;
 const BOX_SIZE = SLOTS * BOX_RECORD.size;
 
 /** The boxes CFRU keeps outside `gPokemonStorage`, by their first box index (research 061). */
-const RUNS = { extra: 19, block1: 22, block2: 24 } as const;
+export const RUNS = { extra: 19, block1: 22, block2: 24 } as const;
 /** Boxes 20-22 sit at a fixed engine address. */
 const EXTRA_RUN_ADDRESS = 0x0203cb44;
 const BLOCK1_OFFSET = 0x1f08;
