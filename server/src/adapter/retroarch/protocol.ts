@@ -77,7 +77,8 @@ export const DOMAIN_SIZES: Record<
   // ROM is the 32 MiB cartridge window. A core that maps none, such as gpSP, answers with an
   // error, and the header read fails (amendment 026, point 3).
   gba: { rom: 0x2000000, ewram: 0x40000, iwram: 0x8000 },
-  gb: { rom: 0x8000, wram: 0x2000, hram: 0x7f, sram: 0x2000 },
+  // Past the first bank, SRAM reads only on a core laid out like mGBA (see `usesUpperSram`).
+  gb: { rom: 0x8000, wram: 0x2000, hram: 0x7f, sram: 0x8000 },
 };
 
 /** System bus address of each domain's offset 0 (spec §3.4). */
@@ -96,8 +97,30 @@ const DESCRIPTOR_CUTS: Record<
   Readonly<Partial<Record<Domain, readonly number[]>>>
 > = {
   gba: {},
-  gb: { wram: [0x1000] },
+  gb: { wram: [0x1000], sram: [0x2000] },
 };
+
+const SRAM_BANK = 0x2000;
+/**
+ * Where mGBA maps SRAM banks 1-3, since the system bus only shows one bank at 0xA000. Gambatte
+ * maps nothing there, and SameBoy answers part of it with WRAM.
+ */
+const UPPER_SRAM_BASE = 0x16000;
+
+/**
+ * The first address past mGBA's three upper banks. It must be unmapped: a core that answers here
+ * fills the range below with something other than SRAM.
+ */
+export const UPPER_SRAM_END: Chunk = { address: 0x1c000, length: 1 };
+
+/** Whether a range needs the SRAM banks that only some cores map. */
+export function usesUpperSram(platform: Platform, range: Range): boolean {
+  return (
+    platform === "gb" &&
+    range.domain === "sram" &&
+    range.offset + range.length > SRAM_BANK
+  );
+}
 
 /** One `READ_CORE_MEMORY` datagram. */
 export interface Chunk {
@@ -149,11 +172,15 @@ export function planChunks(
       const end = edges[e + 1] ?? 0;
       for (let at = start; at < end; at += MAX_CHUNK) {
         const length = Math.min(MAX_CHUNK, end - at);
-        const key = `${base + at}:${length}`;
+        const address =
+          platform === "gb" && range.domain === "sram" && at >= SRAM_BANK
+            ? UPPER_SRAM_BASE + at - SRAM_BANK
+            : base + at;
+        const key = `${address}:${length}`;
         let chunk = index.get(key);
         if (chunk === undefined) {
           chunk = chunks.length;
-          chunks.push({ address: base + at, length });
+          chunks.push({ address, length });
           index.set(key, chunk);
         }
         own.push({ chunk, at: at - range.offset, length });
