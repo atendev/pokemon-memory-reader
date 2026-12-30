@@ -218,11 +218,11 @@ describe("the in-battle flag", () => {
 describe("a single wild battle", () => {
   const frame = setFrame(frameOf(inBattle()));
 
-  test("is a wild single with no tracked fields yet", () => {
+  test("is a wild single with no modes, on its first turn", () => {
     expect(frame.kind).toBe("wild");
     expect(frame.format).toBe("single");
     expect(frame.modes).toEqual([]);
-    expect(frame.turn).toBeNull();
+    expect(frame.turn).toBe(1);
     expect(frame.player.partner).toBeNull();
     expect(frame.opponent.trainers).toEqual([]);
   });
@@ -440,6 +440,16 @@ describe("the opponent trainers", () => {
   ])("%s marks the frame as having no table-derived fields", (_name, bit) => {
     const frame = build(TRAINER | (1 << bit), [5, 0], foes([5]));
     expect(frame.tableDerived).toBe(false);
+  });
+});
+
+describe("the turn number", () => {
+  test.each([
+    [0, 1],
+    [1, 2],
+    [255, 256],
+  ])("battleTurnCounter %i is turn %i", (turnCounter, turn) => {
+    expect(setFrame(frameOf(inBattle({ turnCounter }))).turn).toBe(turn);
   });
 });
 

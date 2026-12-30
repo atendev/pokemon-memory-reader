@@ -70,6 +70,8 @@ export interface BattleScene {
   weather?: number;
   sideStatuses?: readonly [number, number];
   spikes?: readonly [number, number];
+  /** `gBattleResults.battleTurnCounter`. */
+  turnCounter?: number;
 }
 
 /** The EWRAM offsets of the Emerald battle symbols, minus 0x02000000. */
@@ -84,6 +86,9 @@ export const BATTLE_AT = {
   sideStatuses: 0x2428e,
   sideTimers: 0x24294,
 } as const;
+
+/** `gBattleResults` is IWRAM 0x03005d10, and `battleTurnCounter` is at +0x13. */
+export const TURN_COUNTER_AT = 0x5d10 + 0x13;
 
 /** `gMain` is IWRAM 0x030022c0, and `inBattle` is bit 1 of the byte at +0x439. */
 export const IN_BATTLE_AT = 0x22c0 + 0x439;
@@ -103,6 +108,7 @@ export function writeBattle(
   const { ewram } = memory;
   const view = new DataView(ewram.buffer, ewram.byteOffset, ewram.byteLength);
   memory.iwram[IN_BATTLE_AT] = 0x02;
+  memory.iwram[TURN_COUNTER_AT] = scene.turnCounter ?? 0;
   view.setUint32(BATTLE_AT.typeFlags, scene.typeFlags, true);
   // As the game leaves it: `gEnemyPartyCount` is never written in a battle, and the unused slots are cleared.
   ewram.set(partyBytes(scene.enemyParty.map(encodeMon)), BATTLE_AT.enemyParty);

@@ -23,6 +23,7 @@ export const gen3Addresses = z
     gBattlerPartyIndexes: gba,
     gBattleOutcome: gba,
     gBattleWeather: gba,
+    gBattleResults: gba,
     gSideStatuses: gba,
     gSideTimers: gba,
     gTrainerBattleOpponent_A: gba,
