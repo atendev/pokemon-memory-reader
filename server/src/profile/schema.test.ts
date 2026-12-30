@@ -235,6 +235,49 @@ describe("the full schema rejects malformed profiles", () => {
     bad.nameTables.species.name = { kind: "pointer", maxLength: 8 } as never;
     expect(profileFull.safeParse(bad).success).toBe(false);
   });
+
+  test("only the locations table takes a firstId", () => {
+    const table = {
+      base: "0x083f1cac",
+      firstId: 88,
+      count: 109,
+      stride: 4,
+      name: { kind: "inline", length: 4 },
+    };
+    const hack = (nameTables: Record<string, unknown>) => ({
+      ...cfruClone(),
+      id: "x-hack",
+      kind: "hack",
+      name: "X",
+      dataFormat: "cfru",
+      nameTables: {
+        species: "vanilla",
+        moves: "vanilla",
+        items: "vanilla",
+        abilities: "vanilla",
+        locations: "vanilla",
+        ...nameTables,
+      },
+      speciesData: { info: "vanilla", dex: "vanilla", exp: "vanilla" },
+      moveData: "vanilla",
+    });
+    const locations = (changes: Record<string, unknown>) =>
+      profileFull.safeParse(hack({ locations: { ...table, ...changes } }));
+    expect(locations({}).data?.nameTables?.locations).toMatchObject({
+      firstId: 88,
+    });
+    expect(
+      locations({ name: { kind: "pointer", maxLength: 32 } }).success,
+    ).toBe(true);
+    expect(
+      locations({ firstId: undefined }).data?.nameTables?.locations,
+    ).toMatchObject({ firstId: 0 });
+    expect(locations({ firstId: -1 }).success).toBe(false);
+    expect(locations({ count: 0xfd - 88 }).success).toBe(true);
+    expect(locations({ count: 0xfd - 88 + 1 }).success).toBe(false);
+    for (const key of ["species", "moves", "items", "abilities"])
+      expect(profileFull.safeParse(hack({ [key]: table })).success).toBe(false);
+  });
 });
 
 describe("the Gen 3 player block", () => {

@@ -186,7 +186,9 @@ export const Pokemon = z.looseObject({
   moves: z.array(Move),
   met: z
     .looseObject({
-      location: Ref.nullable(),
+      location: Ref.nullable().describe(
+        "Match on id, because name is the running game's own spelling.",
+      ),
       level: z.int().nullable(),
       game: z
         .enum([
@@ -264,7 +266,7 @@ export const MapLocation = z.looseObject({
       "Steps from the map's top edge, as the game stores it, without the engine's border offset.",
     ),
   section: Ref.nullable().describe(
-    "The map section in Gen 3 and CFRU, the landmark in Gen 2 (a landmark ID, not a map header ID) and the town-map entry in Gen 1. name is null when the ID has no name, and the whole value is null when the game has no section for this map.",
+    "The map section in Gen 3 and CFRU, the landmark in Gen 2 (a landmark ID, not a map header ID) and the town-map entry in Gen 1. name is null when the ID has no name, and the whole value is null when the game has no section for this map. Match on id, because name is the running game's own spelling.",
   ),
 });
 export type MapLocation = MapLocationType;
