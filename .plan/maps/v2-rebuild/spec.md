@@ -193,7 +193,9 @@ An `ERROR` body is `{ code, message }` with the failed request's id, or 0.
 
 ### 4.8 Liveness and pause
 
-- A closed socket is the only disconnect signal for the bridges. The adapter notices a peer close whether or not a request is pending. There is no ping message. The program turns on TCP keepalive so a remote setup notices a dead network.
+- For the program, a closed socket is the only disconnect signal for the bridges. The adapter notices a peer close whether or not a request is pending. The program turns on TCP keepalive so a remote setup notices a dead network.
+- A killed program doesn't always show as closed to a bridge (seen with BizHawk on Windows). So the adapter sends an empty `READ` every 2 s, one unanswered at a time, and ignores the reply. It doesn't count as the request in flight (§4.5). There is no new frame kind, so the protocol stays 1.
+- A bridge drops its held client only when a newcomer connects and the held client has sent nothing for 10 s. Until then the newcomer gets `busy` and retries. A connection held for `protocol_mismatch` sends nothing (§4.7), so a newcomer can take its place.
 - Each bridge answers whenever its emulator lets scripts run. The BizHawk bridge loops on `emu.yield()`. The mGBA bridge answers from frame callbacks unless the spike finds a way to run while paused. The program relies on neither, so `stalled` means no replies, not that the emulator is paused.
 
 ### 4.9 Bridge source and tests
@@ -209,7 +211,7 @@ An `ERROR` body is `{ code, message }` with the failed request's id, or 0.
 
 - A bridge keeps a send buffer, because a non-blocking send can be partial.
 - If its bind fails, it logs the port and the setting that controls it, then retries every 2 s. That covers a reload while the old socket still holds the port.
-- It logs only that it is listening, bind errors, and the start and end of a serving session. A session starts at the first `READ` after a connect, so probes don't fill the console.
+- It logs only that it is listening, bind errors, and the start and end of a serving session. A session starts at the first `READ` with at least one range after a connect, so probes and keep-alives don't fill the console. It also logs when it drops a silent program (§4.8).
 
 ### 4.11 Delivery and install
 
