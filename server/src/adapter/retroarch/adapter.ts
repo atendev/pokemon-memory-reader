@@ -491,6 +491,7 @@ export function createRetroArchAdapter(
     const platform = game.platform as Platform;
     let valid = ranges.map((range) => inBounds(range, game));
     const epoch = state.gameEpoch;
+    const deadline = clock.now() + timeoutMs;
     if (clock.now() - lastStatusSent >= STATUS_INTERVAL_MS) sendStatus();
     // Asked first, so a core that answers it never gets reads it would fill from outside SRAM.
     if (ranges.some((range) => usesUpperSram(platform, range))) {
@@ -503,7 +504,10 @@ export function createRetroArchAdapter(
         );
     }
     const plan = planChunks(platform, ranges, valid);
-    const { complete, slots } = await exchange(plan.chunks, timeoutMs);
+    const { complete, slots } = await exchange(
+      plan.chunks,
+      deadline - clock.now(),
+    );
     if (phase !== "up") return { kind: "failed", reason: "disconnected" };
     if (state.gameEpoch !== epoch) return { kind: "failed", reason: "dropped" };
     // One missing reply makes the whole batch a timeout (amendment 026, point 5).
