@@ -95,6 +95,49 @@ describe("probe", () => {
     expect(fake.reads).toHaveLength(0);
   });
 
+  // The mGBA core gives one system id to Game Boy and GBA games.
+  const MGBA_STATUS = "GET_STATUS PLAYING game_boy_advance,Some Game";
+
+  test("a GBA game on the mGBA core stays a GBA game", async () => {
+    const fake = await startFake();
+    fake.status = MGBA_STATUS;
+    // What the BIOS shows where a Game Boy cartridge has its logo.
+    fake.descriptors.push({
+      start: 0x104,
+      bytes: Uint8Array.of(0xa8, 0x02, 0x00, 0x00),
+    });
+    const { adapter } = makeAdapter(fake.port);
+    await until(() => adapter.state.game !== null);
+    expect(adapter.state.game?.platform).toBe("gba");
+    expect(fake.reads).toEqual(["READ_CORE_MEMORY 104 4"]);
+  });
+
+  test("a Game Boy game on the mGBA core is a Game Boy game", async () => {
+    const fake = await startFake();
+    fake.status = MGBA_STATUS;
+    fake.descriptors = [
+      { start: 0x104, bytes: Uint8Array.of(0xce, 0xed, 0x66, 0x66) },
+    ];
+    const { adapter, states } = makeAdapter(fake.port);
+    await until(() => adapter.state.game !== null);
+    expect(adapter.state.game?.platform).toBe("gb");
+    // It never shows up as a GBA game first.
+    expect(states.flatMap((s) => s.game?.platform ?? [])).toEqual(["gb"]);
+  });
+
+  test("no reply about the mGBA core's platform counts as no reply to the probe", async () => {
+    const fake = await startFake();
+    fake.status = MGBA_STATUS;
+    fake.drop = (command) => command.startsWith("READ_CORE_MEMORY");
+    const { adapter, clock } = makeAdapter(fake.port);
+    await until(() => fake.reads.length === 1, "the platform read");
+    await advance(clock, 1000);
+    expect(adapter.state.connection).toBe("disconnected");
+    fake.drop = () => false;
+    await advance(clock, 1000);
+    await until(() => adapter.state.game !== null, "the next probe");
+  });
+
   test("waits 1 s, then stays disconnected with no problem and probes again on the backoff", async () => {
     const fake = await startFake();
     fake.silent = true;
@@ -471,6 +514,22 @@ describe("the 2 s check", () => {
     await until(
       () => adapter.state.gameEpoch === epoch + 2,
       "the header change",
+    );
+  });
+
+  test("a platform that only a later read shows starts a new game", async () => {
+    const fake = await startFake();
+    fake.status = "GET_STATUS PLAYING game_boy_advance,Some Game";
+    fake.descriptors = [];
+    const { adapter, clock } = makeAdapter(fake.port);
+    await until(() => adapter.state.game?.platform === "gba");
+    fake.descriptors = [
+      { start: 0x104, bytes: Uint8Array.of(0xce, 0xed, 0x66, 0x66) },
+    ];
+    await advance(clock, 2000);
+    await until(
+      () => adapter.state.game?.platform === "gb",
+      "the new platform",
     );
   });
 
