@@ -27,6 +27,26 @@ The macOS builds are ad-hoc signed and not notarized. After unpacking, run `xatt
 
 Windows x64 and Linux x64 are the supported targets. Linux arm64, macOS (x64 and arm64) and Windows arm64 are best effort.
 
+#### BizHawk on Linux
+
+BizHawk on Linux x64 is supported with LuaSocket for Lua 5.4, installed on the machine that runs BizHawk. BizHawk doesn't ship it and neither does this program. The package is `lua54-socket` on Arch and `lua-socket` on Debian and Ubuntu.
+
+Tested with BizHawk 2.11.1:
+
+| Setup                                                          | What was tested                                                  |
+| -------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Arch, `lua54-socket`                                           | The bridge showed a party in the viewer                          |
+| Arch, only that package's `socket/core.so` copied into BizHawk | LuaSocket loaded and answered over a local connection            |
+| Debian 13, `lua-socket`                                        | The bridge connected to the program, running a made-up cartridge |
+
+Ubuntu has not been tested.
+
+Instead of installing the package, you can copy `socket/core.so` from your distribution's own Lua 5.4 LuaSocket package into BizHawk's `Lua/socket/` folder.
+
+Without LuaSocket, BizHawk's Lua console prints "PMR bridge stopped: LuaSocket is missing".
+
+BizHawk also needs Mono and Lua 5.4 itself. See [BizHawk's install notes for Unix](https://github.com/TASEmulators/BizHawk#unix).
+
 ### Update check
 
 The program looks for a newer release when it starts and every 24 hours after that. The check is on by default. It runs once the server is already listening, so it never blocks or delays startup. If you're offline or GitHub refuses the request, it fails quietly.

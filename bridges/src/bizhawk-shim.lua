@@ -23,7 +23,7 @@ end
 -- `socket.core`, because BizHawk ships no `socket.lua` for `require("socket")` to find.
 local have_socket, socket = pcall(require, "socket.core")
 if not have_socket then
-  console.log("PMR bridge stopped: LuaSocket is missing. On Linux install it for Lua 5.4 (lua54-socket on Arch)"
+  console.log("PMR bridge stopped: LuaSocket is missing. On Linux install it for Lua 5.4 (lua54-socket on Arch, lua-socket on Debian and Ubuntu)"
     .. " or copy its socket/core.so into BizHawk's Lua/socket folder. " .. tostring(socket))
   return
 end

@@ -152,6 +152,9 @@ describe("the generated bizhawk.lua", () => {
     expect(lines[0]).toStartWith(
       "log PMR bridge stopped: LuaSocket is missing.",
     );
+    expect(lines[0]).toContain(
+      "lua54-socket on Arch, lua-socket on Debian and Ubuntu",
+    );
     expect(lines.filter((l) => /^(bind|step) /.test(l))).toEqual([]);
   });
 });

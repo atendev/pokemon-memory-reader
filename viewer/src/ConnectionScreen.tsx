@@ -297,6 +297,11 @@ export function ConnectionScreen({
             </li>
           </InstallSteps>
           <InstallSteps name="bizhawk" label="BizHawk">
+            <li className={STEP}>
+              If BizHawk runs on Linux, first install LuaSocket for Lua 5.4
+              there: <code>lua54-socket</code> on Arch, <code>lua-socket</code>{" "}
+              on Debian and Ubuntu.
+            </li>
             <li className={STEP}>In BizHawk, open Tools &gt; Lua Console.</li>
             <li className={STEP}>
               Choose Script &gt; Open Script and pick the downloaded file.

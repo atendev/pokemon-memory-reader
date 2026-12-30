@@ -93,6 +93,15 @@ describe("the connection screen", () => {
     expect(html).toContain("--lua=&quot;bizhawk.lua&quot;");
   });
 
+  test("starts the BizHawk steps with the LuaSocket packages for Linux", () => {
+    const html = render({ status: status("disconnected") });
+    const linux = html.indexOf("first install LuaSocket for Lua 5.4");
+    expect(linux).toBeGreaterThan(-1);
+    expect(linux).toBeLessThan(html.indexOf("Tools &gt; Lua Console"));
+    expect(html).toContain("lua54-socket</code> on Arch");
+    expect(html).toContain("lua-socket</code> on Debian and Ubuntu");
+  });
+
   test("reflects no_game without install steps", () => {
     const html = render({ status: status("no_game") });
     expect(html).toContain("No game loaded");
