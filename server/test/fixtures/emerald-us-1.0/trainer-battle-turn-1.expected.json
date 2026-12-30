@@ -17,19 +17,19 @@
           },
           "isEgg": false,
           "eggCycles": null,
-          "level": 8,
-          "experience": 329,
-          "friendship": 89,
+          "level": 7,
+          "experience": 271,
+          "friendship": 83,
           "types": ["fire"],
-          "hp": 26,
-          "maxHp": 26,
+          "hp": 24,
+          "maxHp": 24,
           "stats": {
-            "hp": 26,
-            "atk": 16,
-            "def": 13,
-            "spa": 16,
-            "spd": 14,
-            "spe": 13
+            "hp": 24,
+            "atk": 15,
+            "def": 12,
+            "spa": 14,
+            "spd": 13,
+            "spe": 12
           },
           "ivs": {
             "hp": 19,
@@ -41,7 +41,7 @@
           },
           "evs": {
             "hp": 0,
-            "atk": 2,
+            "atk": 1,
             "def": 0,
             "spa": 0,
             "spd": 0,
@@ -202,7 +202,7 @@
       "name": "W",
       "trainerId": 37513,
       "secretId": 19818,
-      "money": 3380,
+      "money": 3300,
       "badges": [
         {
           "id": 0,
@@ -248,8 +248,8 @@
       "location": {
         "mapGroup": 0,
         "mapNumber": 17,
-        "x": 25,
-        "y": 13,
+        "x": 33,
+        "y": 17,
         "section": {
           "id": 17,
           "name": "ROUTE 102"
@@ -257,9 +257,9 @@
       },
       "playTime": {
         "hours": 1,
-        "minutes": 1,
-        "seconds": 23,
-        "frames": 20
+        "minutes": 8,
+        "seconds": 15,
+        "frames": 21
       }
     },
     "bag": {
@@ -856,7 +856,7 @@
       "kind": "trainer",
       "format": "single",
       "modes": [],
-      "turn": null,
+      "turn": 1,
       "player": {
         "active": [
           {
@@ -868,10 +868,10 @@
               "dex": 255,
               "name": "TORCHIC"
             },
-            "level": 8,
+            "level": 7,
             "types": ["fire"],
-            "hp": 26,
-            "maxHp": 26,
+            "hp": 24,
+            "maxHp": 24,
             "status": "none",
             "ability": {
               "id": 66,
@@ -899,12 +899,12 @@
               }
             ],
             "stats": {
-              "hp": 26,
-              "atk": 16,
-              "def": 13,
-              "spa": 16,
-              "spd": 14,
-              "spe": 13
+              "hp": 24,
+              "atk": 15,
+              "def": 12,
+              "spa": 14,
+              "spd": 13,
+              "spe": 12
             },
             "statStages": {
               "atk": 0,
@@ -926,18 +926,18 @@
             "owner": "opponent",
             "partySlot": 0,
             "species": {
-              "id": 290,
-              "dex": 265,
-              "name": "WURMPLE"
+              "id": 286,
+              "dex": 261,
+              "name": "POOCHYENA"
             },
-            "level": 4,
-            "types": ["bug"],
-            "hp": 17,
-            "maxHp": 17,
+            "level": 5,
+            "types": ["dark"],
+            "hp": 18,
+            "maxHp": 18,
             "status": "none",
             "ability": {
-              "id": 19,
-              "name": "SHIELD DUST"
+              "id": 50,
+              "name": "RUN AWAY"
             },
             "heldItem": null,
             "moves": [
@@ -948,19 +948,19 @@
                 "maxPp": 35
               },
               {
-                "id": 81,
-                "name": "STRING SHOT",
+                "id": 336,
+                "name": "HOWL",
                 "pp": 40,
                 "maxPp": 40
               }
             ],
             "stats": {
-              "hp": 17,
-              "atk": 8,
-              "def": 7,
-              "spa": 6,
+              "hp": 18,
+              "atk": 11,
+              "def": 8,
+              "spa": 8,
               "spd": 7,
-              "spe": 6
+              "spe": 8
             },
             "statStages": {
               "atk": 0,
@@ -976,32 +976,32 @@
         "party": [
           {
             "species": {
-              "id": 290,
-              "dex": 265,
-              "name": "WURMPLE"
+              "id": 286,
+              "dex": 261,
+              "name": "POOCHYENA"
             },
-            "nickname": "WURMPLE",
+            "nickname": "POOCHYENA",
             "ot": {
               "name": "W",
-              "id": 31968,
-              "secretId": 60875,
+              "id": 19136,
+              "secretId": 13994,
               "gender": "male"
             },
             "isEgg": false,
             "eggCycles": null,
-            "level": 4,
-            "experience": 64,
+            "level": 5,
+            "experience": 125,
             "friendship": 70,
-            "types": ["bug"],
-            "hp": 17,
-            "maxHp": 17,
+            "types": ["dark"],
+            "hp": 18,
+            "maxHp": 18,
             "stats": {
-              "hp": 17,
-              "atk": 8,
-              "def": 7,
-              "spa": 6,
+              "hp": 18,
+              "atk": 11,
+              "def": 8,
+              "spa": 8,
               "spd": 7,
-              "spe": 6
+              "spe": 8
             },
             "ivs": {
               "hp": 0,
@@ -1021,11 +1021,11 @@
             },
             "status": "none",
             "ability": {
-              "id": 19,
-              "name": "SHIELD DUST"
+              "id": 50,
+              "name": "RUN AWAY"
             },
             "heldItem": null,
-            "nature": "docile",
+            "nature": "naughty",
             "ball": {
               "id": 4,
               "name": "POKé BALL"
@@ -1041,9 +1041,9 @@
                 "ppUps": 0
               },
               {
-                "id": 81,
-                "name": "STRING SHOT",
-                "type": "bug",
+                "id": 336,
+                "name": "HOWL",
+                "type": "normal",
                 "pp": 40,
                 "maxPp": 40,
                 "ppUps": 0
@@ -1054,11 +1054,11 @@
                 "id": 17,
                 "name": "ROUTE 102"
               },
-              "level": 4,
+              "level": 5,
               "game": "emerald",
               "timeOfDay": null
             },
-            "personality": 562056,
+            "personality": 756104,
             "language": 2,
             "shiny": false,
             "gender": "male",
@@ -1069,107 +1069,11 @@
             "partySlot": 0,
             "trainer": 0,
             "revealed": true
-          },
-          {
-            "species": {
-              "id": 290,
-              "dex": 265,
-              "name": "WURMPLE"
-            },
-            "nickname": "WURMPLE",
-            "ot": {
-              "name": "W",
-              "id": 55897,
-              "secretId": 22065,
-              "gender": "male"
-            },
-            "isEgg": false,
-            "eggCycles": null,
-            "level": 4,
-            "experience": 64,
-            "friendship": 70,
-            "types": ["bug"],
-            "hp": 17,
-            "maxHp": 17,
-            "stats": {
-              "hp": 17,
-              "atk": 8,
-              "def": 6,
-              "spa": 6,
-              "spd": 7,
-              "spe": 6
-            },
-            "ivs": {
-              "hp": 0,
-              "atk": 0,
-              "def": 0,
-              "spe": 0,
-              "spa": 0,
-              "spd": 0
-            },
-            "evs": {
-              "hp": 0,
-              "atk": 0,
-              "def": 0,
-              "spa": 0,
-              "spd": 0,
-              "spe": 0
-            },
-            "status": "none",
-            "ability": {
-              "id": 19,
-              "name": "SHIELD DUST"
-            },
-            "heldItem": null,
-            "nature": "lonely",
-            "ball": {
-              "id": 4,
-              "name": "POKé BALL"
-            },
-            "pokerus": "none",
-            "moves": [
-              {
-                "id": 33,
-                "name": "TACKLE",
-                "type": "normal",
-                "pp": 35,
-                "maxPp": 35,
-                "ppUps": 0
-              },
-              {
-                "id": 81,
-                "name": "STRING SHOT",
-                "type": "bug",
-                "pp": 40,
-                "maxPp": 40,
-                "ppUps": 0
-              }
-            ],
-            "met": {
-              "location": {
-                "id": 17,
-                "name": "ROUTE 102"
-              },
-              "level": 4,
-              "game": "emerald",
-              "timeOfDay": null
-            },
-            "personality": 1123976,
-            "language": 2,
-            "shiny": false,
-            "gender": "male",
-            "hiddenPower": {
-              "type": "fighting",
-              "power": 30
-            },
-            "partySlot": 1,
-            "trainer": 0,
-            "revealed": false
           }
         ],
         "trainers": [
           {
-            "id": 615,
+            "id": 318,
             "classId": null,
             "className": null,
             "name": null,
