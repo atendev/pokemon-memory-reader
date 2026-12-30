@@ -6,8 +6,10 @@ const files: GbFiles = {
     'charmap "@", $50 ; terminator',
     'charmap "A", $80',
     'charmap "<PK>", $e1',
-    'charmap "▶", $ed',
     'charmap "▲", $ed',
+    'charmap "<ED>", $f0',
+    'charmap "▶", $ed',
+    'charmap "¥", $f0',
   ].join("\n"),
   speciesNames: 'dname "RHYDON"\ndname "MISSINGNO."',
   dexOrder: "db DEX_RHYDON\ndb 0 ; MISSINGNO.",
@@ -38,13 +40,14 @@ describe("Gen 1 reference", () => {
 
   test("the charmap keeps each byte's first printable glyph", () => {
     const map = readCharmap(files.charmap);
-    expect([map[0x50], map[0x80], map[0xe1], map[0xed], map[0x5d]]).toEqual([
-      null,
-      "A",
-      "PK",
-      "▶",
-      "TRAINER",
-    ]);
+    expect([
+      map[0x50],
+      map[0x80],
+      map[0xe1],
+      map[0xed],
+      map[0xf0],
+      map[0x5d],
+    ]).toEqual([null, "A", "PK", "▶", "¥", "TRAINER"]);
   });
 
   test("sources that disagree fail", () => {

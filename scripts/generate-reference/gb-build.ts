@@ -64,14 +64,17 @@ const LIGATURES: Readonly<Record<string, string>> = {
   "<DOT>": ".",
 };
 
-/** The first glyph each printable byte has. Later lines reuse bytes for other font sheets. */
+/** Glyphs of the town map and naming screen sheets, listed before the text font's glyph for the same byte. */
+const OTHER_SHEET_GLYPHS: ReadonlySet<string> = new Set(["▲", "<ED>"]);
+
+/** The first text glyph each printable byte has. Later lines reuse bytes for Japanese text. */
 export function readCharmap(text: string): Array<string | null> {
   const out: Array<string | null> = new Array(256).fill(null);
   for (const [byte, glyph] of NAMED_CONTROLS) out[byte] = glyph;
   for (const line of lines(text)) {
     const [, glyph, hex] =
       /^charmap\s+"([^"]+)",\s*\$([0-9a-f]{2})$/i.exec(line) ?? [];
-    if (!glyph || !hex) continue;
+    if (!glyph || !hex || OTHER_SHEET_GLYPHS.has(glyph)) continue;
     const byte = Number.parseInt(hex, 16);
     if (byte >= FIRST_GLYPH) out[byte] ??= LIGATURES[glyph] ?? glyph;
   }
