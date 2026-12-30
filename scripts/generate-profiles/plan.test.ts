@@ -321,7 +321,7 @@ describe("Game Boy profiles", () => {
     });
   };
   const symbols = definition?.addresses
-    .map((name, i) => `00:d1${i}0 ${name}`)
+    .map((name, i) => `00:${(0xd100 + i * 0x10).toString(16)} ${name}`)
     .join("\n");
 
   test("addresses come from the symbol file and hashes from the named build", () => {
