@@ -11,6 +11,8 @@ claimed_at:
 
 HITL. Capture tier 1 fixtures for Gen 1, Gen 2 and CFRU, check them on screen, and lift each `supported` flag, as [the Gen 3 capture ticket](./120-capture-tier1-fixtures-and-lift-supported.md) did. ROMs needed: Red (US 1.0), Crystal (US 1.1), Radical Red 4.1. Blue, Yellow, Gold and Silver get smoke checks. Run `wizard.sh`-style steps for the owner and never commit ROM bytes.
 
+For Radical Red, follow part 10 of [amendment 143](../assets/143-radical-red-open-questions.md): check 2 (a battle against two trainers), the values inherited from FireRed, and the first box capture.
+
 ## Done when
 
 - [ ] Red, Crystal and Radical Red have verified goldens.
