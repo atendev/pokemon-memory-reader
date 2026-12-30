@@ -1,8 +1,8 @@
 ---
 type: task
 blocked_by: [142]
-claimed_by:
-claimed_at:
+claimed_by: wfm-v2-build-master-1798637185
+claimed_at: 2026-12-30T15:17:36Z
 ---
 
 # Anonymize Gen 2 player, box and battle regions
