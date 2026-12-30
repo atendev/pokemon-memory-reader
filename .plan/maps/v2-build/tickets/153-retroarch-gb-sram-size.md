@@ -1,0 +1,17 @@
+---
+type: task
+blocked_by: [140]
+claimed_by:
+claimed_at:
+---
+
+# RetroArch shows only the current Gen 1 box
+
+## What to build
+
+The RetroArch adapter gives Game Boy games 8 KB of SRAM (`server/src/adapter/retroarch/protocol.ts`), so only the current box is readable. Make the other boxes readable, or, if RetroArch can't give them, report them as unreadable and document it. See [the report](../assets/140-gen1-player-bag-boxes-battle-report.md).
+
+## Done when
+
+- [ ] A fake RetroArch test shows every Gen 1 box read, or shows them reported unreadable.
+- [ ] Tests pass in CI.
