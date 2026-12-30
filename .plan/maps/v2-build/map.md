@@ -173,6 +173,9 @@ Every format and emulator the v2.0 spec includes works in the app, including Gen
 - [Anonymize CFRU fixture captures](./tickets/157-anonymize-cfru-captures.md): `--anonymize` accepts CFRU and replaces names and IDs in player, party, boxes and battle with the Gen 3 stand-ins, so every data format can now be anonymized. Decided in auto mode. [Report](./assets/157-anonymize-cfru-captures-report.md).
 - [Gen 1 boxes follow the box count](./tickets/158-gen1-boxes-follow-box-count.md): boxes are read by the count byte, saved boxes read as empty before the first box change, and the viewer's staleness note is gone. [Report](./assets/158-gen1-boxes-follow-box-count-report.md).
 - [Use `setImmediate` in the other server tests' `flush`](./tickets/161-setimmediate-in-server-test-flush.md): every server test `flush` uses `setImmediate`, and polling helpers that wait a set interval stay. [Report](./assets/161-setimmediate-in-server-test-flush-report.md).
+- [Gen 2: player, bag, boxes and battle](./tickets/142-gen2-player-bag-boxes-battle.md): the four decoders are built on synthetic data, with boxes read from SRAM and map sections from a generated table. Gen 2 stays unsupported until real captures, and battle outcomes stay `unknown` until fixtures. [Report](./assets/142-gen2-player-bag-boxes-battle-report.md).
+- [Read Radical Red's location names from the ROM](./tickets/162-read-radical-red-location-names.md): `radical-red-4.1` reads 109 names from section 88, and `test:local` checks them on the owner's ROM. [Report](./assets/162-read-radical-red-location-names-report.md).
+- [Check the RetroArch save bank layouts](./tickets/163-check-retroarch-save-bank-layouts.md): the layouts are right on a live RetroArch 1.22.2 (mGBA shows every box, Gambatte and SameBoy only the open one), and mGBA Game Boy games are no longer read as GBA. [Report](./assets/163-check-retroarch-save-bank-layouts-report.md).
 
 ## Not yet specified
 
