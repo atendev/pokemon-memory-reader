@@ -1127,7 +1127,7 @@ In tests, a `SliceAdapter` implements the adapter interface over a fixture and t
 
 ### 12.6 Primary revisions
 
-- **Full matrix:** Gen 1 `red-us-1.0`; Gen 2 `crystal-us-1.1`; Gen 3 `emerald-us-1.0`, `firered-us-1.0` and `ruby-us-1.0`; CFRU `radical-red-4.1`.
+- **Full matrix:** Gen 1 `red-us-1.0`; Gen 2 `crystal-us-1.1`; Gen 3 `emerald-us-1.0`, `firered-us-1.0` and `ruby-us-1.1` (the Ruby revision the owner has); CFRU `radical-red-4.1`.
 - Every other revision the owner owns gets a smoke fixture (party and player) that checks its generated addresses and charmap. Yellow is smoke-only.
 - A language counts as supported only after it has a smoke fixture.
 

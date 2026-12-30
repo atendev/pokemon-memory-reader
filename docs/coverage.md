@@ -10,7 +10,7 @@ A data format's `supported` flag may be true only when every primary revision ha
 | --- | --- | --- | --- |
 | gen1 | no | red-us-1.0 | red-us-1.0 0/8 |
 | gen2 | no | crystal-us-1.1 | crystal-us-1.1 0/8 |
-| gen3 | no | emerald-us-1.0, firered-us-1.0, ruby-us-1.0 | emerald-us-1.0 8/8, firered-us-1.0 0/8, ruby-us-1.0 0/8 |
+| gen3 | no | emerald-us-1.0, firered-us-1.0, ruby-us-1.1 | emerald-us-1.0 8/8, firered-us-1.0 0/8, ruby-us-1.1 0/8 |
 | cfru | no | radical-red-4.1 | radical-red-4.1 0/8 |
 
 ## Required states
@@ -118,12 +118,12 @@ Tier 1 states must exist for every primary revision of a supported format. Tier 
 - red-us-1.0/proves-gen1-end-marker
 - red-us-1.0/proves-prize-formula
 - red-us-1.0/proves-turn-counter
-- ruby-us-1.0/battle-intro-invalid-frame
-- ruby-us-1.0/egg
-- ruby-us-1.0/proves-double-battle-partner
-- ruby-us-1.0/proves-partner-in-party-memory
-- ruby-us-1.0/proves-turn-counter
-- ruby-us-1.0/trainer-double-battle
+- ruby-us-1.1/battle-intro-invalid-frame
+- ruby-us-1.1/egg
+- ruby-us-1.1/proves-double-battle-partner
+- ruby-us-1.1/proves-partner-in-party-memory
+- ruby-us-1.1/proves-turn-counter
+- ruby-us-1.1/trainer-double-battle
 
 ## Failures
 
