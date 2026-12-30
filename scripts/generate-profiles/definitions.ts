@@ -30,13 +30,14 @@ function pokefirered(build: {
   readonly revision: 0 | 1;
   readonly sha1File: string;
   readonly symbolFile: string;
+  readonly fixture?: "full";
 }): ProfileDefinition {
   return {
     id: build.id,
     name: build.name,
     dataFormat: "gen3",
     artVersion: "firered-leafgreen",
-    fixture: "none",
+    fixture: build.fixture ?? "none",
     sha1: {
       commit: "ce6406d8c2eaf46d543c8a2606de0c3cb1951982",
       file: build.sha1File,
@@ -123,13 +124,14 @@ function pokeruby(build: {
   readonly revision: 0 | 1 | 2;
   readonly sha1File: string;
   readonly symbolFile: string;
+  readonly fixture?: "full";
 }): ProfileDefinition {
   return {
     id: build.id,
     name: build.name,
     dataFormat: "gen3",
     artVersion: "ruby-sapphire",
-    fixture: "none",
+    fixture: build.fixture ?? "none",
     sha1: {
       commit: "5784633ce4ef7ade1a7f2d2d0c288e3d5e6cdd7f",
       file: build.sha1File,
@@ -222,7 +224,7 @@ export const definitions: readonly ProfileDefinition[] = [
     name: "Pokémon Emerald (US 1.0)",
     dataFormat: "gen3",
     artVersion: "emerald",
-    fixture: "smoke",
+    fixture: "full",
     sha1: {
       commit: "1959b1afccf726b1145d7a07d9c5e678eaea158a",
       file: "rom.sha1",
@@ -292,6 +294,7 @@ export const definitions: readonly ProfileDefinition[] = [
     revision: 0,
     sha1File: "firered.sha1",
     symbolFile: "pokefirered.sym",
+    fixture: "full",
   }),
   pokefirered({
     id: "firered-us-1.1",
@@ -332,6 +335,7 @@ export const definitions: readonly ProfileDefinition[] = [
     revision: 1,
     sha1File: "ruby_rev1.sha1",
     symbolFile: "pokeruby_rev1.sym",
+    fixture: "full",
   }),
   pokeruby({
     id: "ruby-us-1.2",

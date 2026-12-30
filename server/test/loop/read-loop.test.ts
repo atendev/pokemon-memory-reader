@@ -8,7 +8,7 @@ import type {
 } from "../../src/adapter/types";
 import { createApp } from "../../src/app/app";
 import type { BoundGame } from "../../src/format/registry";
-import { SUPPORTED, type SupportFlags } from "../../src/format/support";
+import type { SupportFlags } from "../../src/format/support";
 import { ok } from "../../src/format/types";
 import { silentLog } from "../../src/log";
 import { createReadLoop, normalizePollHz } from "../../src/loop/read-loop";
@@ -24,7 +24,7 @@ import {
 import { encodeText } from "../gen3/encode";
 import { writePlayer } from "../gen3/player-encode";
 import { emeraldMemory, serve, TREECKO } from "../support/emerald-memory";
-import { ALL_SUPPORTED } from "../support/supported";
+import { ALL_SUPPORTED, NONE_SUPPORTED } from "../support/supported";
 
 const { registry } = loadProfiles({ builtin: [emerald], user: [] });
 
@@ -911,9 +911,8 @@ describe("the support gate", () => {
     });
   });
 
-  test("the committed flags ship every data format unsupported", async () => {
-    expect(Object.values(SUPPORTED)).toEqual([false, false, false, false]);
-    const { adapter, loop } = setup(20, undefined, registry, SUPPORTED);
+  test("an unsupported format is never read", async () => {
+    const { adapter, loop } = setup(20, undefined, registry, NONE_SUPPORTED);
     await flush();
     expect(adapter.partyReads).toBe(0);
     expect(await loop.get("party")).toMatchObject({

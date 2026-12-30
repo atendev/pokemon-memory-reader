@@ -254,7 +254,7 @@ export const PRIMARY_REVISIONS: Readonly<
 > = {
   gen1: ["red-us-1.0"],
   gen2: ["crystal-us-1.1"],
-  gen3: ["emerald-us-1.0", "firered-us-1.0", "ruby-us-1.0"],
+  gen3: ["emerald-us-1.0", "firered-us-1.0", "ruby-us-1.1"],
   cfru: ["radical-red-4.1"],
 };
 

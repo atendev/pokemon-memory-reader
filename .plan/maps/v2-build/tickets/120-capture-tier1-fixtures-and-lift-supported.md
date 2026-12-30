@@ -2,7 +2,7 @@
 type: task
 blocked_by: []
 claimed_by: claude
-claimed_at: 2026-12-27T19:32:46Z
+claimed_at: 2026-12-30T09:38:35Z
 ---
 
 # Capture tier 1 fixtures and lift the `supported` flags
@@ -25,3 +25,8 @@ HITL. Surfaced by [Coverage matrix and support gate](./093-coverage-matrix-and-s
 - 2026-12-27: Emerald US 1.0 has all 8 tier 1 states, captured in mGBA and approved by the owner. FireRed US 1.0 and Ruby US 1.0 have none, so Gen 3 stays `supported: false`. The owner has ROMs for Gens 1 to 4.
 - `battle.turn` is approved as `null` in the two Emerald battle goldens. Add the turn counter ([136](./136-gen3-turn-counter.md)) before the FireRed and Ruby battle captures.
 - The installed `bridges/mgba.lua` in the data folder was an old build that never released a closed client. A script freshly built from the repo worked.
+- 2026-12-30: the owner chose Ruby US 1.1 as the Ruby primary revision, because they have no 1.0 ROM. The spec (§12.6) and the coverage matrix say so.
+
+## Answer
+
+Gen 3 is `supported: true`. Emerald US 1.0, FireRed US 1.0 and Ruby US 1.1 each have all eight tier 1 states, captured in mGBA and approved by the owner, plus `proves-turn-counter`. Ruby US 1.1 replaced 1.0 as the primary revision in spec §12.6, by the owner's choice. Gen 1, Gen 2 and CFRU stay `false`: they have no profiles to capture with. Audit: council, round 2 of 5, Claude 9 and Gemini 10 (GPT skipped). [Report](../assets/120-capture-tier1-fixtures-and-lift-supported-report.md).

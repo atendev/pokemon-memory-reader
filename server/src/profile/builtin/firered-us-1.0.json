@@ -119,7 +119,7 @@
       "count": 210
     }
   },
-  "fixture": "none",
+  "fixture": "full",
   "provenance": {
     "kind": "pret",
     "repo": "pret/pokefirered",

@@ -2,7 +2,6 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { SUPPORTED } from "../../src/format/support";
 import {
   type CoverageInputs,
   checkCoverage,
@@ -17,7 +16,7 @@ import {
   repoCoverage,
 } from "../support/coverage-report";
 import { limitProblems } from "../support/fixture-limits";
-import { ALL_SUPPORTED } from "../support/supported";
+import { ALL_SUPPORTED, NONE_SUPPORTED } from "../support/supported";
 import {
   PRIMARY_REVISIONS,
   REQUIRED_STATES,
@@ -61,7 +60,7 @@ const index = (folders: Record<string, Record<string, FoundState>>) =>
 const inputs = (over: Partial<CoverageInputs>): CoverageInputs => ({
   index: index({}),
   profiles: [{ id: "emerald-us-1.0", dataFormat: "gen3", fixture: "none" }],
-  support: SUPPORTED,
+  support: NONE_SUPPORTED,
   primary: NONE,
   required,
   ...over,

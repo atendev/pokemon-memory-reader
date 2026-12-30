@@ -7,3 +7,10 @@ export const ALL_SUPPORTED: SupportFlags = {
   gen3: true,
   cfru: true,
 };
+
+export const NONE_SUPPORTED: SupportFlags = {
+  gen1: false,
+  gen2: false,
+  gen3: false,
+  cfru: false,
+};

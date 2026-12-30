@@ -115,7 +115,7 @@
       "count": 112
     }
   },
-  "fixture": "smoke",
+  "fixture": "full",
   "provenance": {
     "kind": "pret",
     "repo": "pret/pokeemerald",
