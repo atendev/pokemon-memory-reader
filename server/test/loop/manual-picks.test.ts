@@ -67,7 +67,7 @@ class Rom implements Adapter {
 }
 
 const flush = async () => {
-  for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0));
+  for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
 };
 
 let folder: string;

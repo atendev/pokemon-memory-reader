@@ -11,7 +11,7 @@ import { CONNECTED, ScriptedAdapter } from "../support/scripted-adapter";
 const { registry } = loadProfiles({ builtin: [emerald], user: [] });
 
 const flush = async () => {
-  for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0));
+  for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
 };
 
 const open: { close(): Promise<void> }[] = [];

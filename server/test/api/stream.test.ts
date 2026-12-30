@@ -79,7 +79,7 @@ function fakeSink(room = Number.POSITIVE_INFINITY) {
 }
 
 const flush = async () => {
-  for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
+  for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r));
 };
 
 /** `[topic, parsed data]` of each event frame, ignoring comments. */

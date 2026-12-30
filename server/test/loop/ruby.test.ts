@@ -167,7 +167,7 @@ class RubyAdapter implements Adapter {
 }
 
 const flush = async () => {
-  for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0));
+  for (let i = 0; i < 6; i++) await new Promise((r) => setImmediate(r));
 };
 const silentLog: Log = { debug() {}, info() {}, warn() {}, error() {} };
 const open: { close(): Promise<void> }[] = [];
