@@ -1,8 +1,8 @@
 ---
 type: task
 blocked_by: [144]
-claimed_by:
-claimed_at:
+claimed_by: wfm-v2-build-master-1798637185
+claimed_at: 2026-12-30T14:12:26Z
 ---
 
 # Radical Red: party, player, bag, boxes and battle
