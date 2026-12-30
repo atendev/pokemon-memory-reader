@@ -1,5 +1,6 @@
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
+import type { ResourceMap } from "@pokemon-memory-reader/api/types";
 import {
   sequenceVerifiedProblems,
   verifiedProblems,
@@ -24,6 +25,8 @@ export interface FoundState {
   readonly goldenProblem: string | null;
   /** What is wrong with the `verified` list itself, from `verifiedProblems`. */
   readonly verifiedProblems: readonly string[];
+  /** The golden's `resources`, one per frame of a sequence. Empty without a readable golden. */
+  readonly resources: readonly Partial<ResourceMap>[];
   /** Whether the files are a plain fixture, a sequence (ticket 130), or both under one slug. Plain when absent. */
   readonly form?: "plain" | "sequence" | "both";
 }
@@ -53,6 +56,15 @@ const joinForm = (
 ): "plain" | "sequence" | "both" =>
   prior === undefined || prior === form ? form : "both";
 
+/** The content checks read into each `resources`, so it has to be an object. */
+function requireResources(
+  resources: readonly Partial<ResourceMap>[],
+): readonly Partial<ResourceMap>[] {
+  if (resources.some((r) => typeof r !== "object" || r === null))
+    throw new Error("`resources` isn't an object");
+  return resources;
+}
+
 /** Reads `<root>/<profile-id>/*.json`. A missing root is an empty index. */
 export async function scanFixtures(root: string): Promise<FixtureIndex> {
   const index = new Map<string, Map<string, FoundState>>();
@@ -77,6 +89,7 @@ export async function scanFixtures(root: string): Promise<FixtureIndex> {
         verified: null,
         goldenProblem: null,
         verifiedProblems: [],
+        resources: [],
       };
       let next: FoundState = {
         ...prior,
@@ -109,6 +122,9 @@ export async function scanFixtures(root: string): Promise<FixtureIndex> {
                 verified as string[],
                 frames,
               ),
+              resources: requireResources(
+                frames.map((frame) => frame.resources),
+              ),
             };
           } else {
             next = {
@@ -118,6 +134,7 @@ export async function scanFixtures(root: string): Promise<FixtureIndex> {
                 verified as string[],
                 json.resources,
               ),
+              resources: requireResources([json.resources]),
             };
           }
         } catch (error) {
@@ -200,6 +217,20 @@ export function checkCoverage(inputs: CoverageInputs): CoverageReport {
       );
   };
 
+  const contentGaps = (
+    id: string,
+    format: DataFormatId,
+    { slug, state, shows }: RequiredState,
+  ): string[] => {
+    const found = inputs.index.get(id)?.get(slug);
+    if (!found?.golden || found.goldenProblem !== null || shows === undefined)
+      return [];
+    // As with verified paths, one frame of a sequence is enough.
+    if (found.resources.some((resources) => shows(resources, format)))
+      return [];
+    return [`${id}/${slug}: the golden doesn't show its state (${state})`];
+  };
+
   for (const [id, states] of inputs.index) {
     const format = formatOf(id);
     if (format === null)
@@ -226,7 +257,10 @@ export function checkCoverage(inputs: CoverageInputs): CoverageReport {
     }
     if (format === null) continue;
     for (const state of required(format, 1))
-      failures.push(...verifiedGaps(id, state));
+      failures.push(
+        ...verifiedGaps(id, state),
+        ...contentGaps(id, format, state),
+      );
   }
 
   const has = (id: string, slug: string) => hasState(inputs.index, id, slug);

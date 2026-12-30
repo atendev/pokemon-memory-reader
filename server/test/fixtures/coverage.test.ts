@@ -46,6 +46,7 @@ const found = (over: Partial<FoundState> = {}): FoundState => ({
   verified: ["party.pokemon"],
   goldenProblem: null,
   verifiedProblems: [],
+  resources: [],
   ...over,
 });
 
@@ -214,7 +215,10 @@ describe("scanFixtures", () => {
     await mkdir(join(root, "emerald-us-1.0"));
     const at = (name: string) => join(root, "emerald-us-1.0", name);
     await writeFile(at("party.fixture.json"), "{}");
-    await writeFile(at("party.expected.json"), '{"verified":["a"]}');
+    await writeFile(
+      at("party.expected.json"),
+      '{"verified":["a"],"resources":{}}',
+    );
     await writeFile(at("egg.fixture.json"), "{}");
     await writeFile(at("egg.expected.draft.json"), "{}");
     await writeFile(at("bad.expected.json"), '{"verified":3}');
@@ -310,3 +314,194 @@ async function repoCoverageDocWith(
   const real = await repoCoverageInputs();
   return renderCoverage({ ...real, states: REQUIRED_STATES, ...over });
 }
+
+describe("tier 1 state content", () => {
+  const mon = (over: object = {}) => ({
+    nickname: "ABC",
+    status: "none",
+    ...over,
+  });
+  const battle = (over: object = {}) => ({
+    active: true,
+    kind: "trainer",
+    format: "single",
+    turn: 1,
+    opponent: { party: [{ revealed: true }, { revealed: false }] },
+    ...over,
+  });
+  const full = [mon({ status: "poison" }), ...Array(5).fill(mon())];
+  const filled = { slots: [null, mon()] };
+  const bare = { slots: [null] };
+  const pocket = (count: number) => ({ items: Array(count).fill({}) });
+
+  const cases: readonly [string, object, readonly object[]][] = [
+    [
+      "new-game-empty-party",
+      { party: { pokemon: [] } },
+      [{ party: { pokemon: [mon()] } }, {}],
+    ],
+    [
+      "full-party-status",
+      { party: { pokemon: full } },
+      [
+        { party: { pokemon: full.slice(0, 5) } },
+        { party: { pokemon: Array(6).fill(mon()) } },
+      ],
+    ],
+    [
+      "nickname-special-characters",
+      { party: { pokemon: [mon({ nickname: "A♂!" })] } },
+      [{ party: { pokemon: [mon(), mon({ nickname: "A♂!" })] } }],
+    ],
+    [
+      "bag-all-pockets",
+      { bag: { pockets: [pocket(1), pocket(2)] } },
+      [{ bag: { pockets: [pocket(1), pocket(0)] } }, { bag: { pockets: [] } }],
+    ],
+    [
+      "boxes-filled",
+      { boxes: { boxes: [filled, bare, filled] } },
+      [{ boxes: { boxes: [filled, bare] } }],
+    ],
+    [
+      "wild-battle-turn-1",
+      { battle: battle({ kind: "wild" }) },
+      [
+        { battle: battle() },
+        { battle: battle({ kind: "wild", turn: 2 }) },
+        { battle: battle({ kind: "wild", turn: null }) },
+        { battle: battle({ kind: "wild", format: "double" }) },
+        { battle: { active: false } },
+      ],
+    ],
+    [
+      "trainer-battle-turn-1",
+      { battle: battle() },
+      [
+        { battle: battle({ kind: "wild" }) },
+        { battle: battle({ turn: 2 }) },
+        { battle: battle({ format: "double" }) },
+        { battle: battle({ opponent: { party: [{ revealed: true }] } }) },
+        {
+          battle: battle({
+            opponent: { party: [{ revealed: true }, { revealed: true }] },
+          }),
+        },
+        {
+          battle: battle({
+            opponent: { party: [{ revealed: false }, null] },
+          }),
+        },
+      ],
+    ],
+  ];
+
+  const guard = (
+    slug: string,
+    resources: readonly object[],
+    id = "emerald-us-1.0",
+  ) => {
+    const state = requiredFor("gen3", 1).find((s) => s.slug === slug);
+    const verified = state?.verifies ?? [];
+    return checkCoverage(
+      inputs({
+        profiles: [],
+        required: requiredFor,
+        primary: { ...NONE, gen1: ["red-us-1.0"] },
+        index: index({ [id]: { [slug]: found({ verified, resources }) } }),
+      }),
+    ).failures;
+  };
+
+  for (const [slug, shown, others] of cases)
+    test(`${slug} passes only when the golden shows it`, () => {
+      expect(guard(slug, [shown])).toEqual([]);
+      for (const other of others)
+        expect(guard(slug, [other]), JSON.stringify(other)).toEqual([
+          expect.stringContaining(
+            `emerald-us-1.0/${slug}: the golden doesn't show its state`,
+          ),
+        ]);
+    });
+
+  test("one frame of a sequence is enough", () => {
+    expect(
+      guard("new-game-empty-party", [
+        { party: { pokemon: [mon()] } },
+        { party: { pokemon: [] } },
+      ]),
+    ).toEqual([]);
+  });
+
+  test("a turn counter that can't be read yet passes outside Gen 3", () => {
+    const unread = { battle: battle({ turn: null }) };
+    expect(guard("trainer-battle-turn-1", [unread], "red-us-1.0")).toEqual([]);
+  });
+
+  test("an unknown status is no status condition", () => {
+    const party = [mon({ status: null }), ...Array(5).fill(mon())];
+    expect(guard("full-party-status", [{ party: { pokemon: party } }])).toEqual(
+      [expect.stringContaining("the golden doesn't show its state")],
+    );
+  });
+
+  test("Gen 1-2 need the current box among the filled ones", () => {
+    const boxes = (currentBox: number | null) => ({
+      boxes: { currentBox, boxes: [bare, filled, filled] },
+    });
+    const run = (currentBox: number | null) =>
+      guard("boxes-filled", [boxes(currentBox)], "red-us-1.0");
+    expect(run(1)).toEqual([]);
+    expect(run(0)).toHaveLength(1);
+    expect(run(null)).toHaveLength(1);
+  });
+
+  test("a golden without a resources object is unreadable", async () => {
+    const root = await mkdtemp(join(tmpdir(), "coverage-"));
+    try {
+      const dir = join(root, "emerald-us-1.0");
+      await mkdir(dir);
+      await writeFile(
+        join(dir, "a.sequence.expected.json"),
+        JSON.stringify({ verified: [], frames: [{ resources: null }] }),
+      );
+      await writeFile(
+        join(dir, "b.expected.json"),
+        JSON.stringify({ verified: [] }),
+      );
+      const states = (await scanFixtures(root)).get("emerald-us-1.0");
+      for (const slug of ["a", "b"]) {
+        expect(states?.get(slug)?.goldenProblem, slug).toContain("resources");
+        expect(states?.get(slug)?.resources, slug).toEqual([]);
+      }
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test("the scan keeps every frame's resources", async () => {
+    const root = await mkdtemp(join(tmpdir(), "coverage-"));
+    try {
+      const dir = join(root, "emerald-us-1.0");
+      await mkdir(dir);
+      await writeFile(
+        join(dir, "a.sequence.expected.json"),
+        JSON.stringify({
+          verified: [],
+          frames: [{ resources: { n: 1 } }, { resources: { n: 2 } }],
+        }),
+      );
+      await writeFile(
+        join(dir, "b.expected.json"),
+        JSON.stringify({ verified: [], resources: { n: 3 } }),
+      );
+      const states = (await scanFixtures(root)).get("emerald-us-1.0");
+      expect(JSON.stringify(states?.get("a")?.resources)).toBe(
+        '[{"n":1},{"n":2}]',
+      );
+      expect(JSON.stringify(states?.get("b")?.resources)).toBe('[{"n":3}]');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+});
