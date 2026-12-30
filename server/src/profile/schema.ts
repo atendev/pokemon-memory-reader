@@ -110,8 +110,14 @@ function tables<A extends z.ZodType, H extends z.ZodType>(addr: A, header: H) {
       })
       .strict();
   const inlineTable = z.union([nameTable(inline), z.literal("vanilla")]);
+  // Location IDs are one byte, and met locations from 0xfd up are special values (amendment 154).
   const locationTable = z.union([
-    nameTable(z.union([inline, pointer])),
+    nameTable(z.union([inline, pointer]))
+      .extend({ firstId: z.int().min(0).default(0) })
+      .refine((table) => table.firstId + table.count <= 0xfd, {
+        message: "firstId + count must not pass 0xfd",
+        path: ["count"],
+      }),
     z.literal("vanilla"),
   ]);
   return {

@@ -13,6 +13,10 @@ import {
   recordSignatureCheck,
   recordSignatureFailure,
 } from "./generate-profiles/record";
+import {
+  locationProblems,
+  ROM_LOCATIONS,
+} from "./generate-profiles/rom-locations";
 
 const BUILTIN = join(import.meta.dir, "../server/src/profile/builtin");
 const LEDGER = join(import.meta.dir, "generate-profiles/signature-ledger.json");
@@ -152,10 +156,12 @@ export async function checkProfile(
 /** The amendment 023 hack check: the same env var and SHA-1 rules as a signature check. */
 export async function checkHack(
   profile: ShippedProfile,
-  base: ShippedProfile,
+  profiles: readonly ShippedProfile[],
   env: Readonly<Record<string, string | undefined>>,
   read: (path: string) => Promise<Uint8Array> = readFile,
 ): Promise<CheckResult> {
+  const base = baseProfile(profile, profiles);
+  if (!base) throw new Error(`${profile.id} extends no official profile`);
   const about = { profileId: profile.id, repo: "", base: base.id };
   const name = romEnvName(profile.id);
   const path = env[name];
@@ -182,7 +188,13 @@ export async function checkHack(
         `the ROM's SHA-1 ${sha1} is not one of the profile's identify.sha1 values`,
       ],
     };
-  const problems = hackProblems(profile, base, rom);
+  const locations = ROM_LOCATIONS[profile.id];
+  const problems = [
+    ...hackProblems(profile, base, rom),
+    ...(locations
+      ? await locationProblems(profile, profiles, rom, locations)
+      : []),
+  ];
   return problems.length > 0
     ? { ...about, status: "fail", problems, sha1 }
     : { ...about, status: "pass", sha1 };
@@ -225,9 +237,9 @@ export async function run(
     results.push(await checkProfile(profile, options.env, options.read));
   for (const profile of options.profiles) {
     if (speciesInfoTable(profile) === null) continue;
-    const base = baseProfile(profile, options.profiles);
-    if (!base) throw new Error(`${profile.id} extends no official profile`);
-    results.push(await checkHack(profile, base, options.env, options.read));
+    results.push(
+      await checkHack(profile, options.profiles, options.env, options.read),
+    );
   }
 
   for (const r of results) {

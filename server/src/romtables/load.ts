@@ -139,16 +139,19 @@ function assemble(
     items: reference.items(profile.artVersion),
     locations: reference.locations(profile.artVersion),
   };
-  const nameLookup = (key: keyof Names) =>
+  const nameLookup = (key: keyof Names, firstId = 0) =>
     declared(profile.nameTables?.[key]) === null
       ? vanillaNames[key]
-      : (id: number) => loaded.names[key]?.[id] ?? null;
+      : (id: number) => loaded.names[key]?.[id - firstId] ?? null;
   const names: Names = {
     species: nameLookup("species"),
     moves: nameLookup("moves"),
     items: nameLookup("items"),
     abilities: nameLookup("abilities"),
-    locations: nameLookup("locations"),
+    locations: nameLookup(
+      "locations",
+      declared(profile.nameTables?.locations)?.firstId,
+    ),
   };
   const { speciesData } = reference;
   const info =
