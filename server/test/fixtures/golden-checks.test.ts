@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { fixtureProfiles } from "../../src/fixture/decode";
 import {
+  narrowToFixture,
   ROM_FIELDS,
   resolvePath,
   romDependentProblems,
@@ -186,5 +187,46 @@ describe("a hack profile's ROM fields", () => {
     expect(romFieldsFor(fixtureProfiles().get("emerald-us-1.0"))).toEqual(
       ROM_FIELDS,
     );
+  });
+});
+
+describe("narrowing a path to what a fixture holds", () => {
+  const hack = romFieldsFor(fixtureProfiles().get("radical-red-4.1"));
+  const resources = {
+    party: {
+      pokemon: [
+        {
+          species: { id: 1, name: null },
+          moves: [{ id: 33, name: null, pp: 35, maxPp: null }, null],
+        },
+      ],
+    },
+    battle: { opponent: { trainers: [{ id: 5, name: null }] } },
+  };
+  const narrow = (path: string, fields = hack) =>
+    narrowToFixture(path, resources, fields);
+
+  test("a parent of a hack's ROM fields becomes the fields under it that a fixture holds", () => {
+    expect(narrow("party.pokemon[0].moves")).toEqual([
+      "party.pokemon[0].moves[0].id",
+      "party.pokemon[0].moves[0].pp",
+      "party.pokemon[0].moves[1]",
+    ]);
+  });
+
+  test("leaves a ROM field named outright, and a path with nothing to narrow", () => {
+    for (const path of [
+      "party.pokemon[0].species.name",
+      "party.pokemon[0].species.id",
+      "battle.opponent.trainers[0]",
+    ])
+      expect(narrow(path)).toEqual([path]);
+  });
+
+  test("changes nothing for an official profile", () => {
+    const emerald = romFieldsFor(fixtureProfiles().get("emerald-us-1.0"));
+    expect(narrow("party.pokemon[0].moves", emerald)).toEqual([
+      "party.pokemon[0].moves",
+    ]);
   });
 });

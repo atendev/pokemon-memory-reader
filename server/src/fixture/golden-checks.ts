@@ -228,6 +228,34 @@ export function coveredRomFields(
   );
 }
 
+/**
+ * A hack reads names and move data from its ROM, so a path such as `party.pokemon[0].moves` has
+ * some parts a fixture holds and some it can't. This gives the parts it holds, for `fixture:approve`
+ * to record and the guard to ask for. Any other path comes back as it is, and naming a ROM field
+ * outright is still refused.
+ */
+export function narrowToFixture(
+  path: string,
+  resources: unknown,
+  romFields: readonly RomField[],
+  prefix = "",
+): string[] {
+  const hack = compileRules(
+    romFields.filter((field) => !ROM_FIELDS.includes(field)),
+    prefix,
+  );
+  const narrow = (at: string): string[] => {
+    if (ruleSource(at, hack) !== null) return [];
+    if (coveredRomFields(at, resources, hack).length === 0) return [at];
+    const found = resolvePath(resources, at);
+    const value = found.found ? (found.value as object) : {};
+    return Object.keys(value).flatMap((key) =>
+      narrow(Array.isArray(value) ? `${at}[${key}]` : `${at}.${key}`),
+    );
+  };
+  return ruleSource(path, hack) !== null ? [path] : narrow(path);
+}
+
 const romMessage = (
   named: string,
   at: string,

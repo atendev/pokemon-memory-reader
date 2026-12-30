@@ -7,6 +7,7 @@ import { parseGolden, parseSequenceGolden } from "./golden";
 import {
   anonymizedProblems,
   compileRules,
+  narrowToFixture,
   PLAIN_ANONYMIZED_RULES,
   romDependentProblems,
   romFieldsFor,
@@ -83,7 +84,18 @@ const exists = (path: string) => Bun.file(path).exists();
  * 1 refused or failed, 2 bad arguments.
  */
 async function approve(request: Request, deps: ApproveDeps): Promise<void> {
-  const { profileId, slug, verified } = request;
+  const { profileId, slug } = request;
+  let { verified } = request;
+  const narrow = (resources: unknown, prefix = "") => {
+    const narrowed = verified.flatMap((path) =>
+      narrowToFixture(path, resources, romFields, prefix),
+    );
+    if (narrowed.join() !== verified.join())
+      deps.print(
+        "Narrowed to the fields a fixture holds: names and move data this hack reads from its ROM are left out.",
+      );
+    verified = narrowed;
+  };
   const dir = join(deps.fixturesDir, profileId);
   const plain = {
     draft: join(dir, `${slug}.expected.draft.json`),
@@ -124,6 +136,7 @@ async function approve(request: Request, deps: ApproveDeps): Promise<void> {
     const parsed = parseSequenceGolden(text, files.draft);
     anonymized = (await loadSequence(files.source)).anonymized;
     const root = sequenceRoot(parsed.frames);
+    narrow(root, "frames[*]");
     const rules = compileRules(romFields, "frames[*]");
     problems.push(
       ...unresolvedProblems(verified, root, rules),
@@ -137,6 +150,7 @@ async function approve(request: Request, deps: ApproveDeps): Promise<void> {
     const parsed = parseGolden(text, files.draft);
     anonymized = (await loadFixture(files.source)).anonymized;
     const rules = compileRules(romFields);
+    narrow(parsed.resources);
     problems.push(
       ...unresolvedProblems(verified, parsed.resources, rules),
       ...romDependentProblems(verified, parsed.resources, rules),
