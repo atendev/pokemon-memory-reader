@@ -14,7 +14,12 @@ import { runJob } from "../loop/job";
 import { type Profile, platformOf } from "../profile/schema";
 import { isUsable } from "../resource/status";
 import { APP_VERSION } from "../version";
-import { anonymizeGen3, recoverGen3Key } from "./anonymize";
+import {
+  type AnonymizableFormat,
+  anonymize,
+  canAnonymize,
+  recoverGen3Key,
+} from "./anonymize";
 import { captureMemory } from "./capture";
 import { decodeFixture, decodeSequence, fixtureProfiles } from "./decode";
 import { dumpAdapter } from "./dump";
@@ -61,7 +66,8 @@ interface Request {
   readonly profile: Profile;
   readonly slug: string;
   readonly description: string;
-  readonly anonymize: boolean;
+  /** The format to anonymize as, or null when `--anonymize` wasn't given. */
+  readonly anonymize: AnonymizableFormat | null;
   readonly append: boolean;
   /** Whether `--description` was given, since an appended frame has its own default. */
   readonly described: boolean;
@@ -90,8 +96,12 @@ function parse(argv: readonly string[]): Request {
         .map((p) => p.id)
         .join(", ")}`,
     );
-  if (values.anonymize && profile.dataFormat !== "gen3")
-    throw new UsageError("--anonymize only knows Gen 3.");
+  let anonymizeAs: AnonymizableFormat | null = null;
+  if (values.anonymize) {
+    if (!canAnonymize(profile.dataFormat))
+      throw new UsageError("--anonymize only knows Gen 1, 2 and 3.");
+    anonymizeAs = profile.dataFormat;
+  }
   const dumps = new Map<Domain, string>();
   for (const entry of values["from-dump"] ?? []) {
     const [domain, ...rest] = entry.split("=");
@@ -106,7 +116,7 @@ function parse(argv: readonly string[]): Request {
     profile,
     slug,
     description: values.description ?? slug.replaceAll("-", " "),
-    anonymize: values.anonymize ?? false,
+    anonymize: anonymizeAs,
     append: values.append ?? false,
     described: values.description !== undefined,
     dumps,
@@ -250,7 +260,7 @@ async function capture(request: Request, deps: CaptureDeps): Promise<void> {
   let fixture: FixtureFile;
   try {
     const memory = await captureMemory(source.adapter, profile);
-    if (request.anonymize) anonymizeGen3(memory);
+    if (request.anonymize) anonymize(request.anonymize, memory);
     fixture = buildFixture(
       {
         profileId: profile.id,
@@ -259,7 +269,7 @@ async function capture(request: Request, deps: CaptureDeps): Promise<void> {
         adapter: source.adapterName,
         captureToolVersion: APP_VERSION,
         captureDate: new Date().toISOString(),
-        anonymized: request.anonymize,
+        anonymized: request.anonymize !== null,
         description: request.description,
       },
       memory.regions,
@@ -317,7 +327,7 @@ async function appendCapture(
     throw new Refusal(
       `${slug}.sequence.json is for ${existing.profileId}, not ${profile.id}. Nothing was written.`,
     );
-  if (existing && existing.anonymized !== request.anonymize)
+  if (existing && existing.anonymized !== (request.anonymize !== null))
     throw new Refusal(
       `${slug}.sequence.json was captured ${existing.anonymized ? "with" : "without"} --anonymize, and this capture is ${request.anonymize ? "with" : "without"} it. Every frame of a sequence is treated alike. Nothing was written.`,
     );
@@ -332,9 +342,12 @@ async function appendCapture(
     const memory = await captureMemory(source.adapter, profile);
     if (request.anonymize) {
       const previous = existing ? frameStates(existing).at(-1) : undefined;
-      anonymizeGen3(
+      anonymize(
+        request.anonymize,
         memory,
-        previous ? recoverGen3Key(memory, previous) : undefined,
+        request.anonymize === "gen3" && previous
+          ? recoverGen3Key(memory, previous)
+          : undefined,
       );
     }
     regions = memory.regions;
@@ -345,7 +358,7 @@ async function appendCapture(
       adapter: source.adapterName,
       captureToolVersion: APP_VERSION,
       captureDate: new Date().toISOString(),
-      anonymized: request.anonymize,
+      anonymized: request.anonymize !== null,
       description: request.description,
     };
   } finally {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { anonymizeGen3 } from "../../src/fixture/anonymize";
+import { anonymize } from "../../src/fixture/anonymize";
 import { Bytes } from "../../src/format/bytes";
 import {
   BOX_MON_SIZE,
@@ -29,7 +29,8 @@ const plainText = (mon: Uint8Array) => {
 
 /** One capture region per rewrite, each in its own stretch of EWRAM. */
 function run(name: string, part: string, bytes: Uint8Array): Uint8Array {
-  anonymizeGen3(
+  anonymize(
+    "gen3",
     {
       regions: [{ domain: "ewram", offset: 0x100, bytes }],
       located: [
@@ -57,7 +58,7 @@ const expectRewritten = (before: Uint8Array, after: Uint8Array) => {
   expect(plainText(after.slice()).ok).toBe(true);
 };
 
-describe("anonymizeGen3", () => {
+describe("anonymize gen3", () => {
   const mon = encodeMon(TREECKO);
 
   test("rewrites a boxed Pokémon in the last slot and leaves empty slots zero", () => {
