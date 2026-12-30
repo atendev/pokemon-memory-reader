@@ -35,6 +35,7 @@ const ctx: DecodeContext<Profile<"cfru">> = {
     }),
   },
   mapSection: () => null,
+  tmhmItems: [],
   names: {
     ...reference.names,
     items: reference.items("firered-leafgreen"),

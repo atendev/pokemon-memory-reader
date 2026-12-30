@@ -131,42 +131,41 @@ function gbId(view: DataView, at: number, owner: number | undefined): void {
 const gbNames = each(NAME_LENGTH, gbName);
 
 /** `owner` is the player's trainer ID as captured. */
-function gen1Rewrites(owner: number | undefined): Rewrites {
-  const mons = each(gen1.PARTY_MON.size, (view, at) =>
-    gbId(view, at + gen1.PARTY_MON.otId, owner),
+function gbRewrites(
+  format: "gen1" | "gen2",
+  owner: number | undefined,
+): Rewrites {
+  const { PARTY_MON: party, BOX } = format === "gen1" ? gen1 : gen2;
+  const mons = each(party.size, (view, at) =>
+    gbId(view, at + party.otId, owner),
   );
   /** Every slot, since slots past the count can still hold a Pokémon that has left. */
   const box: Rewrite = (view) => {
-    const { mons, monSize, slots, otNames } = gen1.BOX;
-    for (let slot = 0; slot < slots; slot++) {
-      gbId(view, mons + slot * monSize + gen1.PARTY_MON.otId, owner);
-      gbName(view, otNames + slot * NAME_LENGTH);
+    for (let slot = 0; slot < BOX.slots; slot++) {
+      gbId(view, BOX.mons + slot * BOX.monSize + party.otId, owner);
+      gbName(view, BOX.otNames + slot * NAME_LENGTH);
     }
   };
+  /** The saved boxes' region names count from 1 in Gen 1 and from 0 in Gen 2. */
+  const [boxCount, first] =
+    format === "gen1" ? [gen1.BOX.count, 1] : [gen2.BOX.count, 0];
   return {
     "player.name": (view) => gbName(view, 0),
     "player.id": (view) => view.setUint16(0, OWNER_ID),
     "party.mons": mons,
     "party.otNames": gbNames,
     "battle.playerParty": mons,
-    // The game stamps the player's ID on the opponent's party too.
+    // Gen 1 stamps the player's ID on the opponent's party too.
     "battle.enemyParty": mons,
     "boxes.current": box,
     ...Object.fromEntries(
-      Array.from({ length: gen1.BOX.count }, (_, i) => [
-        `boxes.box${i + 1}`,
+      Array.from({ length: boxCount }, (_, i) => [
+        `boxes.box${i + first}`,
         box,
       ]),
     ),
   };
 }
-
-const GEN2_REWRITES: Rewrites = {
-  "party.mons": each(gen2.PARTY_MON.size, (view, at) =>
-    gbId(view, at + gen2.PARTY_MON.otId, undefined),
-  ),
-  "party.otNames": gbNames,
-};
 
 /** What each declared CFRU region holds that names the owner. */
 function cfruRewrites(owner: number | undefined): Rewrites {
@@ -214,16 +213,15 @@ function gen3Rewrites(owner: number | undefined) {
 
 /** The player's trainer ID in a capture, in Gen 3 with the secret ID above it. */
 function ownerId(
-  format: "gen1" | "gen3" | "cfru",
+  format: DataFormatId,
   { regions, located }: Capture,
 ): number | undefined {
-  const name = format === "gen1" ? "id" : "identity";
+  const gb = format === "gen1" || format === "gen2";
+  const name = gb ? "id" : "identity";
   const found = located.find((r) => r.part === "player" && r.name === name);
   if (!found) return undefined;
   const view = viewOf(regions, found);
-  return format === "gen1"
-    ? view.getUint16(0)
-    : view.getUint32(PLAYER.trainerId, true);
+  return gb ? view.getUint16(0) : view.getUint32(PLAYER.trainerId, true);
 }
 
 const viewOf = (
@@ -246,9 +244,8 @@ const viewOf = (
 function rewritesFor(format: DataFormatId, capture: Capture): Rewrites {
   switch (format) {
     case "gen1":
-      return gen1Rewrites(ownerId(format, capture));
     case "gen2":
-      return GEN2_REWRITES;
+      return gbRewrites(format, ownerId(format, capture));
     case "gen3":
       return gen3Rewrites(ownerId(format, capture));
     case "cfru":
@@ -258,7 +255,7 @@ function rewritesFor(format: DataFormatId, capture: Capture): Rewrites {
 
 /**
  * Overwrites the player name, OT names and trainer IDs of a capture, in place (spec §12.4). Which
- * Pokémon are the player's own stays true, except in Gen 2, which captures no player ID. The same
+ * Pokémon are the player's own stays true. The same
  * memory always comes out the same, so a sequence only patches what changed in the game.
  */
 export function anonymize(format: DataFormatId, capture: Capture): void {

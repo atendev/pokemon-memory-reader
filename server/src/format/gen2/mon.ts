@@ -62,10 +62,15 @@ const TIMES_OF_DAY = [null, "morning", "day", "night"] as const;
 /** Gift and event mons hold one of these in place of a landmark, and no landmark has ID 0. */
 const SPECIAL_LOCATIONS: ReadonlySet<number> = new Set([0, 0x7e, 0x7f]);
 
-const typeOf = (id: number): Type | null => TYPE_BY_ID[id] ?? null;
+export const typeOf = (id: number): Type | null => TYPE_BY_ID[id] ?? null;
+
+export const heldItem = (
+  id: number,
+  ctx: DecodeContext<unknown>,
+): Pokemon["heldItem"] => (id === 0 ? null : { id, name: ctx.names.items(id) });
 
 /** `GetGender`: the Attack and Speed DVs form a byte, and a byte at or below the ratio is female. */
-function gender(ratio: number, ivs: Stats): Pokemon["gender"] {
+export function gender(ratio: number, ivs: Stats): Pokemon["gender"] {
   if (ratio === GENDERLESS) return "genderless";
   if (ratio === 0) return "male";
   if (ratio === ALWAYS_FEMALE) return "female";
@@ -73,7 +78,12 @@ function gender(ratio: number, ivs: Stats): Pokemon["gender"] {
 }
 
 /** `HiddenPowerDamage`: the type from two DVs' low bits, the power from every DV's high bit. */
-function hiddenPower({ atk, def, spe, spa }: Stats): Pokemon["hiddenPower"] {
+export function hiddenPower({
+  atk,
+  def,
+  spe,
+  spa,
+}: Stats): Pokemon["hiddenPower"] {
   const high = [atk, def, spe, spa].reduce(
     (sum, dv) => sum * 2 + Math.floor(dv / 8),
     0,
@@ -118,18 +128,17 @@ function caughtData(
   };
 }
 
-/** One 48-byte party Pokémon with its OT name and nickname buffers. */
-export function decodeMon(
+/** What the 32-byte box struct and the start of the 48-byte party struct both hold. */
+function decodeStored(
   mon: Bytes,
   otName: Bytes,
   nickname: Bytes,
   isEgg: boolean,
   ctx: DecodeContext<Profile<"gen2">>,
-): Pokemon {
+) {
   const speciesId = mon.u8(PARTY_MON.species);
   const info = ctx.speciesData.info(speciesId);
   const ivs = dvs(mon.u16be(PARTY_MON.dvs));
-  const maxHp = mon.u16be(PARTY_MON.maxHp);
   const item = mon.u8(PARTY_MON.item);
   const happiness = mon.u8(PARTY_MON.happiness);
   const { met, otGender } = caughtData(mon, ctx);
@@ -149,21 +158,10 @@ export function decodeMon(
     experience: experience(mon, PARTY_MON.experience),
     friendship: isEgg ? null : happiness,
     types: info ? types(info.types, typeOf) : null,
-    hp: mon.u16be(PARTY_MON.hp),
-    maxHp,
-    stats: {
-      hp: maxHp,
-      atk: mon.u16be(PARTY_MON.atk),
-      def: mon.u16be(PARTY_MON.def),
-      spa: mon.u16be(PARTY_MON.spa),
-      spd: mon.u16be(PARTY_MON.spd),
-      spe: mon.u16be(PARTY_MON.spe),
-    },
     ivs,
     evs: statExperience(mon, PARTY_MON.statExp),
-    status: status(mon.u8(PARTY_MON.status)),
     ability: null,
-    heldItem: item === 0 ? null : { id: item, name: ctx.names.items(item) },
+    heldItem: heldItem(item, ctx),
     nature: null,
     ball: null,
     pokerus: pokerus(mon.u8(PARTY_MON.pokerus)),
@@ -174,5 +172,47 @@ export function decodeMon(
     shiny: isShiny(ivs),
     gender: info ? gender(info.genderRatio, ivs) : null,
     hiddenPower: hiddenPower(ivs),
+  };
+}
+
+/** One 48-byte party Pokémon with its OT name and nickname buffers. */
+export function decodeMon(
+  mon: Bytes,
+  otName: Bytes,
+  nickname: Bytes,
+  isEgg: boolean,
+  ctx: DecodeContext<Profile<"gen2">>,
+): Pokemon {
+  const maxHp = mon.u16be(PARTY_MON.maxHp);
+  return {
+    ...decodeStored(mon, otName, nickname, isEgg, ctx),
+    hp: mon.u16be(PARTY_MON.hp),
+    maxHp,
+    stats: {
+      hp: maxHp,
+      atk: mon.u16be(PARTY_MON.atk),
+      def: mon.u16be(PARTY_MON.def),
+      spa: mon.u16be(PARTY_MON.spa),
+      spd: mon.u16be(PARTY_MON.spd),
+      spe: mon.u16be(PARTY_MON.spe),
+    },
+    status: status(mon.u8(PARTY_MON.status)),
+  };
+}
+
+/** One 32-byte box Pokémon. A box stores no HP, stats or status, so they are null (spec §7.9). */
+export function decodeBoxMon(
+  mon: Bytes,
+  otName: Bytes,
+  nickname: Bytes,
+  isEgg: boolean,
+  ctx: DecodeContext<Profile<"gen2">>,
+): Pokemon {
+  return {
+    ...decodeStored(mon, otName, nickname, isEgg, ctx),
+    hp: null,
+    maxHp: null,
+    stats: null,
+    status: null,
   };
 }
