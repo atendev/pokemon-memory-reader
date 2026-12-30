@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { anonymizeGen3 } from "../../src/fixture/anonymize";
+import { anonymize } from "../../src/fixture/anonymize";
 import { Bytes } from "../../src/format/bytes";
 import {
   BOX_MON_SIZE,
@@ -29,7 +29,8 @@ const plainText = (mon: Uint8Array) => {
 
 /** One capture region per rewrite, each in its own stretch of EWRAM. */
 function run(name: string, part: string, bytes: Uint8Array): Uint8Array {
-  anonymizeGen3(
+  anonymize(
+    "gen3",
     {
       regions: [{ domain: "ewram", offset: 0x100, bytes }],
       located: [
@@ -57,7 +58,7 @@ const expectRewritten = (before: Uint8Array, after: Uint8Array) => {
   expect(plainText(after.slice()).ok).toBe(true);
 };
 
-describe("anonymizeGen3", () => {
+describe("anonymize gen3", () => {
   const mon = encodeMon(TREECKO);
 
   test("rewrites a boxed Pokémon in the last slot and leaves empty slots zero", () => {
@@ -96,5 +97,29 @@ describe("anonymizeGen3", () => {
     expect(otId(after, 0x54)).toBe((0x1a853039 ^ 0x12341234) >>> 0);
     expect([...after.subarray(0x3c, 0x41)]).toEqual(ANON);
     expect(after.subarray(BATTLE_MON_SIZE).every((b) => b === 0)).toBe(true);
+  });
+});
+
+describe("anonymize gen1", () => {
+  test("leaves a filler trainer ID alone, since XORing it would reveal the key", () => {
+    for (const filler of [0x00, 0xff]) {
+      const bytes = new Uint8Array(2).fill(filler);
+      anonymize(
+        "gen1",
+        {
+          regions: [{ domain: "wram", offset: 0, bytes }],
+          located: [
+            {
+              part: "player",
+              name: "id",
+              at: { domain: "wram", offset: 0 },
+              length: 2,
+            },
+          ],
+        },
+        KEY,
+      );
+      expect([...bytes]).toEqual([filler, filler]);
+    }
   });
 });

@@ -1,0 +1,151 @@
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Domain } from "@pokemon-memory-reader/internal/memory";
+import { runCapture } from "../../src/fixture/capture-cli";
+import { fromBase64, loadFixture } from "../../src/fixture/file";
+import { loadGolden } from "../../src/fixture/golden";
+import { frameStates, loadSequence } from "../../src/fixture/sequence";
+import {
+  boxBytes,
+  CHARMANDER,
+  partyBytes as gen1Party,
+  text,
+} from "../gen1/encode";
+import { put, redMemory, writeTrainerBattle } from "../gen1/memory";
+import { CYNDAQUIL, partyBytes as gen2Party } from "../gen2/encode";
+
+const OWNER = "ASH";
+const OWNER_ID = 54321;
+const ID_BYTES = [OWNER_ID >> 8, OWNER_ID & 0xff];
+const NAME_BYTES = [...text(OWNER).subarray(0, OWNER.length)];
+
+let out: string;
+let lines: string[];
+
+beforeEach(() => {
+  out = mkdtempSync(join(tmpdir(), "anonymize-gb-"));
+  lines = [];
+});
+
+afterEach(() => rmSync(out, { recursive: true, force: true }));
+
+async function capture(
+  profile: string,
+  slug: string,
+  memory: Partial<Record<Domain, Uint8Array>>,
+  ...options: string[]
+): Promise<number> {
+  const dumps: string[] = [];
+  for (const domain of ["wram", "sram"] as const) {
+    const bytes = memory[domain];
+    if (!bytes) continue;
+    const path = join(out, `${slug}.${domain}`);
+    await Bun.write(path, bytes);
+    dumps.push("--from-dump", `${domain}=${path}`);
+  }
+  return runCapture([profile, slug, ...dumps, ...options], {
+    outDir: out,
+    print: (line) => lines.push(line),
+    endpoints: {
+      mgba: { host: "127.0.0.1", port: 1 },
+      retroarch: { host: "127.0.0.1", port: 1 },
+    },
+    pin: "auto",
+  });
+}
+
+const contains = (bytes: Uint8Array, needle: readonly number[]) =>
+  bytes.some((_, at) => needle.every((b, i) => bytes[at + i] === b));
+
+async function expectNoOwner(profile: string, slug: string) {
+  const path = (suffix: string) => join(out, profile, `${slug}.${suffix}.json`);
+  const fixture = await loadFixture(path("fixture"));
+  expect(fixture.anonymized).toBe(true);
+  for (const region of fixture.regions) {
+    const bytes = fromBase64(region.bytes);
+    expect(contains(bytes, NAME_BYTES)).toBe(false);
+    expect(contains(bytes, ID_BYTES)).toBe(false);
+  }
+  const golden = await loadGolden(path("expected.draft"));
+  const json = JSON.stringify(golden.resources);
+  expect(json).not.toContain(`"${OWNER}"`);
+  expect(json).not.toContain(String(OWNER_ID));
+  // biome-ignore lint/suspicious/noExplicitAny: a golden's resources are untyped JSON.
+  return golden.resources as any;
+}
+
+const own = { ...CHARMANDER, otName: OWNER };
+
+/** A Red game whose owner's name and ID are in the party, both box kinds and an opponent's party. */
+function ownedRed() {
+  const memory = redMemory();
+  writeTrainerBattle(memory);
+  const party = gen1Party([own]);
+  put(memory, "wPartyMons", party.mons);
+  put(memory, "wPartyMonOT", party.otNames);
+  put(memory, "wBoxCount", boxBytes([own]));
+  put(memory, "sBox12", boxBytes([own]));
+  return memory;
+}
+
+function ownedCrystal() {
+  const party = gen2Party([CYNDAQUIL]);
+  party.otNames.set(text(OWNER));
+  const wram = new Uint8Array(0x8000);
+  [
+    party.count,
+    party.species,
+    party.mons,
+    party.otNames,
+    party.nicknames,
+  ].forEach((bytes, i) => {
+    wram.set(bytes, [0x1cd7, 0x1cd8, 0x1cdf, 0x1dff, 0x1e41][i]);
+  });
+  return { wram };
+}
+
+describe("fixture capture --anonymize on Gen 1 and Gen 2", () => {
+  test("a Gen 1 capture keeps no owner name or ID, and owned mons stay the player's", async () => {
+    expect(await capture("red-us-1.0", "red", ownedRed(), "--anonymize")).toBe(
+      0,
+    );
+
+    const resources = await expectNoOwner("red-us-1.0", "red");
+    const [mon] = resources.party.pokemon;
+    expect(resources.player.name).toBe("ANON");
+    expect(mon.ot.name).toBe("ANON");
+    expect(mon.ot.id).toBe(resources.player.trainerId);
+    expect(mon.nickname).toBe("BLAZE");
+    expect(resources.boxes.boxes[1].slots[0].ot).toEqual(mon.ot);
+    expect(resources.boxes.boxes[11].slots[0].ot).toEqual(mon.ot);
+    expect(resources.battle.opponent.party).toHaveLength(2);
+  });
+
+  test("a Gen 2 capture keeps no owner name or ID", async () => {
+    expect(
+      await capture("crystal-us-1.1", "crystal", ownedCrystal(), "--anonymize"),
+    ).toBe(0);
+
+    const resources = await expectNoOwner("crystal-us-1.1", "crystal");
+    const [mon] = resources.party.pokemon;
+    expect(mon.ot.name).toBe("ANON");
+    expect(mon.nickname).toBe("BLAZE");
+  });
+
+  test.each([
+    ["red-us-1.0", ownedRed],
+    ["crystal-us-1.1", ownedCrystal],
+  ])("an appended %s frame reuses frame 0's key", async (profile, memory) => {
+    for (let frame = 0; frame < 2; frame++)
+      expect(
+        await capture(profile, "walk", memory(), "--anonymize", "--append"),
+      ).toBe(0);
+
+    const [first, second] = frameStates(
+      await loadSequence(join(out, profile, "walk.sequence.json")),
+    );
+    expect(second).toEqual(first);
+  });
+});
