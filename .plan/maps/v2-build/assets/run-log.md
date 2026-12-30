@@ -1,0 +1,5 @@
+| ticket | type | model | effort | why that model | review rounds | stuck or handoffs | tokens | cost |
+|---|---|---|---|---|---|---|---|---|
+| 139 Gen 1 identify and party | task | claude-sonnet-5-6 | medium | default | 1 | - | 7.9M | $2.78 |
+| 143 Radical Red open questions | grilling | claude-opus-5-6 | medium | default | 1 | 1 handoff | 6.3M | $6.50 |
+| 146 BizHawk on Linux | task | claude-sonnet-5-6 | medium | default | 1 | - | 3.1M | $1.13 |
