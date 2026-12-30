@@ -178,6 +178,8 @@ Every format and emulator the v2.0 spec includes works in the app, including Gen
 - [Check the RetroArch save bank layouts](./tickets/163-check-retroarch-save-bank-layouts.md): the layouts are right on a live RetroArch 1.22.2 (mGBA shows every box, Gambatte and SameBoy only the open one), and mGBA Game Boy games are no longer read as GBA. [Report](./assets/163-check-retroarch-save-bank-layouts-report.md).
 - [Anonymize Gen 2 player, box and battle regions](./tickets/155-anonymize-gen2-player-box-battle.md): `--anonymize` already covered these regions (ticket 142), so only the test changed. It now checks all five resources for the owner's name and ID. Decided in auto mode. [Report](./assets/155-anonymize-gen2-player-box-battle-report.md).
 - [BizHawk bridge](./tickets/147-bizhawk-bridge.md): `bizhawk.lua` runs over the shared core and takes part in auto selection, and the owner saw a party on Linux with LuaSocket installed. [Report](./assets/147-bizhawk-bridge-report.md).
+- [Say what BizHawk on Linux needs](./tickets/159-bizhawk-linux-wording.md): the viewer, README and console message name `lua54-socket` (Arch) and `lua-socket` (Debian, Ubuntu). Debian 13's package connects BizHawk 2.11.1 to the app (no party read there), and Ubuntu was not run. Decided in auto mode. [Report](./assets/159-bizhawk-linux-wording-report.md).
+- [Run the BizHawk bridge on Windows x64](./tickets/160-bizhawk-bridge-windows-check.md): passes with BizHawk 2.11.1 on Windows 11 in a VM, paused or not. The bridge stays "busy" after the app is force-closed. [Report](./assets/160-bizhawk-bridge-windows-check-report.md).
 
 ## Not yet specified
 
