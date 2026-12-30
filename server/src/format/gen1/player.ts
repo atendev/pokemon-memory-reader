@@ -2,9 +2,9 @@ import type { Player } from "@pokemon-memory-reader/api/schemas";
 import type { Profile } from "../../profile/schema";
 import { BADGE_NAMES } from "../../reference/badges";
 import type { Bytes } from "../bytes";
+import { NAME_LENGTH } from "../gb/mon";
 import { type Region, region } from "../regions";
 import { fail, ok, type ResourceDecoder } from "../types";
-import { NAME_LENGTH } from "./structs";
 
 interface PlayerRegions {
   readonly [name: string]: Region;

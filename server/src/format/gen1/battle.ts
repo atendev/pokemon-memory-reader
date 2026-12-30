@@ -12,6 +12,16 @@ import type {
   OpponentMonFrame,
 } from "../../resource/battle-tracker";
 import type { Bytes } from "../bytes";
+import {
+  dvs,
+  isShiny,
+  moves,
+  NAME_LENGTH,
+  PARTY_MAX,
+  species,
+  status,
+  types,
+} from "../gb/mon";
 import { type Region, region, type Slices } from "../regions";
 import {
   type BattleDecoder,
@@ -22,22 +32,8 @@ import {
   type ResourceDecoder,
   type Result,
 } from "../types";
-import {
-  decodeMon,
-  decodeMoves,
-  dvs,
-  isShiny,
-  species,
-  status,
-  types,
-} from "./mon";
-import {
-  BATTLE_MON,
-  NAME_LENGTH,
-  PARTY_MAX,
-  PARTY_MON,
-  TRAINER_NAME_LENGTH,
-} from "./structs";
+import { decodeMon, typeOf } from "./mon";
+import { BATTLE_MON, PARTY_MON, TRAINER_NAME_LENGTH } from "./structs";
 
 /** `wIsInBattle`: 1 wild, 2 trainer, 0xFF after a loss. */
 const WILD = 1;
@@ -145,10 +141,10 @@ function battleStatus(mon: Bytes, status3: number): Pokemon["status"] {
 }
 
 const battleTypes = (mon: Bytes) =>
-  types([mon.u8(BATTLE_MON.type1), mon.u8(BATTLE_MON.type2)]);
+  types([mon.u8(BATTLE_MON.type1), mon.u8(BATTLE_MON.type2)], typeOf);
 
 const battleMoves = (mon: Bytes, ctx: DecodeContext<unknown>) =>
-  decodeMoves(mon, BATTLE_MON.moves, BATTLE_MON.pp, ctx);
+  moves(mon, BATTLE_MON.moves, BATTLE_MON.pp, ctx, typeOf);
 
 interface Side {
   readonly mon: Bytes;

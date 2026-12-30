@@ -1,10 +1,11 @@
 import type { Box, Boxes } from "@pokemon-memory-reader/api/schemas";
 import type { Profile } from "../../profile/schema";
 import type { Bytes } from "../bytes";
+import { NAME_LENGTH } from "../gb/mon";
 import { type Region, region } from "../regions";
 import { type BoxDecoder, type DecodeContext, ok } from "../types";
 import { decodeBoxMon } from "./mon";
-import { BOX, NAME_LENGTH } from "./structs";
+import { BOX } from "./structs";
 
 /** Bit 7 of `wCurrentBoxNum` says the player has changed boxes before. */
 const BOX_NUM_MASK = 0x7f;

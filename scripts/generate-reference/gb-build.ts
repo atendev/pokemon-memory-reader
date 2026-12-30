@@ -87,14 +87,14 @@ export function readCharmap(text: string): Array<string | null> {
   return out;
 }
 
-function matches(text: string, pattern: RegExp): string[][] {
+export function matches(text: string, pattern: RegExp): string[][] {
   return lines(text).flatMap((line) => {
     const match = pattern.exec(line);
     return match ? [match.slice(1)] : [];
   });
 }
 
-function need(table: ReadonlyMap<string, number>, name: string): number {
+export function need(table: ReadonlyMap<string, number>, name: string): number {
   const value = table.get(name);
   if (value === undefined) throw new Error(`unknown constant ${name}`);
   return value;

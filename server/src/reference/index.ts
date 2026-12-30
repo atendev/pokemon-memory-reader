@@ -9,6 +9,7 @@ import type {
 } from "../format/types";
 import type { ArtVersion, DataFormatId } from "../profile/schema";
 import gen1En from "./data/gen1-en.json";
+import gen2En from "./data/gen2-en.json";
 import gen3En from "./data/gen3-en.json";
 
 /** Shipped tables for one data format and language: charmap, names, species data and move data. */
@@ -135,12 +136,59 @@ function gen1English(): ReferenceData {
   };
 }
 
+function gen2English(): ReferenceData {
+  const data = gen2En;
+  const itemTables: Readonly<
+    Record<string, ReadonlyArray<string | null> | undefined>
+  > = data.names.items;
+  const locationTables: Readonly<
+    Record<string, ReadonlyArray<string | null> | undefined>
+  > = data.names.locations;
+  return {
+    charmap: createCharmap(
+      { latin: data.charmap, kana: data.charmap },
+      GB_TERMINATOR,
+    ),
+    names: {
+      species: table(data.names.species),
+      moves: table(data.names.moves),
+      abilities: () => null,
+    },
+    locations: (artVersion) => table(locationTables[artVersion] ?? []),
+    items: (artVersion) => table(itemTables[artVersion] ?? []),
+    // Gen 2 stores a landmark, so there is no map to convert.
+    mapSections: () => () => null,
+    speciesData: {
+      // A party struct stores its level, and Gen 2 has no abilities, so the other facts are unused.
+      info(species) {
+        const row = data.speciesData[species];
+        if (!row) return null;
+        return {
+          genderRatio: row.genderRatio,
+          growthRate: 0,
+          abilities: [0, 0],
+          types: [row.types[0] ?? 0, row.types[1] ?? 0],
+        };
+      },
+      // The internal species ID is the National Dex number.
+      dex: (species) => (data.speciesData[species] ? species : null),
+    },
+    moveData: {
+      move(id) {
+        const row = data.moveData[id];
+        return row ? { typeId: row.type, basePp: row.pp } : null;
+      },
+    },
+  };
+}
+
 /** null when v2.0 ships no table for that pair. */
 export function referenceData(
   format: DataFormatId,
   language: string,
 ): ReferenceData | null {
   if (format === "gen1" && language === "en") return gen1English();
+  if (format === "gen2" && language === "en") return gen2English();
   if (format === "gen3" && language === "en") return gen3English();
   return null;
 }

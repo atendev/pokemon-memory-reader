@@ -90,7 +90,7 @@ export interface HeldBackDefinition {
 export interface GbProfileDefinition {
   readonly id: string;
   readonly name: string;
-  readonly dataFormat: "gen1";
+  readonly dataFormat: "gen1" | "gen2";
   readonly artVersion: string;
   readonly fixture: ProfileDefinition["fixture"];
   readonly source: ProfileDefinition["source"];
@@ -99,7 +99,8 @@ export interface GbProfileDefinition {
   readonly noIntro: ProfileDefinition["noIntro"];
   /** Profile key and pret symbol, which share a name. */
   readonly addresses: readonly string[];
-  readonly header: {
+  /** Absent when no public source gives the global checksum, which leaves the ROM to identify by hash. */
+  readonly header?: {
     readonly title: string;
     readonly maskRomVersion: number;
     readonly globalChecksum: number;

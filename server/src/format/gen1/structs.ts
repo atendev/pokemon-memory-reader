@@ -1,8 +1,4 @@
 /** Gen 1 struct layouts, written from pret's `macros/ram.asm`. Multi-byte values are big-endian. */
-export const PARTY_MAX = 6;
-/** Names are 10 characters and a 0x50 terminator. */
-export const NAME_LENGTH = 11;
-
 export const PARTY_MON = {
   size: 44,
   species: 0,

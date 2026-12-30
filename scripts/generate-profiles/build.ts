@@ -133,7 +133,7 @@ export function buildGbProfile(
     identify: {
       sha1: hashes.sha1,
       crc32: hashes.crc32,
-      header: definition.header,
+      ...(definition.header && { header: definition.header }),
     },
     fixture: definition.fixture,
     provenance: { kind: "pret", ...definition.source },

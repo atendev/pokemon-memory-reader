@@ -9,6 +9,7 @@ import { referenceData } from "../reference";
 import type { BattleFrame, BattleTick } from "../resource/battle-tracker";
 import type { Bytes } from "./bytes";
 import { gen1Decoder } from "./gen1";
+import { gen2Decoder } from "./gen2";
 import { gen3Decoder } from "./gen3";
 import type { Regions, Slices } from "./regions";
 import { isSupported, SUPPORTED, type SupportFlags } from "./support";
@@ -124,6 +125,14 @@ export function declaredRegions(profile: Profile): {
         rom: [],
       };
     }
+    case "gen2":
+      return {
+        main: gen2Decoder.party
+          ? [{ part: "party", regions: gen2Decoder.party.regions(profile) }]
+          : [],
+        boxes: [],
+        rom: [],
+      };
     case "gen3":
       return {
         main: [
@@ -195,6 +204,8 @@ export function bindGame(
   switch (profile.dataFormat) {
     case "gen1":
       return bindDecoder(gen1Decoder, profile, { profile, ...lookups });
+    case "gen2":
+      return bindDecoder(gen2Decoder, profile, { profile, ...lookups });
     case "gen3":
       return bindDecoder(gen3Decoder, profile, { profile, ...lookups });
     default:

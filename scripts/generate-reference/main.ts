@@ -5,7 +5,12 @@ import { decodeSource } from "./c";
 import { sources } from "./definition";
 import { extract, type Files } from "./extract";
 import { buildGbReference, type GbSource, renderGbReference } from "./gb-build";
-import { gen1Sources } from "./gb-definition";
+import { gen1Sources, gen2Sources } from "./gb-definition";
+import {
+  buildGen2Reference,
+  type Gen2Source,
+  renderGen2Reference,
+} from "./gen2-build";
 
 const OUT = join(import.meta.dir, "../../server/src/reference/data");
 
@@ -62,8 +67,29 @@ for (const definition of gen1Sources) {
   });
 }
 
+const gen2: Gen2Source[] = [];
+for (const definition of gen2Sources) {
+  const { repo, commit, artKeys } = definition;
+  const text = await fetchFiles(definition);
+  const includes = [...text.baseStats.matchAll(/^INCLUDE "([^"]+)"/gm)].map(
+    ([, path = ""]) => path,
+  );
+  const stats = await Promise.all(
+    includes.map((path) => fetchText(repo, commit, path)),
+  );
+  gen2.push({
+    repo,
+    commit,
+    artKeys,
+    files: [...Object.values(definition.files), ...includes].sort(),
+    text: { ...text, baseStats: stats.join("\n") },
+  });
+}
+
 await mkdir(OUT, { recursive: true });
 const gen1Text = renderGbReference(buildGbReference(gen1));
+const gen2Text = renderGen2Reference(buildGen2Reference(gen2));
 const gen3Text = renderReference(buildReference(read));
 await writeFile(join(OUT, "gen1-en.json"), gen1Text);
+await writeFile(join(OUT, "gen2-en.json"), gen2Text);
 await writeFile(join(OUT, "gen3-en.json"), gen3Text);
