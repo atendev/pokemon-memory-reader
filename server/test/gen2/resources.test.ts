@@ -81,6 +81,15 @@ describe("Gen 2 player", () => {
     ]);
   });
 
+  test("the Storm badge is bit 5, after Mineral", () => {
+    const memory = changed((m) => put(m, "wJohtoBadges", [0b0010_0000]));
+    const { badges } = value(run(memory, player));
+    expect(badges.filter((b) => b.obtained).map((b) => b.name)).toEqual([
+      "Storm",
+      "Earth",
+    ]);
+  });
+
   test("an unknown map has no section, and bad play time fails", () => {
     const unknown = changed((m) => put(m, "wMapGroup", [200]));
     expect(value(run(unknown, player)).location.section).toBeNull();
