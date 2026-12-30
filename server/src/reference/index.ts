@@ -7,6 +7,7 @@ import type {
   SpeciesDataLookup,
 } from "../format/types";
 import type { ArtVersion, DataFormatId } from "../profile/schema";
+import gen1En from "./data/gen1-en.json";
 import gen3En from "./data/gen3-en.json";
 
 /** Shipped tables for one data format and language: charmap, names, species data and move data. */
@@ -22,13 +23,15 @@ export interface ReferenceData {
 }
 
 const TERMINATOR = 0xff;
+const GB_TERMINATOR = 0x50;
 const REPLACEMENT = "�";
 /** Gen 3 knows National Dex numbers 1-386. The generated rows also number the "?" placeholder species past it. */
 const LAST_NATIONAL_DEX = 386;
 
-/** The charmap's `decode` stops at the 0xFF terminator, at `maxLength` or at the end of the slice. */
+/** The charmap's `decode` stops at the terminator (0xFF on GBA, 0x50 on Game Boy), at `maxLength` or at the end of the slice. */
 export function createCharmap(
   sets: Readonly<Record<CharSet, ReadonlyArray<string | null>>>,
+  terminator = TERMINATOR,
 ): Charmap {
   return {
     decode(bytes: Bytes, maxLength = bytes.length, set = "latin") {
@@ -36,7 +39,7 @@ export function createCharmap(
       let text = "";
       for (let i = 0; i < Math.min(maxLength, bytes.length); i++) {
         const byte = bytes.u8(i);
-        if (byte === TERMINATOR) break;
+        if (byte === terminator) break;
         text += glyphs[byte] ?? REPLACEMENT;
       }
       return text;
@@ -91,11 +94,42 @@ function gen3English(): ReferenceData {
   };
 }
 
+function gen1English(): ReferenceData {
+  const data = gen1En;
+  const none = () => null;
+  return {
+    charmap: createCharmap(
+      { latin: data.charmap, kana: data.charmap },
+      GB_TERMINATOR,
+    ),
+    names: {
+      species: table(data.names.species),
+      moves: table(data.names.moves),
+      abilities: none,
+    },
+    locations: () => none,
+    // Gen 1 item names ship with the bag decoder.
+    items: () => none,
+    speciesData: {
+      // A Gen 1 struct stores its own types and level, and the game has no gender or abilities.
+      info: none,
+      dex: (species) => data.dex[species] ?? null,
+    },
+    moveData: {
+      move(id) {
+        const row = data.moveData[id];
+        return row ? { typeId: row.type, basePp: row.pp } : null;
+      },
+    },
+  };
+}
+
 /** null when v2.0 ships no table for that pair. */
 export function referenceData(
   format: DataFormatId,
   language: string,
 ): ReferenceData | null {
+  if (format === "gen1" && language === "en") return gen1English();
   if (format === "gen3" && language === "en") return gen3English();
   return null;
 }

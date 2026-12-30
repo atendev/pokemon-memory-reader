@@ -30,6 +30,11 @@ const user = (path: string, json: unknown) => ({ path, json });
 const load = (users: ReturnType<typeof user>[], builtin: unknown[] = [base]) =>
   loadProfiles({ builtin, user: users });
 
+function gen3(profile: Profile | undefined): Profile<"gen3"> {
+  if (profile?.dataFormat !== "gen3") throw new Error("not a Gen 3 profile");
+  return profile;
+}
+
 describe("extends", () => {
   test("inherits layout data but never identity, identify, fixture, provenance or features", () => {
     const { registry, problems } = load([
@@ -37,7 +42,7 @@ describe("extends", () => {
     ]);
     expect(problems).toEqual([]);
     const copy = registry.get("emerald-copy");
-    expect(copy?.addresses.gPlayerParty).toEqual({
+    expect(gen3(copy).addresses.gPlayerParty).toEqual({
       domain: "ewram",
       offset: 0x244ec,
     });
@@ -61,8 +66,11 @@ describe("extends", () => {
     ]);
     expect(problems).toEqual([]);
     const c = registry.get("c");
-    expect(c?.addresses.gPlayerParty).toEqual({ domain: "ewram", offset: 0 });
-    expect(c?.addresses.gEnemyParty).toEqual({
+    expect(gen3(c).addresses.gPlayerParty).toEqual({
+      domain: "ewram",
+      offset: 0,
+    });
+    expect(gen3(c).addresses.gEnemyParty).toEqual({
       domain: "ewram",
       offset: 0x24744,
     });
@@ -167,7 +175,7 @@ describe("extends", () => {
       user("a.json", child("a", { addresses: { gEnemyParty: "0x02000010" } })),
       user("b.json", child("b", { extends: "a" })),
     ]);
-    expect(registry.get("b")?.addresses.gEnemyParty).toEqual({
+    expect(gen3(registry.get("b")).addresses.gEnemyParty).toEqual({
       domain: "ewram",
       offset: 0x10,
     });

@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { definitions, heldBack } from "./definitions";
+import { definitions, gbDefinitions, heldBack } from "./definitions";
 import { parseLedger } from "./evidence";
 import { brokenChain, parseNoIntroDat, parsePretSha1 } from "./hashes";
 import { NOTES_FILE, planGeneration } from "./plan";
-import { parseLocalSymbols, parseSymFile } from "./sym";
+import { parseGbSymFile, parseLocalSymbols, parseSymFile } from "./sym";
 
 const fixture = (name: string) =>
   readFileSync(join(import.meta.dir, "fixtures", name), "utf8");
@@ -294,5 +294,49 @@ describe("the Ruby and Sapphire builds", () => {
       });
       expect(profile(id).player.encryptionKeyOffset).toBeUndefined();
     }
+  });
+});
+
+describe("Game Boy profiles", () => {
+  const definition = gbDefinitions.find((d) => d.id === "red-us-1.0");
+  const sha1 = "ea9bcae617fdf159b045185467ae58b2e4a48b9a";
+  const plan = (symbolText: string) => {
+    if (!definition) throw new Error("no Red definition");
+    return planGeneration({
+      built: [],
+      held: [],
+      ledger: [],
+      gb: [
+        {
+          definition,
+          pretSha1s: parsePretSha1(
+            `${sha1} *pokered.gbc\n${"b".repeat(40)} *pokeblue.gbc`,
+            "roms.sha1",
+            definition.sha1.rom,
+          ),
+          noIntro: new Map([[sha1, new Set(["9f7fdd53"])]]),
+          symbols: parseGbSymFile(symbolText),
+        },
+      ],
+    });
+  };
+  const symbols = definition?.addresses
+    .map((name, i) => `00:d1${i}0 ${name}`)
+    .join("\n");
+
+  test("addresses come from the symbol file and hashes from the named build", () => {
+    const profile = JSON.parse(
+      plan(symbols ?? "").files.get("red-us-1.0.json") ?? "{}",
+    );
+    expect(profile.addresses.wPartyCount).toBe("00:d100");
+    expect(profile.identify).toEqual({
+      sha1: [sha1],
+      crc32: ["9f7fdd53"],
+      header: definition?.header,
+    });
+  });
+
+  test("a missing symbol fails the run", () => {
+    expect(() => plan("")).toThrow("symbol wPartyCount is missing");
   });
 });

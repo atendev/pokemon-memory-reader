@@ -1,4 +1,8 @@
-import type { HeldBackDefinition, ProfileDefinition } from "./definition";
+import type {
+  GbProfileDefinition,
+  HeldBackDefinition,
+  ProfileDefinition,
+} from "./definition";
 
 /**
  * The GF ROM header starts at 0x08000100. These words point at the species info, item and move
@@ -385,4 +389,91 @@ export const heldBack: readonly HeldBackDefinition[] = [
     reason:
       "pret's SHA-1 for the build is not No-Intro's SHA-1 for the retail ROM, so the signature and the table addresses are both suspect",
   },
+];
+
+const GB_NOINTRO = {
+  commit: "ebd053693daaf0b355afad39ef9a0d4d0c892f2f",
+  file: "metadat/no-intro/Nintendo - Game Boy.dat",
+} as const;
+
+const GEN1_PARTY = [
+  "wPartyCount",
+  "wPartyMons",
+  "wPartyMonOT",
+  "wPartyMonNicks",
+] as const;
+
+/**
+ * One US Gen 1 build. The header checksums are hand-written from public header dumps (Data Crystal
+ * and the Game Boy hardware database) and are still to be checked against the owner's ROMs.
+ */
+function gen1(build: {
+  readonly id: string;
+  readonly name: string;
+  readonly artVersion: "red-blue" | "yellow";
+  readonly repo: "pret/pokered" | "pret/pokeyellow";
+  readonly rom: string;
+  readonly title: string;
+  readonly globalChecksum: number;
+}): GbProfileDefinition {
+  const pins =
+    build.repo === "pret/pokered"
+      ? {
+          symbols: "c88672bb44df548ac21d7f6651047ffc43fd3750",
+          sha1: "fb444ff0ae97dd6f020243b053e8ac42eb5878a5",
+        }
+      : {
+          symbols: "2dcc4b8f9b3819a898ddaa8e03c70321e7fac446",
+          sha1: "30b5c7d30456ec4af493b3a4b5d1bb870472b1fa",
+        };
+  return {
+    id: build.id,
+    name: build.name,
+    dataFormat: "gen1",
+    artVersion: build.artVersion,
+    fixture: "none",
+    source: {
+      repo: build.repo,
+      commit: pins.symbols,
+      symbolFile: build.rom.replace(/\.gbc$/, ".sym"),
+    },
+    sha1: { commit: pins.sha1, file: "roms.sha1", rom: build.rom },
+    noIntro: GB_NOINTRO,
+    addresses: GEN1_PARTY,
+    header: {
+      title: build.title,
+      maskRomVersion: 0,
+      globalChecksum: build.globalChecksum,
+    },
+  };
+}
+
+export const gbDefinitions: readonly GbProfileDefinition[] = [
+  gen1({
+    id: "red-us-1.0",
+    name: "Pok\u00e9mon Red (US)",
+    artVersion: "red-blue",
+    repo: "pret/pokered",
+    rom: "pokered.gbc",
+    title: "POKEMON RED",
+    globalChecksum: 0x91e6,
+  }),
+  gen1({
+    id: "blue-us-1.0",
+    name: "Pok\u00e9mon Blue (US)",
+    artVersion: "red-blue",
+    repo: "pret/pokered",
+    rom: "pokeblue.gbc",
+    title: "POKEMON BLUE",
+    globalChecksum: 0x9d0a,
+  }),
+  gen1({
+    id: "yellow-us-1.0",
+    name: "Pok\u00e9mon Yellow (US)",
+    artVersion: "yellow",
+    repo: "pret/pokeyellow",
+    rom: "pokeyellow.gbc",
+    title: "POKEMON YELLOW",
+    globalChecksum: 0x047c,
+  }),
 ];

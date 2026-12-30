@@ -82,3 +82,26 @@ export interface HeldBackDefinition {
   readonly noIntro: ProfileDefinition["noIntro"];
   readonly reason: string;
 }
+
+/**
+ * What the generator knows about one official Game Boy profile. Symbols come from pret. The header
+ * values are hand-written, because a symbol file doesn't hold them (spec §5.3).
+ */
+export interface GbProfileDefinition {
+  readonly id: string;
+  readonly name: string;
+  readonly dataFormat: "gen1";
+  readonly artVersion: string;
+  readonly fixture: ProfileDefinition["fixture"];
+  readonly source: ProfileDefinition["source"];
+  /** `rom` names the retail build's line, because pret's list also holds debug builds and patches. */
+  readonly sha1: ProfileDefinition["sha1"] & { readonly rom: string };
+  readonly noIntro: ProfileDefinition["noIntro"];
+  /** Profile key and pret symbol, which share a name. */
+  readonly addresses: readonly string[];
+  readonly header: {
+    readonly title: string;
+    readonly maskRomVersion: number;
+    readonly globalChecksum: number;
+  };
+}

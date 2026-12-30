@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildProfile, renderIndex, renderProfile } from "./build";
-import { definitions } from "./definitions";
+import { definitions, gbDefinitions } from "./definitions";
 import { parseLedger, rateSignatureEvidence } from "./evidence";
 import { parseNoIntroDat, parsePretSha1, resolveHashes } from "./hashes";
 import { parseLocalSymbols, parseSymFile, requireAnchor } from "./sym";
@@ -94,7 +94,9 @@ describe("the Emerald profile", () => {
       join(import.meta.dir, "../../server/src/profile/builtin/index.ts"),
       "utf8",
     );
-    expect(renderIndex(definitions.map((d) => d.id))).toBe(committed);
+    expect(
+      renderIndex([...definitions, ...gbDefinitions].map((d) => d.id)),
+    ).toBe(committed);
   });
 
   test("records pointers as pointer entries and the signature as little-endian words", () => {

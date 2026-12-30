@@ -1,0 +1,34 @@
+{
+  "id": "blue-us-1.0",
+  "kind": "official",
+  "name": "Pokémon Blue (US)",
+  "dataFormat": "gen1",
+  "language": "en",
+  "artVersion": "red-blue",
+  "addresses": {
+    "wPartyCount": "00:d163",
+    "wPartyMons": "00:d16b",
+    "wPartyMonOT": "00:d273",
+    "wPartyMonNicks": "00:d2b5"
+  },
+  "identify": {
+    "sha1": [
+      "d7037c83e1ae5b39bde3c30787637ba1d4c48ce2"
+    ],
+    "crc32": [
+      "d6da8a1a"
+    ],
+    "header": {
+      "title": "POKEMON BLUE",
+      "maskRomVersion": 0,
+      "globalChecksum": 40202
+    }
+  },
+  "fixture": "none",
+  "provenance": {
+    "kind": "pret",
+    "repo": "pret/pokered",
+    "commit": "c88672bb44df548ac21d7f6651047ffc43fd3750",
+    "symbolFile": "pokeblue.sym"
+  }
+}
