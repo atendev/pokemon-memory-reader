@@ -6,7 +6,7 @@ Hashes only. No ROM or ROM bytes are committed. All captures in mGBA.
 
 | Profile | Revision | ROM SHA-1 | Captures |
 | --- | --- | --- | --- |
-| emerald-us-1.0 | BPEE revision 0 | f3ae088181bf583e55daf962a92bb46f4f1d07b7 | 2026-12-09 (`full-party-status`, smoke), 2026-12-27, and with ticket 136 (battles) |
+| emerald-us-1.0 | BPEE revision 0 | f3ae088181bf583e55daf962a92bb46f4f1d07b7 | 2026-12-09 (`full-party-status`, smoke), 2026-12-27, ticket 136 (battles), and 2026-12-30 (`trainer-battle-turn-1` again) |
 | firered-us-1.0 | BPRE revision 0 | 41cb23d8dccc8ebd7c649cd8fbb58eeace6e2fdc | 2026-12-30, 8 tier 1 and `proves-turn-counter` |
 | ruby-us-1.1 | AXVE revision 1 | 610b96a9c9a7d03d2bafb655e7560ccff1a6d894 | 2026-12-30, 8 tier 1 and `proves-turn-counter` |
 
