@@ -1,8 +1,8 @@
 ---
 type: task
 blocked_by: [140, 142, 145, 147, 149, 155, 157, 158, 162]
-claimed_by:
-claimed_at:
+claimed_by: wfm-v2-build-master-1798637185
+claimed_at: 2026-12-30T16:34:17Z
 ---
 
 # Verify the new formats against real games
