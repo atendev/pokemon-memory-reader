@@ -18,3 +18,17 @@ The Emerald `wild-battle-turn-1` and `trainer-battle-turn-1` fixtures don't hold
 - The generator writes the address for every Gen 3 profile with provenance.
 - A `proves-turn-counter` fixture past turn 1 verifies `battle.turn`, approved by the owner.
 - Existing replay tests pass.
+
+## Handoff
+
+Waiting for the owner's captures. Branch `wayfinder/v2-build-136` (cut from `wayfinder/v2-build-master`, not pushed), code at `b4f6233`.
+
+Done: address, decoder, tests, deslop, council round 1 APPROVE (no open problems).
+
+Left, in order:
+1. Owner runs `bash .handoff/wizard-136.sh` with mGBA open: 4 recaptures and `proves-turn-counter`.
+2. Check the draft turn matched the game. If not, the numbering or address is wrong.
+3. `bun test` (only the local Lua 5.5 version test should fail), `bun run coverage`, commit the fixtures.
+4. Commit question (merge target is the master branch, never `main`), CI, resolve the ticket.
+
+Read first: `.plan/maps/v2-build/assets/136-gen3-turn-counter-report.md`.
