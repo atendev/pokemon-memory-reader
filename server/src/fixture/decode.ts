@@ -76,11 +76,12 @@ async function decodeNow(
 
   let next = battle;
   if (bound.battle) {
-    const read: BattleProbe | BattleTick | null = await decode(
-      "battle",
-      bound.battle.frame,
-    );
-    const tick = read as BattleTick | null;
+    // As the read loop does: the probe first, and the frame only when the flag reads set. A capture taken outside a battle may predate a region the frame reads.
+    const probed = await decode<BattleProbe>("battle", bound.battle.probe);
+    const tick =
+      probed?.flag === "set"
+        ? await decode<BattleTick>("battle", bound.battle.frame)
+        : probed;
     if (tick?.flag === "set" && !tick.frame.ok)
       skipped.push(`battle: ${tick.frame.reason}`);
     else if (tick) {

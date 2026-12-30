@@ -93,7 +93,6 @@ Tier 1 states must exist for every primary revision of a supported format. Tier 
 - emerald-us-1.0/egg
 - emerald-us-1.0/proves-double-battle-partner
 - emerald-us-1.0/proves-partner-in-party-memory
-- emerald-us-1.0/proves-turn-counter
 - emerald-us-1.0/trainer-double-battle
 - firered-us-1.0/battle-intro-invalid-frame
 - firered-us-1.0/egg

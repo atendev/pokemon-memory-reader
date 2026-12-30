@@ -20,6 +20,7 @@
     "gBattlerPartyIndexes": "0x02024a6a",
     "gBattleOutcome": "0x02024d26",
     "gBattleWeather": "0x02024db8",
+    "gBattleResults": "0x030042e0",
     "gSideStatuses": "0x02024c7a",
     "gSideTimers": "0x02024c80",
     "gTrainerBattleOpponent_A": "0x0202ff5e",

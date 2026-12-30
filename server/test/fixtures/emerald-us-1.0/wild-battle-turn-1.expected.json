@@ -248,7 +248,7 @@
       "location": {
         "mapGroup": 0,
         "mapNumber": 16,
-        "x": 3,
+        "x": 2,
         "y": 15,
         "section": {
           "id": 16,
@@ -257,8 +257,8 @@
       },
       "playTime": {
         "hours": 0,
-        "minutes": 43,
-        "seconds": 54,
+        "minutes": 44,
+        "seconds": 29,
         "frames": 42
       }
     },
@@ -856,7 +856,7 @@
       "kind": "wild",
       "format": "single",
       "modes": [],
-      "turn": null,
+      "turn": 1,
       "player": {
         "active": [
           {
@@ -920,18 +920,18 @@
             "owner": "opponent",
             "partySlot": 0,
             "species": {
-              "id": 290,
-              "dex": 265,
-              "name": "WURMPLE"
+              "id": 286,
+              "dex": 261,
+              "name": "POOCHYENA"
             },
             "level": 2,
-            "types": ["bug"],
-            "hp": 14,
-            "maxHp": 14,
+            "types": ["dark"],
+            "hp": 13,
+            "maxHp": 13,
             "status": "none",
             "ability": {
-              "id": 19,
-              "name": "SHIELD DUST"
+              "id": 50,
+              "name": "RUN AWAY"
             },
             "heldItem": null,
             "moves": [
@@ -940,21 +940,15 @@
                 "name": "TACKLE",
                 "pp": 35,
                 "maxPp": 35
-              },
-              {
-                "id": 81,
-                "name": "STRING SHOT",
-                "pp": 40,
-                "maxPp": 40
               }
             ],
             "stats": {
-              "hp": 14,
+              "hp": 13,
               "atk": 7,
               "def": 6,
               "spa": 6,
               "spd": 6,
-              "spe": 5
+              "spe": 6
             },
             "statStages": {
               "atk": 0,
@@ -970,11 +964,11 @@
         "party": [
           {
             "species": {
-              "id": 290,
-              "dex": 265,
-              "name": "WURMPLE"
+              "id": 286,
+              "dex": 261,
+              "name": "POOCHYENA"
             },
-            "nickname": "WURMPLE",
+            "nickname": "POOCHYENA",
             "ot": {
               "name": "W",
               "id": 37513,
@@ -986,24 +980,24 @@
             "level": 2,
             "experience": 8,
             "friendship": 70,
-            "types": ["bug"],
-            "hp": 14,
-            "maxHp": 14,
+            "types": ["dark"],
+            "hp": 13,
+            "maxHp": 13,
             "stats": {
-              "hp": 14,
+              "hp": 13,
               "atk": 7,
               "def": 6,
               "spa": 6,
               "spd": 6,
-              "spe": 5
+              "spe": 6
             },
             "ivs": {
-              "hp": 25,
-              "atk": 19,
-              "def": 21,
-              "spe": 23,
-              "spa": 13,
-              "spd": 30
+              "hp": 15,
+              "atk": 17,
+              "def": 25,
+              "spe": 29,
+              "spa": 24,
+              "spd": 19
             },
             "evs": {
               "hp": 0,
@@ -1015,11 +1009,11 @@
             },
             "status": "none",
             "ability": {
-              "id": 19,
-              "name": "SHIELD DUST"
+              "id": 50,
+              "name": "RUN AWAY"
             },
             "heldItem": null,
-            "nature": "brave",
+            "nature": "bashful",
             "ball": {
               "id": 4,
               "name": "POKé BALL"
@@ -1033,14 +1027,6 @@
                 "pp": 35,
                 "maxPp": 35,
                 "ppUps": 0
-              },
-              {
-                "id": 81,
-                "name": "STRING SHOT",
-                "type": "bug",
-                "pp": 40,
-                "maxPp": 40,
-                "ppUps": 0
               }
             ],
             "met": {
@@ -1052,13 +1038,13 @@
               "game": "emerald",
               "timeOfDay": null
             },
-            "personality": 2174901977,
+            "personality": 3003068968,
             "language": 2,
             "shiny": false,
-            "gender": "male",
+            "gender": "female",
             "hiddenPower": {
-              "type": "steel",
-              "power": 56
+              "type": "electric",
+              "power": 50
             },
             "partySlot": 0,
             "trainer": null,

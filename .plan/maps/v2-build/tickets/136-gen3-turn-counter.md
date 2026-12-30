@@ -1,6 +1,8 @@
 ---
 type: task
 blocked_by: []
+claimed_by: claude
+claimed_at: 2026-12-30T09:16:43Z
 ---
 
 # Read the Gen 3 battle turn counter
@@ -16,3 +18,7 @@ The Emerald `wild-battle-turn-1` and `trainer-battle-turn-1` fixtures don't hold
 - The generator writes the address for every Gen 3 profile with provenance.
 - A `proves-turn-counter` fixture past turn 1 verifies `battle.turn`, approved by the owner.
 - Existing replay tests pass.
+
+## Answer
+
+`battle.turn` is read from `gBattleResults` + 0x13 in every Gen 3 profile, as the game's counter plus one, so the first turn reads 1. The owner's captures read turns 1, 1, 2 and 5 against the game. Fixture replay now reads the battle probe first and the frame only in battle, as the read loop does, so captures taken outside battle stay valid. The owner had `opponent-spikes` deleted rather than recaptured. [Report](../assets/136-gen3-turn-counter-report.md).

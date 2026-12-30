@@ -6,6 +6,7 @@
 020244ea g 00000001 gEnemyPartyCount
 020244ec g 00000258 gPlayerParty
 02024744 g 00000258 gEnemyParty
+03005d10 g 00000044 gBattleResults
 03005d8c g 00000004 gSaveBlock1Ptr
 03005d90 g 00000004 gSaveBlock2Ptr
 03005d94 g 00000004 gPokemonStoragePtr

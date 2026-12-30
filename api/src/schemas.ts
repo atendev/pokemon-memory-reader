@@ -541,7 +541,10 @@ export const ActiveBattle = z.looseObject({
   kind: z.enum(BATTLE_KINDS),
   format: z.enum(BATTLE_FORMATS),
   modes: Modes,
-  turn: z.int().nullable(),
+  turn: z
+    .int()
+    .nullable()
+    .describe("1 on the first turn. null where the game's counter isn't read."),
   player: z.looseObject({
     active: z.array(Battler),
     partner: Trainer.nullable(),

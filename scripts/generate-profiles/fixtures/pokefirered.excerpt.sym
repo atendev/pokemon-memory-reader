@@ -14,6 +14,7 @@
 02036dfc g 0000001c gMapHeader
 020386ae g 00000002 gTrainerBattleOpponent_A
 030030f0 g 0000043c gMain
+03004f90 g 00000044 gBattleResults
 03005008 g 00000004 gSaveBlock1Ptr
 0300500c g 00000004 gSaveBlock2Ptr
 03005010 g 00000004 gPokemonStoragePtr

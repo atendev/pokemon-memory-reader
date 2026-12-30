@@ -109,6 +109,9 @@ const SIDE = {
 /** `gSideTimers` holds one 12-byte `struct SideTimer` per side, with `spikesAmount` at +10 in Emerald and FireRed. The profile's `constants.sideTimerSpikesOffset` moves it. */
 const SIDE_TIMER_SIZE = 12;
 
+/** `gBattleResults.battleTurnCounter`, at +0x13 in pokeemerald, pokefirered and pokeruby. It is 0 during the first turn and stops at 255. */
+const TURN_COUNTER_OFFSET = 0x13;
+
 /** `gBattleWeather` bits (pokeemerald `B_WEATHER_*`): temporary, downpour and permanent rain, sandstorm, sun, hail. */
 const WEATHER = {
   rain: 0x07,
@@ -149,6 +152,7 @@ interface FrameRegions extends ProbeRegions {
   readonly opponentA: Region;
   readonly opponentB: Region;
   readonly weather: Region;
+  readonly turnCounter: Region;
   readonly sideStatuses: Region;
   readonly sideTimers: Region;
 }
@@ -186,6 +190,13 @@ const frameRegions = (profile: Profile<"gen3">): FrameRegions => {
       2,
     ),
     weather: region(a.gBattleWeather, 2),
+    turnCounter: region(
+      {
+        ...a.gBattleResults,
+        offset: a.gBattleResults.offset + TURN_COUNTER_OFFSET,
+      },
+      1,
+    ),
     sideStatuses: region(a.gSideStatuses, 4),
     sideTimers: region(a.gSideTimers, 2 * SIDE_TIMER_SIZE),
   };
@@ -426,7 +437,7 @@ function decodeFrame(
     kind: isTrainer ? "trainer" : "wild",
     format: isDouble ? "double" : "single",
     modes: [],
-    turn: null,
+    turn: slices.turnCounter.u8(0) + 1,
     player: { active: playerActive, partner: null },
     opponent: {
       active: opponentActive,

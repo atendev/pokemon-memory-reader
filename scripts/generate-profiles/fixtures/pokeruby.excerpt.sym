@@ -12,6 +12,7 @@
 0202ff5e g 00000002 gTrainerBattleOpponent
 020300a0 g 000083d0 gPokemonStorage
 03001770 g 00000440 gMain
+030042e0 g 00000044 gBattleResults
 03004350 g 00000004 gPlayerPartyCount
 03004360 g 00000258 gPlayerParty
 030045b8 g 00000004 gEnemyPartyCount
