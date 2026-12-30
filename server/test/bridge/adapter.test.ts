@@ -293,15 +293,53 @@ describe("hello", () => {
     expect(adapter.state.bridge?.build).toBe("test-build");
   });
 
-  test("a bridge that answers busy after its hello marks the adapter busy", async () => {
+  test("a bridge that answers busy is never reported as usable or live", async () => {
     const fake = startFake();
-    fake.hello = HELLO;
     fake.game = undefined;
-    const { adapter } = makeAdapter(fake.port, "hold");
-    await until(() => adapter.state.bridge !== null);
+    const { adapter, states } = makeAdapter(fake.port, "probe");
+    await until(() => fake.open === 1, "the connection");
+    await sleep(30);
+    expect(fake.open).toBe(1);
     fake.sendError(0, "busy");
-    await until(() => adapter.state.problem === "busy");
-    await until(() => fake.open === 0, "the close");
+    await until(() => adapter.state.problem === "busy", "busy");
+    expect(adapter.state.bridge?.build).toBe("test-build");
+    await until(() => adapter.state.connection === "disconnected");
+    expect(
+      states.filter(
+        (s) =>
+          s.problem === null &&
+          (s.connection === "connected" || s.bridge !== null),
+      ),
+    ).toEqual([]);
+  });
+
+  test("a busy adapter stays busy while it reconnects", async () => {
+    const fake = startFake();
+    fake.game = undefined;
+    const { adapter, clock, states } = makeAdapter(fake.port, "live");
+    await until(() => fake.open === 1, "the connection");
+    fake.sendError(0, "busy");
+    await until(() => adapter.state.connection === "disconnected", "the close");
+    const before = states.length;
+    clock.advance(500);
+    await until(() => fake.connections === 2 && fake.open === 1, "a reconnect");
+    await sleep(30);
+    expect(states.slice(before).map((s) => s.problem)).toEqual(["busy"]);
+    expect(adapter.state.connection).toBe("connecting");
+  });
+
+  test("a hello with no answer in 3 s is unknown_bridge until the game message", async () => {
+    const fake = startFake();
+    fake.game = undefined;
+    const { adapter, clock } = makeAdapter(fake.port);
+    await until(() => fake.open === 1);
+    await sleep(30);
+    clock.advance(3000);
+    expect(adapter.state.problem).toBe("unknown_bridge");
+    fake.sendGame(GBA_GAME);
+    await until(() => adapter.state.game !== null);
+    expect(adapter.state.problem).toBeNull();
+    expect(adapter.state.connection).toBe("connected");
   });
 });
 
@@ -614,10 +652,10 @@ describe("close and reconnect", () => {
     await until(() => adapter.state.connection === "disconnected");
     expect(adapter.state.problem).toBe("bridge_error");
     clock.advance(500);
-    await until(() => adapter.state.connection === "connected");
-    expect(adapter.state.bridge?.build).toBe("test-build");
+    await until(() => fake.connections === 2 && fake.open === 1);
+    await sleep(30);
+    expect(adapter.state.connection).toBe("connecting");
     expect(adapter.state.problem).toBe("bridge_error");
-    expect(fake.open).toBe(1);
     fake.sendGame(GBA_GAME);
     await until(() => adapter.state.problem === null);
     expect(adapter.state.game).not.toBeNull();

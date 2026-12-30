@@ -51,6 +51,9 @@ interface Connection {
   /** Bytes a partial write left behind. */
   unsent: Uint8Array;
   helloDone: boolean;
+  /** A good hello the bridge hasn't followed with a game message or `busy` yet. Nothing is reported until it does. */
+  unanswered: BridgeHello | null;
+  /** Covers the answer too, not only the hello. */
   helloTimer: (() => void) | null;
   /** The keep-alive READ the bridge hasn't answered yet. */
   pingId: number | null;
@@ -161,6 +164,7 @@ export function createBridgeAdapter(
       socket: null,
       unsent: new Uint8Array(0),
       helloDone: false,
+      unanswered: null,
       helloTimer: null,
       pingId: null,
       cancelPing: null,
@@ -178,7 +182,6 @@ export function createBridgeAdapter(
         socket.setKeepAlive?.(true, KEEPALIVE_DELAY_MS);
         connection.helloTimer = clock.setTimeout(() => {
           connection.helloTimer = null;
-          if (connection.helloDone) return;
           // The socket stays open: a paused emulator answers after unpause (spec §4.7).
           update({ problem: "unknown_bridge", bridge: null });
         }, helloTimeoutMs);
@@ -300,9 +303,10 @@ export function createBridgeAdapter(
     decideAfterFrames(connection);
   }
 
-  /** Spec §4.7: a probe closes right after the hello, whatever it says, unless the adapter went live or `hold` first. */
+  /** Spec §4.7: a probe closes once the bridge has answered, whatever it says, unless the adapter went live or `hold` first. */
   function decideAfterFrames(connection: Connection): void {
-    if (!connection.helloDone || connection.closed) return;
+    if (!connection.helloDone || connection.unanswered !== null) return;
+    if (connection.closed) return;
     const problem = state.problem;
     // The socket stays open with no reads until a valid game message (spec §4.7).
     if (problem === "bridge_error") return;
@@ -334,9 +338,8 @@ export function createBridgeAdapter(
       return;
     }
     connection.helloDone = true;
-    connection.helloTimer?.();
-    connection.helloTimer = null;
     if (checked.kind === "protocol_mismatch") {
+      stopHelloTimer(connection);
       log.warn("bridge protocol mismatch", {
         bridge: checked.bridge,
         protocol: checked.protocol,
@@ -356,6 +359,7 @@ export function createBridgeAdapter(
     schedulePing(connection);
     const hello: BridgeHello = checked.hello;
     if (hello.bridge !== bridge) {
+      stopHelloTimer(connection);
       log.warn("a different bridge answered on this endpoint", {
         expected: bridge,
         answered: hello.bridge,
@@ -368,14 +372,32 @@ export function createBridgeAdapter(
       return;
     }
     log.info("bridge hello", { bridge: hello.bridge, build: hello.build });
+    connection.unanswered = hello;
+  }
+
+  function stopHelloTimer(connection: Connection): void {
+    connection.helloTimer?.();
+    connection.helloTimer = null;
+  }
+
+  /** The bridge sent a game message or `busy` after its hello (spec §4.7). */
+  function onAnswer(connection: Connection, busy: boolean): void {
+    const hello = connection.unanswered;
+    if (hello === null) return;
+    connection.unanswered = null;
+    stopHelloTimer(connection);
     // bridge_error from an earlier connection stays until a valid game message (spec §4.7).
     update({
       connection: "connected",
       bridge: hello,
-      problem: state.problem === "bridge_error" ? "bridge_error" : null,
+      problem: busy
+        ? "busy"
+        : state.problem === "bridge_error"
+          ? "bridge_error"
+          : null,
     });
     // Only a live connection earns a quick reconnect. Probes keep backing off (spec §4.7).
-    if (mode === "live") backoffMs = baseBackoffMs;
+    if (!busy && mode === "live") backoffMs = baseBackoffMs;
   }
 
   function onFrame(connection: Connection, frame: Frame): void {
@@ -386,13 +408,14 @@ export function createBridgeAdapter(
     }
     switch (frame.kind) {
       case FRAME_KIND.GAME:
+        onAnswer(connection, false);
         onGame(frame);
         return;
       case FRAME_KIND.DATA:
         onDataFrame(connection, frame);
         return;
       case FRAME_KIND.ERROR:
-        onError(frame);
+        onError(connection, frame);
         return;
       case FRAME_KIND.HELLO:
         log.warn("a second hello arrived on an open connection");
@@ -474,7 +497,7 @@ export function createBridgeAdapter(
     pending.settle({ kind: "data", body: frame.body });
   }
 
-  function onError(frame: Frame): void {
+  function onError(connection: Connection, frame: Frame): void {
     let body: ReturnType<typeof parseError>;
     try {
       body = parseError(decodeJsonBody(frame.body));
@@ -484,7 +507,7 @@ export function createBridgeAdapter(
     const code: ErrorCode = body.code;
     if (frame.id === 0) {
       if (code === "busy") {
-        update({ problem: "busy" });
+        onAnswer(connection, true);
       } else {
         logLimited(code, `the bridge sent ${code}: ${body.message}`);
       }
@@ -628,7 +651,7 @@ export function createBridgeAdapter(
       mode !== "live" ||
       connection === null ||
       connection.closed ||
-      !connection.helloDone ||
+      state.connection !== "connected" ||
       state.problem !== null ||
       state.bridge === null
     ) {
@@ -693,7 +716,11 @@ export function createBridgeAdapter(
     setMode(next) {
       if (shutDown || next === mode) return;
       mode = next;
-      if (next === "live" && current?.helloDone && state.problem === null) {
+      if (
+        next === "live" &&
+        state.connection === "connected" &&
+        state.problem === null
+      ) {
         backoffMs = baseBackoffMs;
       }
       if (current === null) {
