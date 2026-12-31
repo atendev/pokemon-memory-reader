@@ -26,7 +26,7 @@ const TOPICS = "status,party,player,bag,battle";
 const FIRST_MON_HP = 0x244ec + 86;
 const WAIT_MS = 10_000;
 const LATENCY_SAMPLES = 1000;
-const STARTUP_RUNS = 5;
+const STARTUP_RUNS = 25;
 const COST_WINDOW_MS = 30_000;
 /** The unit of the CPU times in /proc/<pid>/stat. Linux fixes it at 100 a second. */
 const PROC_TICKS_PER_SECOND = 100;
