@@ -1,6 +1,6 @@
 import { SliceAdapter } from "../adapter/memory";
 import { type BoundPart, bindGame } from "../format/registry";
-import type { BattleProbe } from "../format/types";
+import type { BattleProbe, ClearTick } from "../format/types";
 import { runJob } from "../loop/job";
 import { PointerCache, readBatch } from "../loop/plan";
 import { builtinProfiles } from "../profile/builtin";
@@ -82,10 +82,20 @@ async function decodeNow(
       probed?.flag === "set"
         ? await decode<BattleTick>("battle", bound.battle.frame)
         : probed;
+    // A fixture older than the result read has no bytes for it, and its outcome stays `unknown`.
+    const result =
+      tick?.flag === "clear" &&
+      bound.battle.result &&
+      Object.values(bound.battle.result.regions).every(
+        (r) =>
+          r.kind === "static" && adapter.records({ ...r.at, length: r.length }),
+      )
+        ? await decode<ClearTick>("battle result", bound.battle.result)
+        : null;
     if (tick?.flag === "set" && !tick.frame.ok)
       skipped.push(`battle: ${tick.frame.reason}`);
     else if (tick) {
-      const stepped = battleTracker.step(battle, tick, now);
+      const stepped = battleTracker.step(battle, result ?? tick, now);
       next = stepped.state;
       if (stepped.value !== null) resources.battle = stepped.value;
     }

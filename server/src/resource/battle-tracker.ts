@@ -69,14 +69,16 @@ export interface BattleFrame {
  */
 export type BattleTick =
   | { readonly flag: "set"; readonly frame: Result<BattleFrame> }
-  | { readonly flag: "clear"; readonly outcome: BattleOutcome }
+  | {
+      readonly flag: "clear";
+      readonly outcome: BattleOutcome;
+      /** Set where a wild battle reads the same memory differently (Gen 1-2). */
+      readonly wildOutcome?: BattleOutcome;
+    }
   | { readonly flag: "ended" };
 
-/**
- * The outcome the Gen 1 end marker gives until its fixture confirms a known loss (amendment 025
- * item 4). When that fixture lands this becomes `"lost"`.
- */
-export const GEN1_END_MARKER_OUTCOME: BattleOutcome = "unknown";
+/** The game sets the Gen 1 end marker only after a blackout (amendment 025 item 4). */
+export const GEN1_END_MARKER_OUTCOME: BattleOutcome = "lost";
 
 /** Consecutive failing reads with the flag set before the one warning (amendment 025 item 2). */
 export const VALIDATION_WARNING_MS = 2000;
@@ -181,6 +183,14 @@ function freeze(
   };
 }
 
+function endOutcome(
+  tick: Exclude<BattleTick, { readonly flag: "set" }>,
+  kind: ActiveBattle["kind"],
+): BattleOutcome {
+  if (tick.flag === "ended") return GEN1_END_MARKER_OUTCOME;
+  return kind === "wild" ? (tick.wildOutcome ?? tick.outcome) : tick.outcome;
+}
+
 function inactiveValue(lastBattle: LastBattle | null): Battle {
   return { active: false, lastBattle };
 }
@@ -207,12 +217,10 @@ export const battleTracker: Tracker<BattleTick, Battle, BattleTrackerState> = {
 
   step(state, tick, now) {
     if (tick.flag !== "set") {
-      const outcome =
-        tick.flag === "ended" ? GEN1_END_MARKER_OUTCOME : tick.outcome;
       const lastBattle =
         state.active === null
           ? state.lastBattle
-          : freeze(state.active, outcome, now);
+          : freeze(state.active, endOutcome(tick, state.active.kind), now);
       return {
         state: {
           ...state,

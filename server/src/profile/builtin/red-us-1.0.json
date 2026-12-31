@@ -38,6 +38,7 @@
     "sBox11": "03:b188",
     "sBox12": "03:b5ea",
     "wIsInBattle": "00:d057",
+    "wBattleResult": "00:cf0b",
     "wBattleType": "00:d05a",
     "wEnemyMonSpecies2": "00:cfd8",
     "wTrainerClass": "00:d031",

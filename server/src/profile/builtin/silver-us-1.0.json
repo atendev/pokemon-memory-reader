@@ -50,6 +50,7 @@
     "sBox13": "03:b590",
     "sBox14": "03:b9e0",
     "wBattleMode": "01:d116",
+    "wBattleResult": "00:cfe9",
     "wBattleType": "01:d119",
     "wTempEnemyMonSpecies": "01:d0ed",
     "wOtherTrainerClass": "01:d118",

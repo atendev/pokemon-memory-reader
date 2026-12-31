@@ -3,7 +3,7 @@ import { Bag, Battle, Boxes, Player } from "@pokemon-memory-reader/api/schemas";
 import { Bytes } from "../../src/format/bytes";
 import type { Regions } from "../../src/format/regions";
 import { bindGame } from "../../src/format/registry";
-import type { Result } from "../../src/format/types";
+import type { ClearTick, Result } from "../../src/format/types";
 import {
   type BattleTick,
   battleTracker,
@@ -25,6 +25,8 @@ const bound = bindGame(crystal, ALL_SUPPORTED);
 const { player, bag, boxes, battle } = bound;
 if (!player || !bag || !boxes || !battle)
   throw new Error("a Gen 2 decoder is missing");
+const { result } = battle;
+if (!result) throw new Error("the result decoder is missing");
 
 function run<T>(
   memory: Memory,
@@ -345,15 +347,42 @@ describe("Gen 2 battle", () => {
     expect(step.value).toEqual({ active: false, lastBattle: null });
   });
 
-  test("a cleared mode ends the battle as unknown", () => {
+  /** The tick the loop feeds the tracker once the mode reads clear. */
+  const ending = (memory: Memory): BattleTick => {
+    expect(value(run(memory, battle.probe)).flag).toBe("clear");
+    return value(run<ClearTick>(memory, result));
+  };
+
+  test.each([
+    ["a win", 0, "won"],
+    ["a loss", 1, "lost"],
+    ["a draw with the box-full bit", 0x82, "drew"],
+  ] as const)("%s ends a trainer battle", (_, stored, outcome) => {
     const memory = trainerBattle();
     const first = battleTracker.step(battleTracker.initial(), tick(memory), 0);
     put(memory, "wBattleMode", [0]);
-    expect(value(run(memory, battle.probe)).flag).toBe("clear");
-    const last = battleTracker.step(first.state, tick(memory), 1000);
+    put(memory, "wBattleResult", [stored]);
+    const last = battleTracker.step(first.state, ending(memory), 1000);
     expect(Battle.parse(last.value)).toMatchObject({
       active: false,
-      lastBattle: { outcome: "unknown", kind: "trainer" },
+      lastBattle: { outcome, kind: "trainer" },
     });
+  });
+
+  test.each([
+    ["a knockout", 0, 0, "won"],
+    ["a catch", 0, 5, "unknown"],
+    ["a run", 2, 5, "ran"],
+    ["a loss", 1, 5, "lost"],
+  ] as const)("a wild battle: %s", (_, stored, hp, outcome) => {
+    const memory = changed(writeWildBattle);
+    const first = battleTracker.step(battleTracker.initial(), tick(memory), 0);
+    put(memory, "wBattleMode", [0]);
+    put(memory, "wBattleResult", [stored]);
+    const enemy = new Uint8Array(0x12);
+    enemy[0x11] = hp;
+    put(memory, "wEnemyMon", [...enemy]);
+    const last = battleTracker.step(first.state, ending(memory), 1000);
+    expect(last.value).toMatchObject({ lastBattle: { outcome, kind: "wild" } });
   });
 });

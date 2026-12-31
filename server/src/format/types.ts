@@ -34,6 +34,8 @@ export interface ResourceDecoder<P, R extends Regions, T> {
  * reads clear (with the outcome read in the same cycle), is the Gen 1 end marker, or is set
  * and the full frame still has to be read.
  */
+export type ClearTick = Extract<BattleTick, { readonly flag: "clear" }>;
+
 export type BattleProbe =
   | { readonly flag: "set" }
   | Exclude<BattleTick, { readonly flag: "set" }>;
@@ -46,6 +48,11 @@ export type BattleProbe =
 export interface BattleDecoder<P> {
   readonly probe: ResourceDecoder<P, Regions, BattleProbe>;
   readonly frame: ResourceDecoder<P, Regions, BattleTick>;
+  /**
+   * The outcome, for a format whose probe and frame leave it `unknown`. It is its own part, read
+   * in the same batch, so a failed read never holds back the flag.
+   */
+  readonly result?: ResourceDecoder<P, Regions, ClearTick>;
   /** The trainer tables' part of a battle, for formats that have one. A frame without it keeps the nulls the frame decoder left. */
   readonly trainers?: TrainerFill<P>;
 }

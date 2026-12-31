@@ -38,7 +38,7 @@ import {
   bindGame,
 } from "../format/registry";
 import type { SupportFlags } from "../format/support";
-import type { BattleExtras, BattleProbe } from "../format/types";
+import type { BattleExtras, BattleProbe, ClearTick } from "../format/types";
 import {
   candidateRows,
   profilesFor,
@@ -710,6 +710,10 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
       let frameNeeded = false;
       let tick: BattleProbe | null = null;
       let extras: BattleExtras | null = null;
+      let result: ClearTick | null = null;
+      /** A clear tick takes its outcome from the format's own result read, where it has one. */
+      const settled = (read: BattleProbe): BattleProbe =>
+        read.flag === "clear" ? (result ?? read) : read;
       /** The battle read and, beside a frame, the RAM its trainer fields need. The extras are read in the same batch and their failure never fails the frame. */
       const battleParts = (frame: boolean): Part[] =>
         battle
@@ -725,6 +729,20 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
                 // While the frame fails validation, every tick runs the tracker, which times the warning (spec §8.6).
                 canSkip: () => current.battle.failingSince === null,
               },
+              ...(battle.result
+                ? [
+                    {
+                      name: "battle result",
+                      part: battle.result,
+                      accept: (value: unknown) => {
+                        result = value as ClearTick;
+                        return true;
+                      },
+                      // Never skipped: the cycle that reads the flag clear needs it.
+                      canSkip: () => false,
+                    },
+                  ]
+                : []),
               ...(frame && battle.trainers
                 ? [
                     {
@@ -745,13 +763,20 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
       if (parts.length === 0) return;
       await readParts(current, platform, parts);
       if (battle && tick !== null) {
-        frameNeeded = await feedBattle(current, tick, platform, extras);
+        frameNeeded = await feedBattle(
+          current,
+          settled(tick),
+          platform,
+          extras,
+        );
       }
       if (battle && frameNeeded && current === session) {
         tick = null;
         extras = null;
+        result = null;
         await readParts(current, platform, battleParts(true));
-        if (tick !== null) await feedBattle(current, tick, platform, extras);
+        if (tick !== null)
+          await feedBattle(current, settled(tick), platform, extras);
       }
     }).catch((error) => log.error("read cycle failed", { error }));
   }

@@ -114,6 +114,15 @@ export class SliceAdapter implements Adapter {
     return () => {};
   }
 
+  /** Whether the current frame holds every byte of the range. */
+  records({ domain, offset, length }: Range): boolean {
+    return (this.#regions.get(domain) ?? []).some(
+      (region) =>
+        region.offset <= offset &&
+        offset + length <= region.offset + region.bytes.length,
+    );
+  }
+
   async read(
     ranges: readonly Range[],
     _timeoutMs?: number,

@@ -118,12 +118,12 @@ describe("going active and inactive", () => {
     expect(outputs[2]?.value).toEqual({ active: false, lastBattle: null });
   });
 
-  test("the Gen 1 0xFF end marker ends the battle with outcome unknown", () => {
+  test("the Gen 1 0xFF end marker ends the battle with outcome lost", () => {
     const { outputs, state } = run([valid(), { flag: "ended" }], idle());
-    expect(GEN1_END_MARKER_OUTCOME).toBe("unknown");
+    expect(GEN1_END_MARKER_OUTCOME).toBe("lost");
     expect(outputs[1]?.value).toMatchObject({
       active: false,
-      lastBattle: { battleId: 1, outcome: "unknown" },
+      lastBattle: { battleId: 1, outcome: "lost" },
     });
     expect(state.active).toBeNull();
   });

@@ -508,7 +508,8 @@ export type BattleField = {
 
 /**
  * Which outcomes a generation can report: Gen 3 and CFRU map `gBattleOutcome` to all but `unknown`
- * where the game sets them, and Gen 1-2 report `unknown` until their fixtures land.
+ * where the game sets them. Gen 1-2 report `won`, `lost`, `drew` and `unknown`, and Gen 2 also `ran`.
+ * Gen 1 cannot tell a run from a catch in a wild battle, so both are `unknown`. A Gen 2 catch is too.
  */
 export type BattleOutcome =
   | "won"

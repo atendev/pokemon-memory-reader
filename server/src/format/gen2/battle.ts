@@ -22,10 +22,12 @@ import {
   status,
   types,
 } from "../gb/mon";
+import { gbClear } from "../gb/outcome";
 import { type Region, region, type Slices } from "../regions";
 import {
   type BattleDecoder,
   type BattleProbe,
+  type ClearTick,
   type DecodeContext,
   fail,
   ok,
@@ -64,6 +66,12 @@ const RIVAL_CLASS = 9;
 interface ProbeRegions {
   readonly [name: string]: Region;
   readonly mode: Region;
+}
+
+interface ResultRegions {
+  readonly [name: string]: Region;
+  readonly result: Region;
+  readonly enemyMon: Region;
 }
 
 interface FrameRegions extends ProbeRegions {
@@ -128,7 +136,7 @@ const frameRegions = (profile: Profile<"gen2">): FrameRegions => {
 
 const running = (mode: number): boolean => mode === WILD || mode === TRAINER;
 
-/** The outcome stays `unknown` until a fixture confirms `wBattleResult` (spec §7.8). */
+/** `result` reads the outcome. A run leaves DRAW. A catch leaves WIN, `unknown` above 0 HP. */
 const CLEAR = { flag: "clear", outcome: "unknown" } as const;
 
 /** Stored 1 to 13 around a neutral 7, in the order atk, def, spe, spa, spd, acc, eva. */
@@ -410,6 +418,15 @@ const probe: ResourceDecoder<Profile<"gen2">, ProbeRegions, BattleProbe> = {
   decode: ({ mode }) => ok(running(mode.u8(0)) ? { flag: "set" } : CLEAR),
 };
 
+const result: ResourceDecoder<Profile<"gen2">, ResultRegions, ClearTick> = {
+  regions: ({ addresses }) => ({
+    result: region(addresses.wBattleResult, 1),
+    enemyMon: region(addresses.wEnemyMon, BATTLE_MON.size),
+  }),
+  decode: ({ result, enemyMon }) =>
+    ok(gbClear(result.u8(0), enemyMon.u16be(BATTLE_MON.hp), "ran")),
+};
+
 const frame: ResourceDecoder<Profile<"gen2">, FrameRegions, BattleTick> = {
   regions: frameRegions,
   decode(slices, ctx) {
@@ -426,4 +443,8 @@ const frame: ResourceDecoder<Profile<"gen2">, FrameRegions, BattleTick> = {
  * The Gen 2 battle reader: `wBattleMode` as the flag, then the battle WRAM while it reads 1 or 2
  * (spec §6.4, §7.8). Gen 2 has no doubles or terrain, and no verified turn counter.
  */
-export const gen2Battle: BattleDecoder<Profile<"gen2">> = { probe, frame };
+export const gen2Battle: BattleDecoder<Profile<"gen2">> = {
+  probe,
+  frame,
+  result,
+};

@@ -49,6 +49,7 @@ export const gen2Addresses = z.strictObject({
   sBox13: address,
   sBox14: address,
   wBattleMode: address,
+  wBattleResult: address,
   wBattleType: address,
   wTempEnemyMonSpecies: address,
   wOtherTrainerClass: address,

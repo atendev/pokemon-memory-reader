@@ -19,6 +19,7 @@ import type {
   BattleExtras,
   BattleProbe,
   BoxDecoder,
+  ClearTick,
   DecodeContext,
   Decoder,
   ResourceDecoder,
@@ -38,6 +39,8 @@ export interface BoundPart<T> {
 export interface BoundBattle {
   readonly probe: BoundPart<BattleProbe>;
   readonly frame: BoundPart<BattleTick>;
+  /** Replaces a clear tick, for a format whose outcome is its own read. */
+  readonly result?: BoundPart<ClearTick>;
   /** The trainer tables' part, for a format that has one (spec §7.8). */
   readonly trainers?: BoundTrainers;
 }
@@ -107,6 +110,9 @@ function formatRegions<F extends DataFormatId>(
       ...(bag ? [{ part: "bag", regions: bag.regions(profile) }] : []),
       ...(battle
         ? [{ part: "battle", regions: battle.frame.regions(profile) }]
+        : []),
+      ...(battle?.result
+        ? [{ part: "battleResult", regions: battle.result.regions(profile) }]
         : []),
       ...(trainers
         ? [{ part: "battleExtras", regions: trainers.extras.regions(profile) }]
@@ -206,6 +212,7 @@ function bindDecoder<F extends DataFormatId>(
       battle: {
         probe: bind(battle.probe, profile, ctx),
         frame: bind(battle.frame, profile, ctx),
+        ...(battle.result && { result: bind(battle.result, profile, ctx) }),
         ...(trainers && {
           trainers: {
             extras: bind(trainers.extras, profile, ctx),
