@@ -19,6 +19,8 @@ Smoke checks confirmed by the owner: Blue, Yellow, Gold, Silver.
 | Approval refused Radical Red `moves` and `slots` | change the matrix, narrow at approval | narrow to the fields a fixture holds (`narrowToFixture`) | agent |
 | Radical Red box capture | temporary user profile (amendment 143 part 10), built-in flag | built-in `features.boxes: true`, because the capture tool reads built-in profiles only. Committed with the approve fix, before the box capture was approved | agent |
 | Egg printout showed the species | decoder, script | script only; `isEgg` was already true | agent |
+| Two-trainer battle not captured | ship and check later, capture now, unsupported until done | ship, check later | owner |
+| Rival battle check | matched, skipped, wrong | skipped | owner |
 
 ## Box checks (amendment 152 §6)
 
@@ -35,8 +37,8 @@ Smoke checks confirmed by the owner: Blue, Yellow, Gold, Silver.
 
 ## Not checked
 
-- Battle against two trainers (amendment 143 check 2): not done.
-- Radical Red rival name: unconfirmed, the wizard records nothing for a pass.
+- Battle against two trainers (amendment 143 check 2): not captured. The owner deferred it to a follow-up ticket and kept `cfru` supported.
+- Rival battle (`rivalNameOffset` and the three rival class IDs, inherited from FireRed): the owner skipped it. Deferred to the same follow-up ticket.
 - Crystal 1.0 header checksum: no ROM.
 - mGBA 0.10 and BizHawk cartridge RAM reads.
 - Title screen: checked by the agent with no save file, not with one. Boxes read empty; names read as `U+FFFD`.
