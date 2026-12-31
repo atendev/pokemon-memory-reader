@@ -1,8 +1,8 @@
 ---
 type: task
 blocked_by: [148]
-claimed_by:
-claimed_at:
+claimed_by: wfm-v2-build-master-1798637185
+claimed_at: 2026-12-31T03:20:20Z
 ---
 
 # Fix garbled names at the Gen 1 and Gen 2 title screen
