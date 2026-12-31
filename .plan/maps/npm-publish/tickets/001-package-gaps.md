@@ -1,8 +1,8 @@
 ---
 type: grilling
 blocked_by: []
-claimed_by:
-claimed_at:
+claimed_by: claude (atendev)
+claimed_at: 2026-12-31T10:17:15Z
 ---
 
 # How are the package gaps fixed?
