@@ -14,6 +14,6 @@ The premise that the games pass through 60 while rolling over is read from how t
 Council round 1: approved. Claude (opus) 8, Gemini (gemini-4-neon) 8. GPT was skipped: Copilot credits were low (17 left).
 
 - Fixed: the Gen 3 decoder comment and a test label still said "above 59".
-- "Tests pass in CI" was unproven at audit time; see the ticket for the run.
+- "Tests pass in CI" was unproven at audit time; see the checks on PR 105.
 
 No minor problems declined.
