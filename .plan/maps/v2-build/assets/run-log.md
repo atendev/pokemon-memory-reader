@@ -26,3 +26,4 @@
 | 160 BizHawk Windows check | task | claude-sonnet-5-6 | medium | default | 1 | waited on owner | 11.8M | $2.75 |
 | 164 BizHawk busy bridge | task | claude-sonnet-5-6 | medium | default | 1 | - | 8.6M | $2.35 |
 | 165 bridge live before busy | task | claude-sonnet-5-6 | medium | default | 1 | - | - | $1.09 |
+| 148 verify new formats | task | claude-sonnet-5-6 | medium | default | 2 | 1 handoff, waited on owner | 16.9M | $5.82 |

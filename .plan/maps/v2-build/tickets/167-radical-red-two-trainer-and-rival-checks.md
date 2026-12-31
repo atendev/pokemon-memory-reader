@@ -1,0 +1,18 @@
+---
+type: task
+blocked_by: [148]
+claimed_by:
+claimed_at:
+---
+
+# Check Radical Red two-trainer and rival battles
+
+## What to build
+
+HITL. Both checks were deferred by the owner in [ticket 148](./148-verify-new-formats-on-real-games.md). On the owner's game, capture a battle against two trainers at once and a battle against the rival, following part 10 of [amendment 143](../assets/143-radical-red-open-questions.md). The rival check covers `rivalNameOffset` and the three rival class IDs, which are inherited from FireRed. Until then a wrong address could show a believable but wrong trainer name.
+
+## Done when
+
+- [ ] Both trainer names in a two-trainer battle match the screen.
+- [ ] The rival's name matches the screen.
+- [ ] A wrong value is fixed in the Radical Red profile.
