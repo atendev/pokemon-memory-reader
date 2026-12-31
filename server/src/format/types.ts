@@ -29,13 +29,13 @@ export interface ResourceDecoder<P, R extends Regions, T> {
   decode(slices: Slices<R>, ctx: DecodeContext<P>): Result<T>;
 }
 
+export type ClearTick = Extract<BattleTick, { readonly flag: "clear" }>;
+
 /**
  * What one read cycle learned about the in-battle flag without reading the battle: the flag
  * reads clear (with the outcome read in the same cycle), is the Gen 1 end marker, or is set
  * and the full frame still has to be read.
  */
-export type ClearTick = Extract<BattleTick, { readonly flag: "clear" }>;
-
 export type BattleProbe =
   | { readonly flag: "set" }
   | Exclude<BattleTick, { readonly flag: "set" }>;
