@@ -20,6 +20,19 @@ Smoke checks confirmed by the owner: Blue, Yellow, Gold, Silver.
 | Radical Red box capture | temporary user profile (amendment 143 part 10), built-in flag | built-in `features.boxes: true`, because the capture tool reads built-in profiles only. Committed with the approve fix, before the box capture was approved | agent |
 | Egg printout showed the species | decoder, script | script only; `isEgg` was already true | agent |
 
+## Box checks (amendment 152 §6)
+
+| Check | Result |
+| --- | --- |
+| Box after a withdrawal | Red: `boxes-filled` holds species 178, 165 and 36 in box 1; in `box-switch-unsaved` 178 is in the party and box 1 holds 165 and 36. Crystal: Sentret is boxed in `player-data` and back in the party in `boxes-filled` |
+| New game before the first box change or save | `new-game-empty-party` decodes every box as readable and empty for Red and Crystal. The owner verified party and player there, not boxes |
+| Title screen | Agent's dry run with no save: boxes empty, names read as `U+FFFD` |
+
+## Seen in the fixtures
+
+- Radical Red `boxes-filled` has no `player`: the capture read the play time frame counter as 60, and the decoder refuses anything over 59. Later captures read normally. A follow-up ticket covers it.
+- `battle.turn` is `null` in the Gen 2 goldens. Spec §7.8 gives `null` wherever no turn counter address is verified.
+
 ## Not checked
 
 - Battle against two trainers (amendment 143 check 2): not done.

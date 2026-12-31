@@ -216,11 +216,10 @@ export function checkCoverage(inputs: CoverageInputs): CoverageReport {
     const where = found.form === "sequence" ? " on any frame" : "";
     const romFields = romFieldsFor(fixtureProfiles().get(id));
     const held = (field: string) =>
-      found.resources.some((resources) =>
-        narrowToFixture(field, resources, romFields).every((path) =>
-          have.has(path),
-        ),
-      );
+      found.resources.some((resources) => {
+        const parts = narrowToFixture(field, resources, romFields);
+        return parts.length > 0 && parts.every((path) => have.has(path));
+      });
     return state.verifies
       .filter((field) => !have.has(field) && !held(field))
       .map(
