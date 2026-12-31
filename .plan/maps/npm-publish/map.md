@@ -17,6 +17,8 @@
 
 ## Decisions so far
 
+- [How are the package gaps fixed?](./tickets/001-package-gaps.md): `/client` gains `getBox(n)`, a named helper per topic, `signal` and an `aborted` error kind, the OBS example pins the exact pre-release, and the beta notes are drafted last.
+
 ## Not yet specified
 
 - The app's final `2.0.0` release, after the betas.
