@@ -1,8 +1,8 @@
 ---
 type: task
 blocked_by: []
-claimed_by:
-claimed_at:
+claimed_by: claude (atendev)
+claimed_at: 2026-12-31T11:49:18Z
 ---
 
 # Record the baseline
