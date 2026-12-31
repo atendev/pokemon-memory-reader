@@ -1,8 +1,8 @@
 ---
 type: grilling
 blocked_by: []
-claimed_by:
-claimed_at:
+claimed_by: claude (atendev)
+claimed_at: 2026-12-31T10:57:30Z
 ---
 
 # How is the code audited, and when is it done?
