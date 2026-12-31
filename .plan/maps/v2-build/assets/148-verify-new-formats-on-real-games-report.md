@@ -45,4 +45,15 @@ Smoke checks confirmed by the owner: Blue, Yellow, Gold, Silver.
 
 ## Audit
 
-Pending.
+`council-audit` APPROVE in round 2. Claude (claude-opus-5-6) 8, Gemini (gemini-4-neon) 9. GPT skipped: 17 Copilot credits left.
+
+Fixed: the box checks are now recorded, an empty narrowed field no longer counts as verified, and the missing Radical Red `player` is explained. The owner settled the two deferrals above. Rebutted: the Gen 2 `null` turn (spec §7.8).
+
+Declined: checking the Game Boy cartridge RAM read on mGBA 0.10, because no 0.10 install was available. It stays under Not checked.
+
+## Surfaced tickets
+
+- task: Radical Red two-trainer and rival battle checks.
+- task: Gen 1 and Gen 2 battle outcome fixtures.
+- task: names read as garbage at the Gen 1 and Gen 2 title screen.
+- task: a play time frame counter of 60 drops `player` for that read.
