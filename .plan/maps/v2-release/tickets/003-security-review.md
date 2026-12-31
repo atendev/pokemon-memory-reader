@@ -1,8 +1,8 @@
 ---
 type: task
 blocked_by: [002]
-claimed_by:
-claimed_at:
+claimed_by: claude (atendev)
+claimed_at: 2026-12-31T14:01:20Z
 ---
 
 # Security review of web, network and emulator connections
