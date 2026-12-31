@@ -19,6 +19,7 @@
 
 - [How are the package gaps fixed?](./tickets/001-package-gaps.md): `/client` gains `getBox(n)`, a named helper per topic, `signal` and an `aborted` error kind, the OBS example pins the exact pre-release, and the beta notes are drafted last.
 - [How is the code audited, and when is it done?](./tickets/002-audit-plan.md): all server code, `internal/` and `api/`, with a bug and security review, then usability, trim, readability, speed and size, and one final `council-audit`. Names and web addresses may break until the npm beta.
+- [What is on the documentation site, and what builds it?](./tickets/003-documentation-site.md): a Starlight site in `site/` with 11 pages, references generated from a new `openapi.json` and TypeDoc, examples run in CI, published at each app or package release.
 
 ## Not yet specified
 
