@@ -50,7 +50,7 @@ Tier 1 states must exist for every primary revision of a supported format. Tier 
 | --- | --- | --- | --- |
 | blue-us-1.0 | gen1 | none | 0 |
 | crystal-us-1.0 | gen2 | none | 0 |
-| crystal-us-1.1 | gen2 | full | 9 |
+| crystal-us-1.1 | gen2 | full | 14 |
 | emerald-us-1.0 | gen3 | full | 12 |
 | firered-us-1.0 | gen3 | full | 9 |
 | firered-us-1.1 | gen3 | none | 0 |
@@ -58,7 +58,7 @@ Tier 1 states must exist for every primary revision of a supported format. Tier 
 | leafgreen-us-1.0 | gen3 | none | 0 |
 | leafgreen-us-1.1 | gen3 | none | 0 |
 | radical-red-4.1 | cfru | full | 9 |
-| red-us-1.0 | gen1 | full | 9 |
+| red-us-1.0 | gen1 | full | 15 |
 | ruby-us-1.0 | gen3 | none | 0 |
 | ruby-us-1.1 | gen3 | full | 9 |
 | ruby-us-1.2 | gen3 | none | 0 |
@@ -88,11 +88,7 @@ Tier 1 states must exist for every primary revision of a supported format. Tier 
 
 - crystal-us-1.1/battle-intro-invalid-frame
 - crystal-us-1.1/egg
-- crystal-us-1.1/proves-battle-result-caught
 - crystal-us-1.1/proves-battle-result-drew
-- crystal-us-1.1/proves-battle-result-lost
-- crystal-us-1.1/proves-battle-result-ran
-- crystal-us-1.1/proves-battle-result-won
 - crystal-us-1.1/proves-enemy-mon-dvs
 - crystal-us-1.1/proves-prize-formula
 - crystal-us-1.1/proves-turn-counter
@@ -113,13 +109,8 @@ Tier 1 states must exist for every primary revision of a supported format. Tier 
 - radical-red-4.1/proves-turn-counter
 - radical-red-4.1/trainer-double-battle
 - red-us-1.0/battle-intro-invalid-frame
-- red-us-1.0/proves-battle-result-caught
 - red-us-1.0/proves-battle-result-drew
-- red-us-1.0/proves-battle-result-lost
-- red-us-1.0/proves-battle-result-ran
-- red-us-1.0/proves-battle-result-won
 - red-us-1.0/proves-enemy-mon-dvs
-- red-us-1.0/proves-gen1-end-marker
 - red-us-1.0/proves-prize-formula
 - red-us-1.0/proves-turn-counter
 - ruby-us-1.1/battle-intro-invalid-frame
