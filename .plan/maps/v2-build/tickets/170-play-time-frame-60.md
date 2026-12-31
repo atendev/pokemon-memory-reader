@@ -13,8 +13,8 @@ One Radical Red capture read the play time frame counter as 60. The decoder refu
 
 ## Done when
 
-- [ ] A frame counter of 60 no longer drops `player`, with a test.
-- [ ] Tests pass in CI.
+- [x] A frame counter of 60 no longer drops `player`, with a test.
+- [x] Tests pass in CI.
 
 ## Answer
 
