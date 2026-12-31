@@ -30,15 +30,16 @@ export interface ReferenceData {
 }
 
 const TERMINATOR = 0xff;
-const GB_TERMINATOR = 0x50;
+/** No saved name holds 0x00, but the zeroed memory at the title screen is nothing else. */
+const GB_TERMINATORS = [0x50, 0x00];
 const REPLACEMENT = "�";
 /** Gen 3 knows National Dex numbers 1-386. The generated rows also number the "?" placeholder species past it. */
 const LAST_NATIONAL_DEX = 386;
 
-/** The charmap's `decode` stops at the terminator (0xFF on GBA, 0x50 on Game Boy), at `maxLength` or at the end of the slice. */
+/** The charmap's `decode` stops at a terminator (0xFF on GBA, 0x50 or 0x00 on Game Boy), at `maxLength` or at the end of the slice. */
 export function createCharmap(
   sets: Readonly<Record<CharSet, ReadonlyArray<string | null>>>,
-  terminator = TERMINATOR,
+  terminators: readonly number[] = [TERMINATOR],
 ): Charmap {
   return {
     decode(bytes: Bytes, maxLength = bytes.length, set = "latin") {
@@ -46,7 +47,7 @@ export function createCharmap(
       let text = "";
       for (let i = 0; i < Math.min(maxLength, bytes.length); i++) {
         const byte = bytes.u8(i);
-        if (byte === terminator) break;
+        if (terminators.includes(byte)) break;
         text += glyphs[byte] ?? REPLACEMENT;
       }
       return text;
@@ -111,7 +112,7 @@ function gen1English(): ReferenceData {
   return {
     charmap: createCharmap(
       { latin: data.charmap, kana: data.charmap },
-      GB_TERMINATOR,
+      GB_TERMINATORS,
     ),
     names: {
       species: table(data.names.species),
@@ -155,7 +156,7 @@ function gen2English(): ReferenceData {
   return {
     charmap: createCharmap(
       { latin: data.charmap, kana: data.charmap },
-      GB_TERMINATOR,
+      GB_TERMINATORS,
     ),
     names: {
       species: table(data.names.species),

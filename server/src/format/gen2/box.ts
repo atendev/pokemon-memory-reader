@@ -116,9 +116,10 @@ export const gen2Boxes: BoxDecoder<Profile<"gen2">> = {
     return ok({
       currentBox,
       boxes: Array.from({ length: BOX.count }, (_, index) => {
-        const name = ctx.charmap.decode(
-          names.sub(index * BOX_NAME_LENGTH, BOX_NAME_LENGTH),
-        );
+        const name =
+          ctx.charmap.decode(
+            names.sub(index * BOX_NAME_LENGTH, BOX_NAME_LENGTH),
+          ) || null;
         const empty = emptyBox(index, name);
         if (index !== currentBox && !saved) return empty;
         const bytes =
