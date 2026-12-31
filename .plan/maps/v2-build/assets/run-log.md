@@ -30,3 +30,4 @@
 | 166 egg species setting | task | claude-sonnet-5-6 | medium | default | 1 | - | 3.4M | $1.23 |
 | 169 title screen names | task | claude-sonnet-5-6 | medium | default | 1 | - | 3.3M | $1.17 |
 | 170 play time frame 60 | task | claude-sonnet-5-6 | medium | default | 1 | - | 2.3M | $0.87 |
+| 171 play time seconds 60 | task | claude-sonnet-5-6 | medium | default | 1 | - | 1.4M | $0.72 |
