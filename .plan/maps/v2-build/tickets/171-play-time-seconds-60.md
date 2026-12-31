@@ -14,7 +14,7 @@ claimed_at: 2026-12-31T03:27:06Z
 ## Done when
 
 - [x] Seconds or minutes of 60 no longer drop `player`, with a test.
-- [ ] Tests pass in CI.
+- [x] Tests pass in CI.
 
 ## Answer
 
