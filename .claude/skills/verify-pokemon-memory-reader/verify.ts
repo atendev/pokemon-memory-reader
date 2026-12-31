@@ -5,16 +5,15 @@
  */
 import { closeSync, existsSync, openSync } from "node:fs";
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
-import { createServer } from "node:net";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import { loadFixture, recordedRegions } from "../../../server/src/fixture/file";
 import { diffValues, loadGolden } from "../../../server/src/fixture/golden";
-import { FakeBridge } from "../../../server/test/bridge/fake-bridge";
 import {
-  emeraldMemory,
-  serve,
-} from "../../../server/test/support/emerald-memory";
+  FIXTURE_ENV,
+  fixtureBridge,
+  freePort,
+  writeBridgeConfig,
+} from "../../../server/test/support/fixture-bridge";
 
 const REPO = resolve(import.meta.dir, "../../..");
 const DEFAULT_FIXTURE = "server/test/fixtures/emerald-us-1.0/full-party-status";
@@ -53,65 +52,15 @@ async function getJson(url: string): Promise<Record<string, unknown>> {
   return response.json() as Promise<Record<string, unknown>>;
 }
 
-function freePort(): Promise<number> {
-  return new Promise((done, reject) => {
-    const probe = createServer();
-    probe.once("error", reject);
-    probe.listen(0, "127.0.0.1", () => {
-      const address = probe.address();
-      probe.close(() =>
-        typeof address === "object" && address
-          ? done(address.port)
-          : reject(new Error("no port")),
-      );
-    });
-  });
-}
-
 /** The long-lived half of `launch`: holds the fake bridge and the program until it is signalled. */
 async function host(run: string, fixturePath: string): Promise<void> {
-  const fixture = await loadFixture(
+  const { bridge } = await fixtureBridge(
     resolve(REPO, `${fixturePath}.fixture.json`),
   );
-  if (fixture.profileId !== "emerald-us-1.0")
-    fail("only emerald-us-1.0 fixtures have a synthetic header here");
-
-  const memory = emeraldMemory([]);
-  const rom = new Uint8Array(0x1000000);
-  rom.set(memory.rom);
-  memory.rom = rom;
-  memory.ewram.fill(0);
-  for (const { domain, offset, bytes } of recordedRegions(fixture))
-    memory[domain].set(bytes, offset);
-
-  const bridge = new FakeBridge();
-  bridge.game = {
-    platform: "gba",
-    romName: "Emerald",
-    // Emerald US 1.0's CRC32, so identification is exact.
-    crc32: "1f1c08fb",
-    sha1: null,
-    domains: { rom: rom.length, ewram: 0x40000, iwram: 0x8000 },
-  };
-  bridge.onRead = (read, socket) =>
-    bridge.reply(socket, read.id, serve(memory, read.ranges));
-  bridge.start();
 
   const data = join(run, "data");
   await mkdir(data, { recursive: true });
-  // Pinned to mGBA with every endpoint on a private port, so a real emulator on this machine is never touched.
-  await writeFile(
-    join(data, "config.json"),
-    JSON.stringify({
-      adapter: "mgba",
-      adapters: {
-        mgba: { host: "127.0.0.1", port: bridge.port },
-        bizhawk: { host: "127.0.0.1", port: await freePort() },
-        retroarch: { host: "127.0.0.1", port: await freePort() },
-      },
-      icons: { mode: "local", baseUrl: null },
-    }),
-  );
+  await writeBridgeConfig(data, bridge.port);
 
   const port = await freePort();
   const exe = process.env.PMR_EXECUTABLE;
@@ -128,12 +77,7 @@ async function host(run: string, fixturePath: string): Promise<void> {
       cwd: REPO,
       stdout: Bun.file(join(run, "program.log")),
       stderr: Bun.file(join(run, "program.err.log")),
-      env: {
-        ...process.env,
-        PMR_UPDATE_CHECK: "off",
-        // The support flags are false until the owner confirms fixtures (spec §12.8).
-        PMR_ASSUME_SUPPORTED: "gen3",
-      },
+      env: { ...process.env, ...FIXTURE_ENV },
     },
   );
 
