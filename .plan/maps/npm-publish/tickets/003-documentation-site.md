@@ -1,8 +1,8 @@
 ---
 type: grilling
 blocked_by: []
-claimed_by:
-claimed_at:
+claimed_by: claude-runner
+claimed_at: 2026-12-31T11:08:08Z
 ---
 
 # What is on the documentation site, and what builds it?
