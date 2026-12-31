@@ -15,7 +15,7 @@ Asked for by the owner while verifying Crystal: an egg shows as an egg, with a v
 
 - [x] With the setting off, nothing on screen names or pictures the species of an egg.
 - [x] With it on, the egg card also shows the species.
-- [ ] Tests pass in CI.
+- [x] Tests pass in CI.
 
 ## Answer
 

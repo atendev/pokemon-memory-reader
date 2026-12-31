@@ -1,8 +1,8 @@
 ---
 type: task
 blocked_by: [170]
-claimed_by:
-claimed_at:
+claimed_by: wfm-v2-build-master-1798637185
+claimed_at: 2026-12-31T03:27:06Z
 ---
 
 # Don't drop `player` when play time seconds or minutes read 60
