@@ -13,5 +13,9 @@ At the title screen with no save, Gen 1 and Gen 2 names read as `U+FFFD` charact
 
 ## Done when
 
-- [ ] At the title screen the app shows no garbled names.
-- [ ] Tests pass in CI.
+- [x] At the title screen the app shows no garbled names.
+- [x] Tests pass in CI.
+
+## Answer
+
+Game Boy names now end at `0x00` as well as `0x50`, so the zeroed memory at the title screen reads as an empty player name, and an unnamed Gen 2 box is `null`, shown as `Box <n>`. Checked with no save on Red, Blue, Yellow, Gold, Silver and Crystal 1.1 in mGBA. Decided in auto mode. [Report](../assets/169-gen1-gen2-title-screen-names-report.md).
