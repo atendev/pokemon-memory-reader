@@ -35,3 +35,18 @@ For Gen 1 and Gen 2 boxes, make the checks in [amendment 152](../assets/152-gen1
 - `battle.turn` is `null` for Gen 1 by design (spec §7.8) and golden checks accept it. The wizard's turn warning, its turn-counter stage and its second battle printout were wizard faults, now removed.
 - 2026-12-30: `fixture:approve` refused every Radical Red golden with moves, because the matrix asks for `moves` and the names and move data under it come from the hack's ROM. Approval now records the fields under such a path that a fixture holds, and the guard asks for those (`narrowToFixture`). Official profiles are unchanged, and naming a ROM field outright is still refused.
 
+## Handoff
+
+Branch `t3/verify-new-formats-real-games`, code at `b9573e5`, pushed. Base `wayfinder/v2-build-master`.
+
+Done: captures approved and committed, `gen1`, `gen2`, `cfru` supported, `fixture: full` on the three primary profiles, coverage regenerated. Typecheck and lint pass; 2 test failures on the last full run: the Lua 5.5 one (known) and `a client whose keep-alive waited...`, which passed on rerun.
+
+Left, in order:
+1. `deslop` the diff, then `council-audit` (round 1 of 5; none run yet). Diff the fixtures out: `':!server/test/fixtures'`.
+2. Fill in the report's Audit section, add `## Answer` here, commit, push, delete this section.
+3. Return `DONE`. Open a PR against `wayfinder/v2-build-master` only if the repo still works that way. Leave `map.md` alone.
+
+For the report: surfaced tickets are (task) two-trainer and rival checks on Radical Red; (task) Gen 1-2 battle outcome fixtures; (task) garbled names at the Gen 1-2 title screen.
+
+Read first: this ticket, `../assets/148-verify-new-formats-on-real-games-report.md`.
+
