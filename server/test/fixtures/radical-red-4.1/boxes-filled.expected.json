@@ -322,6 +322,70 @@
         }
       ]
     },
+    "player": {
+      "name": "Aaa",
+      "trainerId": 37001,
+      "secretId": 33533,
+      "money": 6901,
+      "badges": [
+        {
+          "id": 0,
+          "name": null,
+          "obtained": true
+        },
+        {
+          "id": 1,
+          "name": null,
+          "obtained": false
+        },
+        {
+          "id": 2,
+          "name": null,
+          "obtained": false
+        },
+        {
+          "id": 3,
+          "name": null,
+          "obtained": false
+        },
+        {
+          "id": 4,
+          "name": null,
+          "obtained": false
+        },
+        {
+          "id": 5,
+          "name": null,
+          "obtained": false
+        },
+        {
+          "id": 6,
+          "name": null,
+          "obtained": false
+        },
+        {
+          "id": 7,
+          "name": null,
+          "obtained": false
+        }
+      ],
+      "location": {
+        "mapGroup": 6,
+        "mapNumber": 5,
+        "x": 11,
+        "y": 3,
+        "section": {
+          "id": 90,
+          "name": null
+        }
+      },
+      "playTime": {
+        "hours": 0,
+        "minutes": 27,
+        "seconds": 31,
+        "frames": 59
+      }
+    },
     "bag": {
       "pockets": [
         {

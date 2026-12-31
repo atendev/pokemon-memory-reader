@@ -2,6 +2,7 @@ import type { Player } from "@pokemon-memory-reader/api/schemas";
 import type { Profile } from "../../profile/schema";
 import { BADGE_NAMES } from "../../reference/badges";
 import { NAME_LENGTH } from "../gb/mon";
+import { settledFrames } from "../play-time";
 import { type Region, region } from "../regions";
 import { fail, ok, type ResourceDecoder } from "../types";
 
@@ -49,7 +50,7 @@ export const gen2Player: ResourceDecoder<
   decode(slices, ctx) {
     const minutes = slices.minutes.u8(0);
     const seconds = slices.seconds.u8(0);
-    const frames = slices.frames.u8(0);
+    const frames = settledFrames(slices.frames.u8(0));
     if (minutes > 59 || seconds > 59 || frames > 59)
       return fail(`play time ${minutes}:${seconds}:${frames} is out of range`);
     const badges = slices.johtoBadges.u8(0) | (slices.kantoBadges.u8(0) << 8);

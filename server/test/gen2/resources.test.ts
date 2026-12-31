@@ -90,6 +90,11 @@ describe("Gen 2 player", () => {
     ]);
   });
 
+  test("a frame counter caught at 60 reads as 59", () => {
+    const rolling = changed((m) => put(m, "wGameTimeFrames", [60]));
+    expect(value(run(rolling, player)).playTime.frames).toBe(59);
+  });
+
   test("an unknown map has no section, and bad play time fails", () => {
     const unknown = changed((m) => put(m, "wMapGroup", [200]));
     expect(value(run(unknown, player)).location.section).toBeNull();
