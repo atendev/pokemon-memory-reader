@@ -242,8 +242,10 @@ async function buildApp() {
 async function packageBytes() {
   const api = join(REPO, "api");
   await $`bun run build`.cwd(api).quiet();
-  const [packed] = await $`npm pack --dry-run --json`.cwd(api).quiet().json();
-  return packed.unpackedSize as number;
+  // npm lists the packed packages as an array or keyed by name, depending on its version.
+  const packed: Record<string, { unpackedSize: number }> =
+    await $`npm pack --dry-run --json`.cwd(api).quiet().json();
+  return Object.values(packed)[0]?.unpackedSize as number;
 }
 
 if (import.meta.main) {
