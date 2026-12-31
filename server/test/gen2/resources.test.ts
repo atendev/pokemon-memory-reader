@@ -95,10 +95,18 @@ describe("Gen 2 player", () => {
     expect(value(run(rolling, player)).playTime.frames).toBe(59);
   });
 
+  test.each([
+    ["minutes", "wGameTimeMinutes"],
+    ["seconds", "wGameTimeSeconds"],
+  ] as const)("%s caught at 60 read as 59", (unit, symbol) => {
+    const rolling = changed((m) => put(m, symbol, [60]));
+    expect(value(run(rolling, player)).playTime[unit]).toBe(59);
+  });
+
   test("an unknown map has no section, and bad play time fails", () => {
     const unknown = changed((m) => put(m, "wMapGroup", [200]));
     expect(value(run(unknown, player)).location.section).toBeNull();
-    const late = changed((m) => put(m, "wGameTimeMinutes", [60]));
+    const late = changed((m) => put(m, "wGameTimeMinutes", [61]));
     expect(run(late, player).ok).toBe(false);
   });
 

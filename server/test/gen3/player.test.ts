@@ -173,9 +173,17 @@ describe("the player decoder", () => {
     expect(player.ok && player.value.playTime.frames).toBe(59);
   });
 
+  test.each(["minutes", "seconds"] as const)(
+    "%s caught at 60 read as 59",
+    (unit) => {
+      const player = decode({ [unit]: 60 });
+      expect(player.ok && player.value.playTime[unit]).toBe(59);
+    },
+  );
+
   test.each([
-    ["minutes", { minutes: 60 }],
-    ["seconds", { seconds: 60 }],
+    ["minutes", { minutes: 61 }],
+    ["seconds", { seconds: 61 }],
     ["frames", { frames: 61 }],
   ])("%s out of range fails the resource", (_name, fields) => {
     expect(decode(fields).ok).toBe(false);
