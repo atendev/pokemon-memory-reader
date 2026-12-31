@@ -62,6 +62,7 @@ import {
   useManualPicks,
   useSettings,
 } from "./useInternal";
+import { ViewerSettings } from "./ViewerSettings";
 
 type Source = "flag" | "file" | "default";
 
@@ -658,6 +659,7 @@ export function SettingsView({
         onSave={onSave}
         onDiscard={onDiscard}
       />
+      <ViewerSettings />
       <section className={CARD} aria-labelledby="set-live">
         <h3 className={HEADLINE} id="set-live">
           Adapters now

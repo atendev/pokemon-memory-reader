@@ -48,7 +48,7 @@ export function showUnrevealedOverride(
   return null;
 }
 
-function browserStorage(): Storage | null {
+export function browserStorage(): Storage | null {
   try {
     return window.localStorage;
   } catch {

@@ -399,3 +399,11 @@ describe("the manual pick control", () => {
     );
   });
 });
+
+describe("the viewer's own settings", () => {
+  test("the egg species toggle is on the screen and off by default", () => {
+    const html = view();
+    expect(html).toContain("Show the species inside an egg");
+    expect(html).toMatch(/<input id="set-egg-species"(?![^>]*checked)[^>]*>/);
+  });
+});
