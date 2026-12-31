@@ -1,8 +1,8 @@
 ---
 type: grilling
 blocked_by: []
-claimed_by:
-claimed_at:
+claimed_by: claude runner 53c9ae58
+claimed_at: 2026-12-31T11:29:06Z
 ---
 
 # What is the release order?
