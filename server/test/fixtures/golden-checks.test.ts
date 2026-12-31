@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { fixtureProfiles } from "../../src/fixture/decode";
 import {
+  hackRomFieldsFor,
   narrowToFixture,
   ROM_FIELDS,
   resolvePath,
@@ -191,7 +192,7 @@ describe("a hack profile's ROM fields", () => {
 });
 
 describe("narrowing a path to what a fixture holds", () => {
-  const hack = romFieldsFor(fixtureProfiles().get("radical-red-4.1"));
+  const hack = hackRomFieldsFor(fixtureProfiles().get("radical-red-4.1"));
   const resources = {
     party: {
       pokemon: [

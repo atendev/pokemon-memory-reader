@@ -202,7 +202,10 @@ describe("the generated mgba.lua", () => {
       const read = encodeFrame(
         3,
         1,
-        encodeReadBody([{ domain: "sram", offset: 0x4000, length: 8 }]),
+        encodeReadBody([
+          { domain: "sram", offset: 0x4000, length: 8 },
+          { domain: "sram", offset: 0x10, length: 4 },
+        ]),
       );
       const proc = Bun.spawn(
         [LUA, STUB, path, Buffer.from(read).toString("hex")],
@@ -221,9 +224,14 @@ describe("the generated mgba.lua", () => {
         .filter((l) => l.startsWith("send "))
         .flatMap((l) => decoder.push(Buffer.from(l.slice(5), "hex")).frames)
         .find((f) => f.id === 1);
-      expect(Array.from(data?.body ?? [])).toEqual(
-        Array.from({ length: 8 }, (_, i) => ((0x4000 + i) * 7 + 6) % 256),
-      );
+      const sram = (offset: number, n: number) =>
+        Array.from({ length: n }, (_, i) => ((offset + i) * 7 + 6) % 256);
+      expect(Array.from(data?.body ?? [])).toEqual([
+        ...sram(0x4000, 8),
+        ...sram(0x10, 4),
+      ]);
+      // Both ranges came out of one save state.
+      expect(out.split("\n").filter((l) => l === "savestate")).toHaveLength(1);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

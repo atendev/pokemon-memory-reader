@@ -10,7 +10,6 @@ import {
   slotKind,
 } from "./boxes";
 import { cardTitle, orDash } from "./display";
-import { useShowEggSpecies } from "./eggs";
 import { PartyCard } from "./PartyScreen";
 import {
   BODY_MUTED,
@@ -134,7 +133,6 @@ export function BoxesScreen({
   generation?: number;
   initial?: { box: number; slot?: number };
 }) {
-  const [showEggSpecies] = useShowEggSpecies();
   const [chosen, setChosen] = useState<number | null>(initial?.box ?? null);
   const [picked, setPicked] = useState<{ box: number; slot: number } | null>(
     initial?.slot === undefined
@@ -220,7 +218,7 @@ export function BoxesScreen({
             {boxName(box)}, slot {(slot ?? 0) + 1}
           </h3>
           <ul className={PARTY_GRID}>
-            <PartyCard mon={mon} showEggSpecies={showEggSpecies} />
+            <PartyCard mon={mon} />
           </ul>
         </div>
       )}

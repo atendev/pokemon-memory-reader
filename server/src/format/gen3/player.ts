@@ -1,8 +1,8 @@
 import type { Player } from "@pokemon-memory-reader/api/schemas";
 import { BADGE_NAMES } from "../../reference/badges";
-import { settledTime } from "../play-time";
+import { playClock } from "../play-time";
 import { type Region, region } from "../regions";
-import { fail, ok, type ResourceDecoder } from "../types";
+import { ok, type ResourceDecoder } from "../types";
 import { at, type Gen3Family } from "./save";
 import { PLAYER } from "./structs";
 
@@ -59,11 +59,12 @@ export const gen3Player: ResourceDecoder<Gen3Family, PlayerRegions, Player> = {
   },
   decode({ identity, position, money, flags, section, key }, ctx) {
     const { player } = ctx.profile;
-    const minutes = settledTime(identity.u8(PLAYER.minutes));
-    const seconds = settledTime(identity.u8(PLAYER.seconds));
-    const frames = settledTime(identity.u8(PLAYER.frames));
-    if (minutes > 59 || seconds > 59 || frames > 59)
-      return fail(`play time ${minutes}:${seconds}:${frames} is out of range`);
+    const clock = playClock({
+      minutes: identity.u8(PLAYER.minutes),
+      seconds: identity.u8(PLAYER.seconds),
+      frames: identity.u8(PLAYER.frames),
+    });
+    if (!clock.ok) return clock;
     const sectionId = section.u8(0);
     const first = badgeBytes(player.badgeFlags).first;
     const names =
@@ -95,9 +96,7 @@ export const gen3Player: ResourceDecoder<Gen3Family, PlayerRegions, Player> = {
       },
       playTime: {
         hours: identity.u16le(PLAYER.hours),
-        minutes,
-        seconds,
-        frames,
+        ...clock.value,
       },
     });
   },

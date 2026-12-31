@@ -104,24 +104,28 @@ const HACK_PATHS = {
   moveData: onMons("moves[*].type", "moves[*].maxPp"),
 } as const;
 
-/** `ROM_FIELDS` plus, for a hack profile, the fields of every table it declares in ROM. */
-export function romFieldsFor(
+/** For a hack profile, the fields of every table it declares in ROM. */
+export function hackRomFieldsFor(
   profile: Profile | undefined,
 ): readonly RomField[] {
-  if (!profile) return ROM_FIELDS;
+  if (!profile) return [];
   const tables: Record<string, unknown> = {
     ...profile.nameTables,
     ...profile.speciesData,
     moveData: profile.moveData,
   };
-  return [
-    ...ROM_FIELDS,
-    ...Object.entries(HACK_PATHS).flatMap(([key, paths]) =>
-      typeof tables[key] === "object" && tables[key] !== null
-        ? paths.map((path) => ({ path, from: `the ${key} ROM table` }))
-        : [],
-    ),
-  ];
+  return Object.entries(HACK_PATHS).flatMap(([key, paths]) =>
+    typeof tables[key] === "object" && tables[key] !== null
+      ? paths.map((path) => ({ path, from: `the ${key} ROM table` }))
+      : [],
+  );
+}
+
+/** Every field a fixture for this profile can't verify. */
+export function romFieldsFor(
+  profile: Profile | undefined,
+): readonly RomField[] {
+  return [...ROM_FIELDS, ...hackRomFieldsFor(profile)];
 }
 
 type Step = string | number;
@@ -237,13 +241,10 @@ export function coveredRomFields(
 export function narrowToFixture(
   path: string,
   resources: unknown,
-  romFields: readonly RomField[],
+  hackFields: readonly RomField[],
   prefix = "",
 ): string[] {
-  const hack = compileRules(
-    romFields.filter((field) => !ROM_FIELDS.includes(field)),
-    prefix,
-  );
+  const hack = compileRules(hackFields, prefix);
   const narrow = (at: string): string[] => {
     if (ruleSource(at, hack) !== null) return [];
     if (coveredRomFields(at, resources, hack).length === 0) return [at];

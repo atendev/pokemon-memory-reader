@@ -5,7 +5,8 @@
 --
 --   lua mgba_stub.lua BRIDGE.lua READ_FRAME_HEX
 --
--- Output lines: `bind HOST PORT`, `listen`, `send HEX`, `log TEXT`, `error TEXT`, `closed`, `step N`.
+-- Output lines: `bind HOST PORT`, `listen`, `send HEX`, `log TEXT`, `error TEXT`, `closed`, `step N`,
+-- `savestate`.
 
 local bridge_path, read_hex = arg[1], arg[2]
 
@@ -115,7 +116,10 @@ end
 local function gb()
   local savedata = make_domain(6, 32768):readRange(0, 32768)
   return {
-    saveStateBuffer = function(_, flags) return gb_state(flags == 2 and savedata or "") end,
+    saveStateBuffer = function(_, flags)
+      print("savestate")
+      return gb_state(flags == 2 and savedata or "")
+    end,
     platform = function() return C.PLATFORM.GB end,
     getGameTitle = function() return "" end,
     checksum = function() return "deadbeef" end,

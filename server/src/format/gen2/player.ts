@@ -2,9 +2,9 @@ import type { Player } from "@pokemon-memory-reader/api/schemas";
 import type { Profile } from "../../profile/schema";
 import { BADGE_NAMES } from "../../reference/badges";
 import { NAME_LENGTH } from "../gb/mon";
-import { settledTime } from "../play-time";
+import { playClock } from "../play-time";
 import { type Region, region } from "../regions";
-import { fail, ok, type ResourceDecoder } from "../types";
+import { ok, type ResourceDecoder } from "../types";
 
 interface PlayerRegions {
   readonly [name: string]: Region;
@@ -48,11 +48,12 @@ export const gen2Player: ResourceDecoder<
     frames: region(addresses.wGameTimeFrames, 1),
   }),
   decode(slices, ctx) {
-    const minutes = settledTime(slices.minutes.u8(0));
-    const seconds = settledTime(slices.seconds.u8(0));
-    const frames = settledTime(slices.frames.u8(0));
-    if (minutes > 59 || seconds > 59 || frames > 59)
-      return fail(`play time ${minutes}:${seconds}:${frames} is out of range`);
+    const clock = playClock({
+      minutes: slices.minutes.u8(0),
+      seconds: slices.seconds.u8(0),
+      frames: slices.frames.u8(0),
+    });
+    if (!clock.ok) return clock;
     const badges = slices.johtoBadges.u8(0) | (slices.kantoBadges.u8(0) << 8);
     const names =
       ctx.profile.kind === "official"
@@ -81,7 +82,7 @@ export const gen2Player: ResourceDecoder<
             ? null
             : { id: section, name: ctx.names.locations(section) },
       },
-      playTime: { hours: slices.hours.u16be(0), minutes, seconds, frames },
+      playTime: { hours: slices.hours.u16be(0), ...clock.value },
     });
   },
 };

@@ -96,8 +96,10 @@ local GB_STATE_SIZE = 0x11800
 local SAVEDATA = 2 -- both the save state flag and the extra-data tag
 local ENTRY = "<I4i4i8"
 
-local function read_cartridge_ram(offset, length)
-  local state = emu:saveStateBuffer(SAVEDATA)
+-- Building a state is costly, so the ranges of one request share it.
+local function read_cartridge_ram(offset, length, request)
+  request.state = request.state or emu:saveStateBuffer(SAVEDATA)
+  local state = request.state
   local at = GB_STATE_SIZE + 1
   while true do
     local tag, size, start = string.unpack(ENTRY, state, at)
@@ -110,11 +112,11 @@ local function read_cartridge_ram(offset, length)
   end
 end
 
-function shim.read(domain, offset, length)
+function shim.read(domain, offset, length, request)
   local fields = DOMAIN_FIELDS[game_platform]
   local mem = fields and emu.memory[fields[domain]]
   if mem == nil then error("no memory domain " .. tostring(domain), 0) end
-  if game_platform == "gb" and domain == "sram" then return read_cartridge_ram(offset, length) end
+  if game_platform == "gb" and domain == "sram" then return read_cartridge_ram(offset, length, request) end
   return mem:readRange(offset, length)
 end
 

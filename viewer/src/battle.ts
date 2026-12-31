@@ -5,6 +5,7 @@ import type {
   Trainer,
 } from "@pokemon-memory-reader/api/schemas";
 import { useState } from "react";
+import { browserStorage } from "./storage";
 
 export const SHOW_UNREVEALED_KEY = "pmr.showUnrevealed";
 export const SHOW_UNREVEALED_PARAM = "showUnrevealed";
@@ -46,14 +47,6 @@ export function showUnrevealedOverride(
     if (value === "0") return false;
   }
   return null;
-}
-
-export function browserStorage(): Storage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
 }
 
 /**

@@ -322,15 +322,8 @@ function BallIcon() {
 
 const TILE = "flex flex-col gap-1 rounded-[8px] border-2 bg-surface-2 p-2";
 
-function Tile({
-  mon,
-  active,
-  showEggSpecies,
-}: {
-  mon: OpponentMon;
-  active: boolean;
-  showEggSpecies: boolean;
-}) {
+function Tile({ mon, active }: { mon: OpponentMon; active: boolean }) {
+  const [showEggSpecies] = useShowEggSpecies();
   return (
     <li
       data-tile="shown"
@@ -388,7 +381,6 @@ export function OpponentPartyView({
   overridden: boolean;
   onChange: (show: boolean) => void;
 }) {
-  const [showEggSpecies] = useShowEggSpecies();
   const activeSlots = new Set(
     battle.opponent.active.flatMap((b) =>
       b.partySlot === null ? [] : [b.partySlot],
@@ -424,7 +416,6 @@ export function OpponentPartyView({
               key={mon.partySlot}
               mon={mon}
               active={activeSlots.has(mon.partySlot)}
-              showEggSpecies={showEggSpecies}
             />
           ) : (
             <HiddenTile key={mon.partySlot} />
