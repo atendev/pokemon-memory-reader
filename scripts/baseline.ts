@@ -233,6 +233,9 @@ async function measureStartup(command: readonly string[]) {
 }
 
 async function buildApp() {
+  // The release build embeds the generated notices. Without this the size and memory depend on
+  // whatever copy the checkout happens to hold.
+  await $`bun run notices`.cwd(REPO).quiet();
   const outfile = join(REPO, "out/baseline/pokemon-memory-reader");
   await mkdir(join(REPO, "out/baseline"), { recursive: true });
   await Bun.build(buildConfig({ outfile }));
