@@ -1,5 +1,6 @@
 import type { Player } from "@pokemon-memory-reader/api/schemas";
 import { BADGE_NAMES } from "../../reference/badges";
+import { settledFrames } from "../play-time";
 import { type Region, region } from "../regions";
 import { fail, ok, type ResourceDecoder } from "../types";
 import { at, type Gen3Family } from "./save";
@@ -27,8 +28,9 @@ const badgeBytes = (flags: readonly number[]) => {
  * from save block 1. Money is XORed with the save's encryption key where the profile names one
  * (Emerald and FireRed). The map section is `gMapHeader.regionMapSectionId`, read from RAM so a hack
  * that adds maps needs no table (amendment 017 §4). Each part is its own region, since the two
- * blocks sit apart and the loop merges nearby ranges. A play time with minutes, seconds or frames
- * above 59 fails the resource, because the game is mid-write or the memory isn't a save block.
+ * blocks sit apart and the loop merges nearby ranges. A play time with minutes or seconds above 59,
+ * or frames above 60, fails the resource, because the game is mid-write or the memory isn't a save
+ * block. A frame counter of 60 reads as 59 (`settledFrames`).
  */
 export const gen3Player: ResourceDecoder<Gen3Family, PlayerRegions, Player> = {
   regions({ addresses, player }) {
@@ -59,7 +61,7 @@ export const gen3Player: ResourceDecoder<Gen3Family, PlayerRegions, Player> = {
     const { player } = ctx.profile;
     const minutes = identity.u8(PLAYER.minutes);
     const seconds = identity.u8(PLAYER.seconds);
-    const frames = identity.u8(PLAYER.frames);
+    const frames = settledFrames(identity.u8(PLAYER.frames));
     if (minutes > 59 || seconds > 59 || frames > 59)
       return fail(`play time ${minutes}:${seconds}:${frames} is out of range`);
     const sectionId = section.u8(0);

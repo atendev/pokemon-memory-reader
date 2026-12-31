@@ -168,11 +168,16 @@ describe("the player decoder", () => {
     });
   });
 
+  test("a frame counter caught at 60 reads as 59", () => {
+    const player = decode({ frames: 60 });
+    expect(player.ok && player.value.playTime.frames).toBe(59);
+  });
+
   test.each([
     ["minutes", { minutes: 60 }],
     ["seconds", { seconds: 60 }],
-    ["frames", { frames: 60 }],
-  ])("%s above 59 fails the resource", (_name, fields) => {
+    ["frames", { frames: 61 }],
+  ])("%s out of range fails the resource", (_name, fields) => {
     expect(decode(fields).ok).toBe(false);
   });
 });

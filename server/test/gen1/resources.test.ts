@@ -84,6 +84,11 @@ describe("Gen 1 player", () => {
     });
   });
 
+  test("a frame counter caught at 60 reads as 59", () => {
+    const rolling = changed((m) => put(m, "wPlayTimeFrames", [60]));
+    expect(value(run(rolling, player)).playTime.frames).toBe(59);
+  });
+
   test("a map the town map doesn't know has no section", () => {
     const memory = changed((m) => put(m, "wCurMap", [255]));
     expect(value(run(memory, player)).location.section).toBeNull();
