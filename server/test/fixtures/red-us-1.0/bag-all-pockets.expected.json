@@ -1,0 +1,902 @@
+{
+  "resources": {
+    "party": {
+      "pokemon": [
+        {
+          "species": {
+            "id": 176,
+            "dex": 4,
+            "name": "CHARMANDER"
+          },
+          "nickname": "(?!♂♀マ[]PKMN",
+          "ot": {
+            "name": "BCDE",
+            "id": 5026,
+            "secretId": null,
+            "gender": null
+          },
+          "isEgg": false,
+          "eggCycles": null,
+          "experience": 229,
+          "friendship": null,
+          "types": ["fire"],
+          "hp": 21,
+          "ivs": {
+            "hp": 7,
+            "atk": 4,
+            "def": 9,
+            "spa": 11,
+            "spd": 11,
+            "spe": 15
+          },
+          "evs": {
+            "hp": 140,
+            "atk": 202,
+            "def": 150,
+            "spa": 120,
+            "spd": 120,
+            "spe": 256
+          },
+          "status": "none",
+          "ability": null,
+          "heldItem": null,
+          "nature": null,
+          "ball": null,
+          "pokerus": null,
+          "moves": [
+            {
+              "id": 10,
+              "name": "SCRATCH",
+              "type": "normal",
+              "pp": 35,
+              "maxPp": 35,
+              "ppUps": 0
+            },
+            {
+              "id": 45,
+              "name": "GROWL",
+              "type": "normal",
+              "pp": 40,
+              "maxPp": 40,
+              "ppUps": 0
+            }
+          ],
+          "met": null,
+          "personality": null,
+          "language": null,
+          "shiny": false,
+          "gender": null,
+          "hiddenPower": null,
+          "level": 6,
+          "maxHp": 21,
+          "stats": {
+            "hp": 21,
+            "atk": 11,
+            "def": 11,
+            "spa": 12,
+            "spd": 12,
+            "spe": 14
+          }
+        },
+        {
+          "species": {
+            "id": 165,
+            "dex": 19,
+            "name": "RATTATA"
+          },
+          "nickname": "RATTATA",
+          "ot": {
+            "name": "BCDE",
+            "id": 5026,
+            "secretId": null,
+            "gender": null
+          },
+          "isEgg": false,
+          "eggCycles": null,
+          "experience": 27,
+          "friendship": null,
+          "types": ["normal"],
+          "hp": 15,
+          "ivs": {
+            "hp": 10,
+            "atk": 15,
+            "def": 2,
+            "spa": 4,
+            "spd": 4,
+            "spe": 9
+          },
+          "evs": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "status": "none",
+          "ability": null,
+          "heldItem": null,
+          "nature": null,
+          "ball": null,
+          "pokerus": null,
+          "moves": [
+            {
+              "id": 33,
+              "name": "TACKLE",
+              "type": "normal",
+              "pp": 35,
+              "maxPp": 35,
+              "ppUps": 0
+            },
+            {
+              "id": 39,
+              "name": "TAIL WHIP",
+              "type": "normal",
+              "pp": 30,
+              "maxPp": 30,
+              "ppUps": 0
+            }
+          ],
+          "met": null,
+          "personality": null,
+          "language": null,
+          "shiny": false,
+          "gender": null,
+          "hiddenPower": null,
+          "level": 3,
+          "maxHp": 15,
+          "stats": {
+            "hp": 15,
+            "atk": 9,
+            "def": 7,
+            "spa": 6,
+            "spd": 6,
+            "spe": 9
+          }
+        },
+        {
+          "species": {
+            "id": 36,
+            "dex": 16,
+            "name": "PIDGEY"
+          },
+          "nickname": "PIDGEY",
+          "ot": {
+            "name": "BCDE",
+            "id": 5026,
+            "secretId": null,
+            "gender": null
+          },
+          "isEgg": false,
+          "eggCycles": null,
+          "experience": 57,
+          "friendship": null,
+          "types": ["normal", "flying"],
+          "hp": 16,
+          "ivs": {
+            "hp": 15,
+            "atk": 15,
+            "def": 7,
+            "spa": 7,
+            "spd": 7,
+            "spe": 9
+          },
+          "evs": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "status": "none",
+          "ability": null,
+          "heldItem": null,
+          "nature": null,
+          "ball": null,
+          "pokerus": null,
+          "moves": [
+            {
+              "id": 16,
+              "name": "GUST",
+              "type": "normal",
+              "pp": 35,
+              "maxPp": 35,
+              "ppUps": 0
+            }
+          ],
+          "met": null,
+          "personality": null,
+          "language": null,
+          "shiny": false,
+          "gender": null,
+          "hiddenPower": null,
+          "level": 3,
+          "maxHp": 16,
+          "stats": {
+            "hp": 16,
+            "atk": 8,
+            "def": 7,
+            "spa": 7,
+            "spd": 7,
+            "spe": 8
+          }
+        },
+        {
+          "species": {
+            "id": 3,
+            "dex": 32,
+            "name": "NIDORAN♂"
+          },
+          "nickname": "NIDORAN♂",
+          "ot": {
+            "name": "BCDE",
+            "id": 5026,
+            "secretId": null,
+            "gender": null
+          },
+          "isEgg": false,
+          "eggCycles": null,
+          "experience": 57,
+          "friendship": null,
+          "types": ["poison"],
+          "hp": 15,
+          "ivs": {
+            "hp": 2,
+            "atk": 12,
+            "def": 10,
+            "spa": 8,
+            "spd": 8,
+            "spe": 7
+          },
+          "evs": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "status": "none",
+          "ability": null,
+          "heldItem": null,
+          "nature": null,
+          "ball": null,
+          "pokerus": null,
+          "moves": [
+            {
+              "id": 43,
+              "name": "LEER",
+              "type": "normal",
+              "pp": 30,
+              "maxPp": 30,
+              "ppUps": 0
+            },
+            {
+              "id": 33,
+              "name": "TACKLE",
+              "type": "normal",
+              "pp": 35,
+              "maxPp": 35,
+              "ppUps": 0
+            }
+          ],
+          "met": null,
+          "personality": null,
+          "language": null,
+          "shiny": false,
+          "gender": null,
+          "hiddenPower": null,
+          "level": 3,
+          "maxHp": 15,
+          "stats": {
+            "hp": 15,
+            "atk": 9,
+            "def": 8,
+            "spa": 7,
+            "spd": 7,
+            "spe": 8
+          }
+        },
+        {
+          "species": {
+            "id": 5,
+            "dex": 21,
+            "name": "SPEAROW"
+          },
+          "nickname": "SPEAROW",
+          "ot": {
+            "name": "BCDE",
+            "id": 5026,
+            "secretId": null,
+            "gender": null
+          },
+          "isEgg": false,
+          "eggCycles": null,
+          "experience": 27,
+          "friendship": null,
+          "types": ["normal", "flying"],
+          "hp": 16,
+          "ivs": {
+            "hp": 15,
+            "atk": 5,
+            "def": 3,
+            "spa": 3,
+            "spd": 3,
+            "spe": 13
+          },
+          "evs": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "status": "none",
+          "ability": null,
+          "heldItem": null,
+          "nature": null,
+          "ball": null,
+          "pokerus": null,
+          "moves": [
+            {
+              "id": 64,
+              "name": "PECK",
+              "type": "flying",
+              "pp": 35,
+              "maxPp": 35,
+              "ppUps": 0
+            },
+            {
+              "id": 45,
+              "name": "GROWL",
+              "type": "normal",
+              "pp": 40,
+              "maxPp": 40,
+              "ppUps": 0
+            }
+          ],
+          "met": null,
+          "personality": null,
+          "language": null,
+          "shiny": false,
+          "gender": null,
+          "hiddenPower": null,
+          "level": 3,
+          "maxHp": 16,
+          "stats": {
+            "hp": 16,
+            "atk": 8,
+            "def": 6,
+            "spa": 7,
+            "spd": 7,
+            "spe": 9
+          }
+        },
+        {
+          "species": {
+            "id": 165,
+            "dex": 19,
+            "name": "RATTATA"
+          },
+          "nickname": "RATTATA",
+          "ot": {
+            "name": "BCDE",
+            "id": 5026,
+            "secretId": null,
+            "gender": null
+          },
+          "isEgg": false,
+          "eggCycles": null,
+          "experience": 8,
+          "friendship": null,
+          "types": ["normal"],
+          "hp": 13,
+          "ivs": {
+            "hp": 9,
+            "atk": 9,
+            "def": 4,
+            "spa": 1,
+            "spd": 1,
+            "spe": 0
+          },
+          "evs": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "status": "none",
+          "ability": null,
+          "heldItem": null,
+          "nature": null,
+          "ball": null,
+          "pokerus": null,
+          "moves": [
+            {
+              "id": 33,
+              "name": "TACKLE",
+              "type": "normal",
+              "pp": 35,
+              "maxPp": 35,
+              "ppUps": 0
+            },
+            {
+              "id": 39,
+              "name": "TAIL WHIP",
+              "type": "normal",
+              "pp": 30,
+              "maxPp": 30,
+              "ppUps": 0
+            }
+          ],
+          "met": null,
+          "personality": null,
+          "language": null,
+          "shiny": false,
+          "gender": null,
+          "hiddenPower": null,
+          "level": 2,
+          "maxHp": 13,
+          "stats": {
+            "hp": 13,
+            "atk": 7,
+            "def": 6,
+            "spa": 6,
+            "spd": 6,
+            "spe": 7
+          }
+        }
+      ]
+    },
+    "player": {
+      "name": "BCDE",
+      "trainerId": 5026,
+      "secretId": null,
+      "money": 1500,
+      "badges": [
+        {
+          "id": 0,
+          "name": "Boulder",
+          "obtained": false
+        },
+        {
+          "id": 1,
+          "name": "Cascade",
+          "obtained": false
+        },
+        {
+          "id": 2,
+          "name": "Thunder",
+          "obtained": false
+        },
+        {
+          "id": 3,
+          "name": "Rainbow",
+          "obtained": false
+        },
+        {
+          "id": 4,
+          "name": "Soul",
+          "obtained": false
+        },
+        {
+          "id": 5,
+          "name": "Marsh",
+          "obtained": false
+        },
+        {
+          "id": 6,
+          "name": "Volcano",
+          "obtained": false
+        },
+        {
+          "id": 7,
+          "name": "Earth",
+          "obtained": false
+        }
+      ],
+      "location": {
+        "mapGroup": null,
+        "mapNumber": 1,
+        "x": 19,
+        "y": 26,
+        "section": {
+          "id": 1,
+          "name": "VIRIDIAN CITY"
+        }
+      },
+      "playTime": {
+        "hours": 3,
+        "minutes": 32,
+        "seconds": 34,
+        "frames": 55
+      }
+    },
+    "bag": {
+      "pockets": [
+        {
+          "id": "items",
+          "capacity": 20,
+          "items": [
+            {
+              "item": {
+                "id": 11,
+                "name": "ANTIDOTE"
+              },
+              "quantity": 1
+            },
+            {
+              "item": {
+                "id": 4,
+                "name": "POKé BALL"
+              },
+              "quantity": 1
+            }
+          ]
+        }
+      ]
+    },
+    "boxes": {
+      "currentBox": 0,
+      "boxes": [
+        {
+          "index": 0,
+          "name": null,
+          "wallpaper": null,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 1,
+          "name": null,
+          "wallpaper": null,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 2,
+          "name": null,
+          "wallpaper": null,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 3,
+          "name": null,
+          "wallpaper": null,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 4,
+          "name": null,
+          "wallpaper": null,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 5,
+          "name": null,
+          "wallpaper": null,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 6,
+          "name": null,
+          "wallpaper": null,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 7,
+          "name": null,
+          "wallpaper": null,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 8,
+          "name": null,
+          "wallpaper": null,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 9,
+          "name": null,
+          "wallpaper": null,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 10,
+          "name": null,
+          "wallpaper": null,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 11,
+          "name": null,
+          "wallpaper": null,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        }
+      ]
+    },
+    "battle": {
+      "active": false,
+      "lastBattle": null
+    }
+  },
+  "verified": ["bag.pockets"]
+}

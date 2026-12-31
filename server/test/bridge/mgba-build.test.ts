@@ -194,6 +194,41 @@ describe("the generated mgba.lua", () => {
     }
   });
 
+  test("reads Game Boy cartridge RAM from a save state, since the game has it switched off", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "pmr-mgba-"));
+    try {
+      const path = join(dir, "mgba.lua");
+      await writeFile(path, await buildBridge("mgba", SETTINGS));
+      const read = encodeFrame(
+        3,
+        1,
+        encodeReadBody([{ domain: "sram", offset: 0x4000, length: 8 }]),
+      );
+      const proc = Bun.spawn(
+        [LUA, STUB, path, Buffer.from(read).toString("hex")],
+        {
+          stdout: "pipe",
+          stderr: "pipe",
+          env: { ...process.env, STUB_GAME: "gb" },
+        },
+      );
+      const out = await new Response(proc.stdout).text();
+      expect(await proc.exited).toBe(0);
+
+      const decoder = new FrameDecoder();
+      const data = out
+        .split("\n")
+        .filter((l) => l.startsWith("send "))
+        .flatMap((l) => decoder.push(Buffer.from(l.slice(5), "hex")).frames)
+        .find((f) => f.id === 1);
+      expect(Array.from(data?.body ?? [])).toEqual(
+        Array.from({ length: 8 }, (_, i) => ((0x4000 + i) * 7 + 6) % 256),
+      );
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
   test("a bind that fails is retried every 2 s, and reported with the setting that controls the port", async () => {
     const dir = await mkdtemp(join(tmpdir(), "pmr-mgba-"));
     try {

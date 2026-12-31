@@ -445,6 +445,7 @@ const GEN1_ADDRESSES = [
  * and the Game Boy hardware database) and are still to be checked against the owner's ROMs.
  */
 function gen1(build: {
+  readonly fixture?: "full";
   readonly id: string;
   readonly name: string;
   readonly artVersion: "red-blue" | "yellow";
@@ -468,7 +469,7 @@ function gen1(build: {
     name: build.name,
     dataFormat: "gen1",
     artVersion: build.artVersion,
-    fixture: "none",
+    fixture: build.fixture ?? "none",
     source: {
       repo: build.repo,
       commit: pins.symbols,
@@ -560,11 +561,11 @@ const GEN2_ADDRESSES = [
 ] as const;
 
 /**
- * One US Gen 2 build. The header checksums are hand-written from Data Crystal (Gold and Crystal 1.0)
- * and a GBAtemp header dump (Crystal 1.1), and are still to be checked against the owner's ROMs.
- * Silver has no header block, because no public source gives its global checksum.
+ * One US Gen 2 build. The header checksums are hand-written. Gold, Silver and Crystal 1.1 match the
+ * owner's ROMs. Crystal 1.0 comes from Data Crystal and no ROM has confirmed it.
  */
 function gen2(build: {
+  readonly fixture?: "full";
   readonly id: string;
   readonly name: string;
   readonly artVersion: "gold" | "silver" | "crystal";
@@ -588,7 +589,7 @@ function gen2(build: {
     name: build.name,
     dataFormat: "gen2",
     artVersion: build.artVersion,
-    fixture: "none",
+    fixture: build.fixture ?? "none",
     source: {
       repo: pins.repo,
       commit: pins.symbols,
@@ -619,6 +620,11 @@ export const gbDefinitions: readonly GbProfileDefinition[] = [
     name: "Pok\u00e9mon Silver (US)",
     artVersion: "silver",
     rom: "pokesilver.gbc",
+    header: {
+      title: "POKEMON_SLVAAXE",
+      maskRomVersion: 0,
+      globalChecksum: 0x0dae,
+    },
   }),
   gen2({
     id: "crystal-us-1.0",
@@ -634,6 +640,7 @@ export const gbDefinitions: readonly GbProfileDefinition[] = [
   gen2({
     id: "crystal-us-1.1",
     name: "Pok\u00e9mon Crystal (US 1.1)",
+    fixture: "full",
     artVersion: "crystal",
     rom: "pokecrystal11.gbc",
     header: {
@@ -645,6 +652,7 @@ export const gbDefinitions: readonly GbProfileDefinition[] = [
   gen1({
     id: "red-us-1.0",
     name: "Pok\u00e9mon Red (US)",
+    fixture: "full",
     artVersion: "red-blue",
     repo: "pret/pokered",
     rom: "pokered.gbc",

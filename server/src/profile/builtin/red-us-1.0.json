@@ -67,7 +67,7 @@
       "globalChecksum": 37350
     }
   },
-  "fixture": "none",
+  "fixture": "full",
   "provenance": {
     "kind": "pret",
     "repo": "pret/pokered",

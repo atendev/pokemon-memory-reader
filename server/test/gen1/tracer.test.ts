@@ -10,7 +10,6 @@ import {
 } from "@pokemon-memory-reader/api/schemas";
 import { createBridgeAdapter } from "../../src/adapter/bridge/adapter";
 import { systemClock } from "../../src/clock";
-import { SUPPORTED } from "../../src/format/support";
 import { silentLog } from "../../src/log";
 import { startServer } from "../../src/server";
 import { FakeBridge } from "../bridge/fake-bridge";
@@ -146,15 +145,6 @@ test("with 8 KB of SRAM only the boxes it holds are readable", async () => {
   expect(boxes.filter((box) => box.readable).map((box) => box.index)).toEqual([
     1,
   ]);
-});
-
-test("Gen 1 is unsupported until real captures lift it", async () => {
-  const { get } = await start(redMemory(), { supported: SUPPORTED });
-  for (const path of ["/player", "/bag", "/boxes", "/battle"]) {
-    const response = await get(path);
-    expect(response.status).toBe(503);
-    expect(ErrorBody.parse(response.body).error.code).toBe("unsupported");
-  }
 });
 
 test("a bag that doesn't decode gives no_data", async () => {

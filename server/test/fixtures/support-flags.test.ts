@@ -15,8 +15,8 @@ const profile = loadProfiles({ builtin: [emerald], user: [] }).registry.get(
 if (profile === undefined) throw new Error("emerald-us-1.0 isn't built in");
 
 describe("the supported flag on the game binding", () => {
-  test("only Gen 3 ships supported", () => {
-    expect(SUPPORTED).toEqual({ ...NONE_SUPPORTED, gen3: true });
+  test("every format ships supported", () => {
+    expect(SUPPORTED).toEqual(ALL_SUPPORTED);
     expect(bindGame(profile).supported).toBe(true);
   });
 

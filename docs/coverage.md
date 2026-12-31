@@ -8,10 +8,10 @@ A data format's `supported` flag may be true only when every primary revision ha
 
 | Data format | Supported | Primary revisions | Tier 1 present |
 | --- | --- | --- | --- |
-| gen1 | no | red-us-1.0 | red-us-1.0 0/8 |
-| gen2 | no | crystal-us-1.1 | crystal-us-1.1 0/8 |
+| gen1 | yes | red-us-1.0 | red-us-1.0 8/8 |
+| gen2 | yes | crystal-us-1.1 | crystal-us-1.1 8/8 |
 | gen3 | yes | emerald-us-1.0, firered-us-1.0, ruby-us-1.1 | emerald-us-1.0 8/8, firered-us-1.0 8/8, ruby-us-1.1 8/8 |
-| cfru | no | radical-red-4.1 | radical-red-4.1 0/8 |
+| cfru | yes | radical-red-4.1 | radical-red-4.1 8/8 |
 
 ## Required states
 
@@ -50,15 +50,15 @@ Tier 1 states must exist for every primary revision of a supported format. Tier 
 | --- | --- | --- | --- |
 | blue-us-1.0 | gen1 | none | 0 |
 | crystal-us-1.0 | gen2 | none | 0 |
-| crystal-us-1.1 | gen2 | none | 0 |
+| crystal-us-1.1 | gen2 | full | 9 |
 | emerald-us-1.0 | gen3 | full | 12 |
 | firered-us-1.0 | gen3 | full | 9 |
 | firered-us-1.1 | gen3 | none | 0 |
 | gold-us-1.0 | gen2 | none | 0 |
 | leafgreen-us-1.0 | gen3 | none | 0 |
 | leafgreen-us-1.1 | gen3 | none | 0 |
-| radical-red-4.1 | cfru | none | 0 |
-| red-us-1.0 | gen1 | none | 0 |
+| radical-red-4.1 | cfru | full | 9 |
+| red-us-1.0 | gen1 | full | 9 |
 | ruby-us-1.0 | gen3 | none | 0 |
 | ruby-us-1.1 | gen3 | full | 9 |
 | ruby-us-1.2 | gen3 | none | 0 |
@@ -72,13 +72,10 @@ Tier 1 states must exist for every primary revision of a supported format. Tier 
 
 - blue-us-1.0
 - crystal-us-1.0
-- crystal-us-1.1
 - firered-us-1.1
 - gold-us-1.0
 - leafgreen-us-1.0
 - leafgreen-us-1.1
-- radical-red-4.1
-- red-us-1.0
 - ruby-us-1.0
 - ruby-us-1.2
 - sapphire-us-1.0
@@ -90,7 +87,6 @@ Tier 1 states must exist for every primary revision of a supported format. Tier 
 ## Tier 2 gaps
 
 - crystal-us-1.1/battle-intro-invalid-frame
-- crystal-us-1.1/box-switch-unsaved
 - crystal-us-1.1/egg
 - crystal-us-1.1/proves-battle-result-caught
 - crystal-us-1.1/proves-battle-result-drew
@@ -112,13 +108,11 @@ Tier 1 states must exist for every primary revision of a supported format. Tier 
 - firered-us-1.0/trainer-double-battle
 - radical-red-4.1/battle-intro-invalid-frame
 - radical-red-4.1/egg
-- radical-red-4.1/proves-cfru-box-leveling
 - radical-red-4.1/proves-double-battle-partner
 - radical-red-4.1/proves-partner-in-party-memory
 - radical-red-4.1/proves-turn-counter
 - radical-red-4.1/trainer-double-battle
 - red-us-1.0/battle-intro-invalid-frame
-- red-us-1.0/box-switch-unsaved
 - red-us-1.0/proves-battle-result-caught
 - red-us-1.0/proves-battle-result-drew
 - red-us-1.0/proves-battle-result-lost

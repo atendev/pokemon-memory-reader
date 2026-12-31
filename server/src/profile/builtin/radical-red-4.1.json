@@ -66,5 +66,6 @@
     "classNames": { "base": "0x0823e558", "count": 107 },
     "money": { "base": "0x0824f220", "count": 210 }
   },
-  "fixture": "none"
+  "fixture": "full",
+  "features": { "boxes": true }
 }

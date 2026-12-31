@@ -10,10 +10,10 @@ export type SupportFlags = Readonly<Record<DataFormatId, boolean>>;
  * its resources answer 503 `unsupported`.
  */
 export const SUPPORTED: SupportFlags = {
-  gen1: false,
-  gen2: false,
+  gen1: true,
+  gen2: true,
   gen3: true,
-  cfru: false,
+  cfru: true,
 };
 
 /**

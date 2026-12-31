@@ -86,7 +86,7 @@
       "globalChecksum": 6354
     }
   },
-  "fixture": "none",
+  "fixture": "full",
   "provenance": {
     "kind": "pret",
     "repo": "pret/pokecrystal",
