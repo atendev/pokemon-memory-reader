@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { browserStorage } from "./battle";
+import { browserStorage } from "./storage";
 
 export const SHOW_EGG_SPECIES_KEY = "pmr.showEggSpecies";
 

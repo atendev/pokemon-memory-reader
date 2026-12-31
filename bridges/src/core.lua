@@ -5,7 +5,8 @@
 --   shim.info()          -> { bridge = "mgba"|"bizhawk", build = string, emulator = { name = string, version = string|nil } }
 --   shim.game()          -> nil with no ROM, else { platform = "gb"|"gba"|"other", romName, crc32, sha1, domains = { [name] = size } }.
 --                           Must return the same table until the game changes: the core compares by reference first.
---   shim.read(domain, offset, length) -> string of exactly `length` bytes
+--   shim.read(domain, offset, length, request) -> string of exactly `length` bytes. `request` is one
+--                         empty table per READ, shared by its ranges, for a shim to cache in.
 --   shim.bind_hint       -> optional text naming the port and the setting that controls it, for the bind log
 --   shim.bind()          -> server, or nil and an error text
 --   shim.clock()         -> seconds, any epoch
@@ -271,8 +272,9 @@ function Bridge:handle_read(body)
     range.name = name
   end
   local parts = {}
+  local request = {}
   for i, range in ipairs(ranges) do
-    local bytes = self.shim.read(range.name, range.offset, range.length)
+    local bytes = self.shim.read(range.name, range.offset, range.length, request)
     if type(bytes) ~= "string" or #bytes ~= range.length then
       error("shim read of " .. range.name .. " returned the wrong length")
     end

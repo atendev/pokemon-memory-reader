@@ -61,13 +61,8 @@ export function HpBar({ mon }: { mon: HpFields }) {
   );
 }
 
-export function PartyCard({
-  mon,
-  showEggSpecies = false,
-}: {
-  mon: Pokemon;
-  showEggSpecies?: boolean;
-}) {
+export function PartyCard({ mon }: { mon: Pokemon }) {
+  const [showEggSpecies] = useShowEggSpecies();
   const title = cardTitle(mon);
   const secret = mon.isEgg && !showEggSpecies;
   const showSpecies = mon.isEgg ? showEggSpecies : mon.nickname !== null;
@@ -132,7 +127,6 @@ function EmptySlot({ slot }: { slot: number }) {
 }
 
 export function PartyScreen({ party }: { party: Loaded<Party> }) {
-  const [showEggSpecies] = useShowEggSpecies();
   if (party.kind === "loading") {
     return (
       <section aria-labelledby="party-title">
@@ -168,7 +162,7 @@ export function PartyScreen({ party }: { party: Loaded<Party> }) {
             <EmptySlot key={index} slot={index + 1} />
           ) : (
             // biome-ignore lint/suspicious/noArrayIndexKey: slots are positional
-            <PartyCard key={index} mon={mon} showEggSpecies={showEggSpecies} />
+            <PartyCard key={index} mon={mon} />
           ),
         )}
       </ul>

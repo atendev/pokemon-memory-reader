@@ -141,10 +141,12 @@ describe("an egg with the setting on", () => {
   }
 
   test("shows the ability on the card", () => {
-    const html = renderToStaticMarkup(
-      <ul>
-        <PartyCard mon={mon(EGG)} showEggSpecies />
-      </ul>,
+    const html = withSaved(ON, () =>
+      renderToStaticMarkup(
+        <ul>
+          <PartyCard mon={mon(EGG)} />
+        </ul>,
+      ),
     );
     expect(html).toContain("Serene Grace");
   });

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { browserStorage } from "./storage";
 
 export const COLLAPSE_KEY = "pmr.sidebarCollapsed";
 
@@ -29,14 +30,6 @@ export function toggleCollapsed(
   const next = !collapsed;
   writeCollapsed(storage, next);
   return next;
-}
-
-function browserStorage(): Storage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
 }
 
 /** The sidebar's collapsed state, restored from `localStorage` on load and saved on every toggle. */

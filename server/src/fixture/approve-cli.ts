@@ -7,6 +7,7 @@ import { parseGolden, parseSequenceGolden } from "./golden";
 import {
   anonymizedProblems,
   compileRules,
+  hackRomFieldsFor,
   narrowToFixture,
   PLAIN_ANONYMIZED_RULES,
   romDependentProblems,
@@ -88,7 +89,7 @@ async function approve(request: Request, deps: ApproveDeps): Promise<void> {
   let { verified } = request;
   const narrow = (resources: unknown, prefix = "") => {
     const narrowed = verified.flatMap((path) =>
-      narrowToFixture(path, resources, romFields, prefix),
+      narrowToFixture(path, resources, hackFields, prefix),
     );
     if (narrowed.join() !== verified.join())
       deps.print(
@@ -128,7 +129,9 @@ async function approve(request: Request, deps: ApproveDeps): Promise<void> {
     throw new Refusal(`The draft has no ${files.source} beside it.`);
 
   const text = await Bun.file(files.draft).text();
-  const romFields = romFieldsFor(fixtureProfiles().get(profileId));
+  const profile = fixtureProfiles().get(profileId);
+  const romFields = romFieldsFor(profile);
+  const hackFields = hackRomFieldsFor(profile);
   const problems: string[] = [];
   let anonymized: boolean;
   let golden: unknown;

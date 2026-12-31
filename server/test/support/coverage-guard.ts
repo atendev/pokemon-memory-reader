@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { ResourceMap } from "@pokemon-memory-reader/api/types";
 import { fixtureProfiles } from "../../src/fixture/decode";
 import {
+  hackRomFieldsFor,
   narrowToFixture,
   romFieldsFor,
   sequenceVerifiedProblems,
@@ -214,10 +215,10 @@ export function checkCoverage(inputs: CoverageInputs): CoverageReport {
         : found.verified,
     );
     const where = found.form === "sequence" ? " on any frame" : "";
-    const romFields = romFieldsFor(fixtureProfiles().get(id));
+    const hackFields = hackRomFieldsFor(fixtureProfiles().get(id));
     const held = (field: string) =>
       found.resources.some((resources) => {
-        const parts = narrowToFixture(field, resources, romFields);
+        const parts = narrowToFixture(field, resources, hackFields);
         return parts.length > 0 && parts.every((path) => have.has(path));
       });
     return state.verifies
