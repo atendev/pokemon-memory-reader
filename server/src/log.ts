@@ -22,10 +22,20 @@ function describe(data: object | undefined): string {
   return parts.length === 0 ? "" : ` (${parts.join(", ")})`;
 }
 
+/**
+ * Control characters shown as `\uXXXX`. An emulator picks some of the logged text, and a terminal
+ * would act on an escape code or let a line break forge a log line.
+ */
+const visible = (line: string): string =>
+  line.replace(
+    /\p{Cc}/gu,
+    (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
+
 /** Logs to stderr. Debug lines show only with `--debug` (spec §9.3). */
 export function consoleLog(debug: boolean): Log {
   const write = (level: string, message: string, data?: object) =>
-    console.error(`[${level}] ${message}${describe(data)}`);
+    console.error(visible(`[${level}] ${message}${describe(data)}`));
   return {
     debug: (message, data) => {
       if (debug) write("debug", message, data);

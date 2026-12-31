@@ -83,14 +83,19 @@ afterEach(async () => {
   await rm(folder, { recursive: true, force: true });
 });
 
-async function setup(first: GameInfo | null, picks?: PickStore, revision = 0) {
+async function setup(
+  first: GameInfo | null,
+  picks?: PickStore,
+  revision = 0,
+  profiles = registry,
+) {
   const adapter = new Rom(first);
   adapter.memory.rom[0xbc] = revision;
   const store = picks ?? (await openPickStore(file, silentLog));
   const loop = createReadLoop({
     supported: ALL_SUPPORTED,
     adapter,
-    registry,
+    registry: profiles,
     pollHz: 20,
     clock: new ManualClock(),
     log: silentLog,
@@ -357,6 +362,41 @@ describe("the candidates list", () => {
     });
     const other = await setup(game({ platform: "other" }));
     expect((await other.loop.pickList()).candidates).toEqual([]);
+  });
+
+  test("a ROM that keeps changing gives an empty list instead of no answer", async () => {
+    // Enough profiles that the signatures take three reads.
+    const many = loadProfiles({
+      builtin: Array.from({ length: 60 }, (_, i) => ({
+        ...emerald,
+        id: `hack-${i}`,
+        identify: {
+          ...emerald.identify,
+          sha1: [i.toString(16).padStart(40, "0")],
+          crc32: [i.toString(16).padStart(8, "0")],
+        },
+      })),
+      user: [],
+    }).registry;
+    const { loop, adapter } = await setup(game(), undefined, 7, many);
+    const read = adapter.read.bind(adapter);
+    let signatureReads = 0;
+    adapter.read = async (ranges) => {
+      // Changed on the first read, the new ROM is identified before the last one is done.
+      if (
+        ranges.length > 10 &&
+        signatureReads++ % 3 === 0 &&
+        signatureReads < 90
+      )
+        adapter.load(game());
+      return read(ranges);
+    };
+    expect(await loop.pickList()).toEqual({
+      romKey: null,
+      current: null,
+      candidates: [],
+    });
+    expect(signatureReads).toBeLessThan(15);
   });
 
   test("a GB ROM gets no GBA profile", async () => {

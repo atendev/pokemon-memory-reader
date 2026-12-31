@@ -26,7 +26,8 @@ export type StatusReply =
  * reply, including a `GET_STATUS ` line that doesn't parse.
  */
 export function parseStatus(text: string): StatusReply | null {
-  const line = text.replace(/[\r\n]+$/, "");
+  // The lookbehind stops a long run of line breaks from being searched again from each one.
+  const line = text.replace(/(?<![\r\n])[\r\n]+$/, "");
   if (line === "GET_STATUS CONTENTLESS") return { kind: "contentless" };
   if (line === "GET_STATUS ERROR") return { kind: "error" };
   const match = /^GET_STATUS (PLAYING|PAUSED) ([^,]*),(.*)$/s.exec(line);

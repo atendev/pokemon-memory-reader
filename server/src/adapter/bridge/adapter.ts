@@ -40,6 +40,8 @@ const DEFAULT_HELLO_TIMEOUT_MS = 3000;
 const DEFAULT_BASE_BACKOFF_MS = 500;
 const DEFAULT_MAX_BACKOFF_MS = 5000;
 const ERROR_LOG_INTERVAL_MS = 60_000;
+/** Loading another ROM is worth a line each time, but a bridge can send game messages without end. */
+const GAME_LOG_INTERVAL_MS = 1000;
 const KEEPALIVE_DELAY_MS = 10_000;
 /** The bridge gives a silent client's place to a newcomer after 10 s, so an idle one must speak (spec §4.8). */
 const PING_INTERVAL_MS = 2000;
@@ -112,6 +114,7 @@ export function createBridgeAdapter(
   let cancelRetry: (() => void) | null = null;
   let backoffMs = baseBackoffMs;
   const lastErrorLog = new Map<string, number>();
+  let lastGameLog = Number.NEGATIVE_INFINITY;
 
   function update(change: Partial<AdapterState>): void {
     const next = { ...state, ...change };
@@ -418,7 +421,10 @@ export function createBridgeAdapter(
         onError(connection, frame);
         return;
       case FRAME_KIND.HELLO:
-        log.warn("a second hello arrived on an open connection");
+        logLimited(
+          "second_hello",
+          "a second hello arrived on an open connection",
+        );
         return;
       default:
         // READ never goes bridge to program.
@@ -438,7 +444,10 @@ export function createBridgeAdapter(
     const game: GameBody | null | undefined =
       value === undefined ? undefined : parseGame(value);
     if (game === undefined) {
-      log.warn("the bridge sent a game message that failed validation");
+      logLimited(
+        "bad_game",
+        "the bridge sent a game message that failed validation",
+      );
       update({ problem: "bridge_error" });
       return;
     }
@@ -458,10 +467,13 @@ export function createBridgeAdapter(
             romName: game.romName,
             domains: game.domains,
           };
-    log.info("game message", {
-      romName: game?.romName ?? null,
-      crc32: game?.crc32 ?? null,
-    });
+    if (clock.now() - lastGameLog >= GAME_LOG_INTERVAL_MS) {
+      lastGameLog = clock.now();
+      log.info("game message", {
+        romName: game?.romName ?? null,
+        crc32: game?.crc32 ?? null,
+      });
+    }
     update({
       game: info,
       gameEpoch: state.gameEpoch + 1,
@@ -475,9 +487,12 @@ export function createBridgeAdapter(
       inflight.connection !== connection ||
       inflight.id !== frame.id
     ) {
-      log.warn("dropped a DATA reply that matches no pending request", {
-        id: frame.id,
-      });
+      logLimited(
+        "unmatched_data",
+        "dropped a DATA reply that matches no pending request",
+        "warn",
+        { id: frame.id },
+      );
       return;
     }
     const pending = inflight;
@@ -487,10 +502,12 @@ export function createBridgeAdapter(
     pending.settled = true;
     const expected = pending.lengths.reduce((sum, n) => sum + n, 0);
     if (frame.body.length !== expected) {
-      log.warn("dropped a DATA reply of the wrong length", {
-        expected,
-        got: frame.body.length,
-      });
+      logLimited(
+        "wrong_length",
+        "dropped a DATA reply of the wrong length",
+        "warn",
+        { expected, got: frame.body.length },
+      );
       pending.settle({ kind: "failed", reason: "dropped" });
       return;
     }

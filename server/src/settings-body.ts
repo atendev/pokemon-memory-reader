@@ -34,11 +34,11 @@ export async function folderSize(path: string): Promise<number> {
 
 /**
  * The `GET /settings` body (spec §9.5, amendment 021 items 12 and 13). `paths` is null unless the
- * peer is loopback, since they can expose the OS user name. The icon cache size is for everyone.
+ * request is local (`checkLocal`), since they can expose the OS user name. The icon cache size is for everyone.
  */
 export async function settingsBody(
   config: Config,
-  who: { readonly loopback: boolean },
+  who: { readonly local: boolean },
 ): Promise<SettingsBody> {
   const applied = config.applied();
   const saved = config.saved();
@@ -56,7 +56,7 @@ export async function settingsBody(
   return {
     settings: entries,
     saves: { writable: config.writable, refusal: config.file.refusal },
-    paths: who.loopback
+    paths: who.local
       ? {
           dataFolder: paths.dataFolder,
           configFile: paths.configFile,

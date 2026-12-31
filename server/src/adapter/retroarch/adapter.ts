@@ -89,6 +89,8 @@ export function createRetroArchAdapter(
   let shutDown = false;
   let socket: UdpSocket | null = null;
   let socketOpening = false;
+  /** A send on this socket threw, so the next probe opens a new one. */
+  let socketFailed = false;
   let reading = false;
   let backoffMs = baseBackoffMs;
   let cancelRetry: (() => void) | null = null;
@@ -103,6 +105,7 @@ export function createRetroArchAdapter(
   /** The header bytes at the last ROM check. undefined until the first check reads them. */
   let headerKey: string | undefined;
   let badStatusLogged = false;
+  let unreachableLogged = false;
   let shortLogged = false;
   let lastMiss: ProbeMiss | null = null;
 
@@ -164,6 +167,11 @@ export function createRetroArchAdapter(
   }
 
   async function ensureSocket(): Promise<UdpSocket | null> {
+    if (socketFailed) {
+      socket?.close();
+      socket = null;
+      socketFailed = false;
+    }
     if (socket !== null) return socket;
     if (socketOpening) return null;
     socketOpening = true;
@@ -190,7 +198,7 @@ export function createRetroArchAdapter(
       };
       return socket;
     } catch (error) {
-      log.warn("the RetroArch socket failed to open", { error });
+      logUnreachable(error);
       return null;
     } finally {
       socketOpening = false;
@@ -233,6 +241,7 @@ export function createRetroArchAdapter(
     lastMiss = null;
     phase = "up";
     badStatusLogged = false;
+    unreachableLogged = false;
     shortLogged = false;
     statusKey = keyOf(reply);
     headerKey = undefined;
@@ -286,8 +295,25 @@ export function createRetroArchAdapter(
 
   // --- sending and receiving ---
 
+  /**
+   * A send throws when this machine loses its route to RetroArch. That counts as no reply: the
+   * timeouts end the read or the connection. The socket keeps the address it opened with, which
+   * may never come back, so the next probe replaces it.
+   */
   function send(text: string): void {
-    socket?.send(text);
+    try {
+      socket?.send(text);
+    } catch (error) {
+      logUnreachable(error);
+      socketFailed = true;
+    }
+  }
+
+  /** Once per outage, since every probe fails the same way until the network is back. */
+  function logUnreachable(error: unknown): void {
+    if (unreachableLogged) return;
+    unreachableLogged = true;
+    log.warn("RetroArch can't be reached", { error });
   }
 
   function sendStatus(): void {

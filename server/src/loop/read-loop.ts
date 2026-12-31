@@ -232,6 +232,7 @@ const BOXES_MIN_INTERVAL_MS = 1000;
 const BOX_TIMEOUT_MS = 1000;
 /** How long a GET waits for the read it triggered before it falls back to the stale cache (spec §8.3). */
 const BOX_GET_WAIT_MS = 2250;
+const PICK_LIST_TRIES = 3;
 
 /** An out-of-range integer clamps to 5-60 and anything else falls back to 20, each with a warning (spec §8.1, §9.2). */
 export function normalizePollHz(value: unknown, log: Log): number {
@@ -1227,7 +1228,8 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
     };
   }
 
-  async function pickList(): Promise<ManualPicksBody> {
+  /** The game can change while the signatures are read, and a bad bridge can change it without end. */
+  async function pickList(tries = PICK_LIST_TRIES): Promise<ManualPicksBody> {
     const current = session;
     const game = adapter.state.game;
     const found = current.identification;
@@ -1272,7 +1274,7 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
     // A read that gave nothing is tried again by the next call.
     if (!signatures.complete && current.signatures === run)
       current.signatures = null;
-    if (current !== session) return pickList();
+    if (current !== session) return tries > 1 ? pickList(tries - 1) : empty;
     return body(
       candidateRows(profiles, game, found.header, registry, signatures.results),
     );
@@ -1310,7 +1312,7 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
     retain,
     rawRead,
     pick,
-    pickList,
+    pickList: () => pickList(),
     forget,
     /** Takes effect from the next tick (spec §9.4). */
     setPollHz(hz) {

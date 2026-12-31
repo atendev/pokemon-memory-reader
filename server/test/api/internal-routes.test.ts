@@ -56,6 +56,7 @@ const PORT = 7425;
 const HOST = `127.0.0.1:${PORT}`;
 const loopback = { requestIP: () => ({ address: "127.0.0.1" }) };
 const lan = { requestIP: () => ({ address: "192.168.1.20" }) };
+const fromHere = { headers: { Host: HOST } };
 
 let root: string;
 beforeEach(async () => {
@@ -425,7 +426,7 @@ test("the public API keeps its open CORS header", async () => {
 test("GET /settings fills paths for loopback and nulls them for a LAN reader", async () => {
   const app = await everything();
   const near = settingsBody.parse(
-    await (await app.request("/settings", {}, loopback)).json(),
+    await (await app.request("/settings", fromHere, loopback)).json(),
   );
   expect(near.paths).toEqual({
     dataFolder: root,
@@ -436,7 +437,7 @@ test("GET /settings fills paths for loopback and nulls them for a LAN reader", a
     iconCache: join(root, "icon-cache"),
   });
   const far = settingsBody.parse(
-    await (await app.request("/settings", {}, lan)).json(),
+    await (await app.request("/settings", fromHere, lan)).json(),
   );
   expect(far.paths).toBeNull();
   expect(far.iconCache.bytes).toBe(0);
@@ -446,9 +447,20 @@ test("GET /settings fills paths for loopback and nulls them for a LAN reader", a
 test("GET /settings with no peer address counts as a LAN reader", async () => {
   const app = await everything();
   const body = settingsBody.parse(
-    await (await app.request("/settings")).json(),
+    await (await app.request("/settings", fromHere)).json(),
   );
   expect(body.paths).toBeNull();
+});
+
+// A page whose domain is rebound to 127.0.0.1 is same-origin and has a loopback peer. Its Host gives it away.
+test("GET /settings gives no paths to a page on another domain that reaches this machine", async () => {
+  const app = await everything();
+  const response = await app.request(
+    "/settings",
+    { headers: { Host: `evil.example:${PORT}` } },
+    loopback,
+  );
+  expect(settingsBody.parse(await response.json()).paths).toBeNull();
 });
 
 test("GET /settings reports the icon cache size to every peer", async () => {

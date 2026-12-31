@@ -29,6 +29,13 @@ describe("parseStatus", () => {
     );
   });
 
+  test("a datagram full of line breaks is read without stalling the server", () => {
+    const started = performance.now();
+    expect(parseStatus(`${"\n".repeat(65_000)}x`)).toBeNull();
+    // It took 1.7 s when each line break started its own search for the end.
+    expect(performance.now() - started).toBeLessThan(200);
+  });
+
   test("pads the crc32 to 8 digits and turns 0 into no hash", () => {
     const padded = parseStatus("GET_STATUS PLAYING gba,A,crc32=abc");
     expect(padded).toMatchObject({ crc32: "00000abc" });

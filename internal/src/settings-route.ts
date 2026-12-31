@@ -38,7 +38,8 @@ export const settingsPaths = z.object({
 
 /**
  * `GET /settings` and the answer to a saved `PUT` (spec §9.5, amendment 021, item 13).
- * `paths` is null for a peer that isn't loopback, since paths can expose the OS user name.
+ * `paths` is null for a request that isn't from this machine to one of the server's own names,
+ * since paths can expose the OS user name.
  */
 export const settingsBody = z.object({
   settings: z.object({

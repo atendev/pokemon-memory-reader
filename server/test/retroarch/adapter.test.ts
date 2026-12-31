@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { createRetroArchAdapter } from "../../src/adapter/retroarch/adapter";
 import type {
   AdapterMode,
@@ -464,6 +464,71 @@ describe("disconnect", () => {
     await advance(clock, 6000, 250);
     await until(() => adapter.state.connection === "connected");
     expect(adapter.state.game).not.toBeNull();
+  });
+});
+
+describe("a network that goes away", () => {
+  /** Sockets opened before `cut()` throw on every send, and none opens until `restored()`. */
+  function breakableSockets() {
+    const open = Bun.udpSocket.bind(Bun);
+    let networks = 0;
+    let down = false;
+    const spy = spyOn(Bun, "udpSocket").mockImplementation((async (
+      options: Parameters<typeof open>[0],
+    ) => {
+      if (down) throw new Error("ENETUNREACH: network is unreachable, connect");
+      const socket = await open(options);
+      const network = networks;
+      const send = socket.send.bind(socket) as (data: string) => boolean;
+      return Object.assign(socket, {
+        send(data: string) {
+          if (network !== networks)
+            throw new Error("ENETUNREACH: network is unreachable, send");
+          return send(data);
+        },
+      });
+    }) as unknown as typeof Bun.udpSocket);
+    return {
+      cut() {
+        networks++;
+        down = true;
+      },
+      restored() {
+        down = false;
+      },
+      stopFaking: () => spy.mockRestore(),
+    };
+  }
+
+  test("the adapter disconnects, then connects again over a new socket", async () => {
+    const fake = await startFake();
+    const network = breakableSockets();
+    try {
+      const { adapter, clock, lines } = makeAdapter(fake.port);
+      await until(() => adapter.state.connection === "connected");
+      network.cut();
+      expect(
+        await Promise.all([
+          adapter.read([{ domain: "ewram", offset: 0, length: 4 }], 500),
+          advance(clock, 1000),
+        ]),
+      ).toEqual([{ kind: "timeout" }, undefined]);
+      // The 2 s ROM check sends from a timer, where nobody would catch a throw.
+      await advance(clock, 60_000);
+      expect(adapter.state.connection).toBe("disconnected");
+      expect(lines).toEqual([
+        "RetroArch can't be reached",
+        "RetroArch sent no reply for 30 s, so it is disconnected",
+      ]);
+      network.restored();
+      await advance(clock, 5000);
+      await until(
+        () => adapter.state.connection === "connected",
+        "the network",
+      );
+    } finally {
+      network.stopFaking();
+    }
   });
 });
 

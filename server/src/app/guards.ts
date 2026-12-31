@@ -78,19 +78,25 @@ function checkHost(c: Context, allowed: Set<string>): Check {
 }
 
 /**
+ * A request from this machine to this server by one of its own names. A DNS-rebinding page passes
+ * the peer check, and its `Host` is what gives it away.
+ */
+export function checkLocal(c: Context, listening: () => Listening): Check {
+  const peer = checkPeer(c);
+  if (!peer.ok) return peer;
+  const { host, port } = listening();
+  return checkHost(c, hostValues([...LOOPBACK_HOSTS, bracketed(host)], port));
+}
+
+/**
  * The write guard (spec §9.5, amendment 021 item 3): a loopback peer, `Content-Type:
  * application/json` (which forces a preflight no internal route approves), a `Host` on the
  * allowlist with the port, and any `Origin` equal to the server's own.
  */
 export function writeGuard(listening: () => Listening): MiddlewareHandler {
   return async (c, next) => {
-    const peer = checkPeer(c);
-    if (!peer.ok) return internalError(c, "write_forbidden", peer.message);
-    const { host, port } = listening();
-    const allowed = hostValues([...LOOPBACK_HOSTS, bracketed(host)], port);
-    const hostCheck = checkHost(c, allowed);
-    if (!hostCheck.ok)
-      return internalError(c, "write_forbidden", hostCheck.message);
+    const local = checkLocal(c, listening);
+    if (!local.ok) return internalError(c, "write_forbidden", local.message);
     const origin = c.req.header("Origin");
     if (
       origin !== undefined &&

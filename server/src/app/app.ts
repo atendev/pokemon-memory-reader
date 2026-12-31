@@ -24,11 +24,10 @@ import type {
 import { settingsBody } from "../settings-body";
 import type { UpdateChecker } from "../update/check";
 import {
+  checkLocal,
   debugGuard,
   internalError,
-  isLoopbackPeer,
   type Listening,
-  peerAddress,
   writeGuard,
 } from "./guards";
 import { guardOf } from "./route-table";
@@ -204,9 +203,7 @@ export function createApp(deps: {
   if (config) {
     internalRoute("GET", "/settings", async (c) =>
       c.json(
-        await settingsBody(config, {
-          loopback: isLoopbackPeer(peerAddress(c)),
-        }),
+        await settingsBody(config, { local: checkLocal(c, listening).ok }),
       ),
     );
     internalRoute("PUT", "/settings", async (c) => {
@@ -215,8 +212,8 @@ export function createApp(deps: {
       if (!patch.ok) return internalError(c, "invalid_setting", patch.message);
       const saved = await saveSettings(config, patch.patch);
       if (!saved.ok) return internalError(c, saved.code, saved.message);
-      // A write guard passed, so the peer is loopback and may see the paths.
-      return c.json(await settingsBody(config, { loopback: true }));
+      // The write guard passed, so the request is local and may see the paths.
+      return c.json(await settingsBody(config, { local: true }));
     });
   }
 

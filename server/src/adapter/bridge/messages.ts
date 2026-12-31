@@ -45,12 +45,16 @@ export const helloStrict = z.object({
   emulator: z.object({ name: z.string(), version: z.string().nullable() }),
 });
 
+/** A ROM hash of this many hex digits. */
+const hash = (digits: number) =>
+  z.string().regex(new RegExp(`^[0-9a-f]{${digits}}$`, "i"));
+
 const gameStrict = z
   .object({
     platform: z.enum(["gb", "gba", "other"]),
     romName: z.string().nullable(),
-    crc32: z.string().nullable(),
-    sha1: z.string().nullable(),
+    crc32: hash(8).nullable(),
+    sha1: hash(40).nullable(),
     domains: z.record(z.string(), z.number().int().nonnegative()),
   })
   .nullable();

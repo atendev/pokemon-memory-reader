@@ -45,14 +45,16 @@ function startFake(): FakeBridge {
 }
 
 function makeLog() {
+  /** Warnings and errors. */
   const lines: string[] = [];
+  const infos: string[] = [];
   const log: Log = {
     debug() {},
-    info() {},
+    info: (m) => void infos.push(m),
     warn: (m) => void lines.push(m),
     error: (m) => void lines.push(m),
   };
-  return { log, lines };
+  return { log, lines, infos };
 }
 
 function makeAdapter(
@@ -61,7 +63,7 @@ function makeAdapter(
   bridge: "mgba" | "bizhawk" = "mgba",
 ) {
   const clock = new ManualClock();
-  const { log, lines } = makeLog();
+  const { log, lines, infos } = makeLog();
   const adapter = createBridgeAdapter(
     bridge,
     { host: "127.0.0.1", port },
@@ -71,7 +73,7 @@ function makeAdapter(
   adapter.setMode(mode);
   const states: AdapterState[] = [];
   adapter.subscribe((s) => void states.push(s));
-  return { adapter, clock, lines, states };
+  return { adapter, clock, lines, infos, states };
 }
 
 /** A connected live adapter with its first game message in. */
@@ -399,6 +401,52 @@ describe("game messages", () => {
     fake.sendGame(GBA_GAME);
     await until(() => adapter.state.problem === null);
     expect(sliceOf(await adapter.read([EWRAM], 250))).toHaveLength(1);
+  });
+
+  // The hashes become keys in manual-picks.json.
+  test.each([
+    ["crc32", "../../etc"],
+    ["crc32", "1a2b3c4d5e"],
+    ["sha1", "1a2b3c4d"],
+  ])("a %s of %p fails validation", async (field, value) => {
+    const { adapter, fake } = await live();
+    fake.sendGame({ ...GBA_GAME, [field]: value });
+    await until(() => adapter.state.problem === "bridge_error");
+    expect(adapter.state.game?.crc32).toBe("1a2b3c4d");
+    expect(adapter.state.game?.sha1).toBeNull();
+  });
+});
+
+describe("a bridge that floods", () => {
+  test("logs each complaint once a minute and a game once a second", async () => {
+    const { adapter, fake, clock, lines, infos } = await live();
+    clock.advance(1000);
+    infos.length = 0;
+    const flood = async () => {
+      const epoch = adapter.state.gameEpoch;
+      for (let i = 0; i < 5; i++) {
+        fake.sendGame({ platform: "nds" });
+        fake.sendHello(HELLO);
+        fake.broadcast(FRAME_KIND.DATA, 99, new Uint8Array(4));
+        fake.sendGame(GBA_GAME);
+      }
+      await until(() => adapter.state.gameEpoch === epoch + 5);
+    };
+    const complaints = [
+      "the bridge sent a game message that failed validation",
+      "a second hello arrived on an open connection",
+      "dropped a DATA reply that matches no pending request",
+    ];
+    await flood();
+    expect(lines).toEqual(complaints);
+    expect(infos).toEqual(["game message"]);
+    clock.advance(1000);
+    await flood();
+    expect(lines).toEqual(complaints);
+    expect(infos).toEqual(["game message", "game message"]);
+    clock.advance(60_000);
+    await flood();
+    expect(lines).toEqual([...complaints, ...complaints]);
   });
 });
 
