@@ -19,6 +19,7 @@
 ## Decisions so far
 
 - [Write `RELEASING.md`](./tickets/001-write-releasing.md): `RELEASING.md` now holds the release order, owner steps and checklists. Follow it for every tag.
+- [Record the baseline](./tickets/002-record-the-baseline.md): `bun scripts/baseline.ts` measures; [the numbers](./assets/002-baseline.md) are the bar to end no worse than, compared back to back with commit `0aac34d`.
 
 ## Not yet specified
 

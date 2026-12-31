@@ -27,3 +27,7 @@ A test that the timing script runs and reports a count and a 99th-percentile tim
 
 - [ ] The script and numbers are committed.
 - [ ] Running it again on the same machine gives comparable numbers.
+
+## Answer
+
+`bun scripts/baseline.ts` records the numbers, and they are in [Baseline](../assets/002-baseline.md). Latency p99 is about 1 ms against the 10 ms target. Latency is timed from outside the server, so later restructuring does not break the script. Startup time moves by about a quarter between sittings, so later code is compared by measuring old and new back to back. Excluded: timing inside the server, measuring from source, and pinning to fast cores.
