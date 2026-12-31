@@ -95,7 +95,7 @@ interface SpeciesArtProps {
   /** The primary type tints the fallback tile. */
   type?: Type | null;
   shiny?: boolean;
-  /** Eggs have no species art, so they show the tile and make no request. */
+  /** Eggs have no species art, so they show the untinted tile and make no request. */
   egg?: boolean;
   /** `sprite` is the card front sprite, `menu` the Gen 3 menu icon. */
   variant: "sprite" | "menu";
@@ -144,7 +144,7 @@ export function SpeciesArt({
         variant === "sprite"
           ? "rounded-[12px] text-[24px]"
           : "rounded-[8px] text-[15px]"
-      } ${typeColor(type)}`}
+      } ${typeColor(egg ? null : type)}`}
       style={{ width: size, height: size }}
       aria-hidden="true"
       data-art="tile"

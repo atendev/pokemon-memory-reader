@@ -10,6 +10,7 @@ import {
   refName,
   speciesName,
 } from "./display";
+import { useShowEggSpecies } from "./eggs";
 import {
   BODY_MUTED,
   CAPTION,
@@ -60,9 +61,16 @@ export function HpBar({ mon }: { mon: HpFields }) {
   );
 }
 
-export function PartyCard({ mon }: { mon: Pokemon }) {
+export function PartyCard({
+  mon,
+  showEggSpecies = false,
+}: {
+  mon: Pokemon;
+  showEggSpecies?: boolean;
+}) {
   const title = cardTitle(mon);
-  const showSpecies = !mon.isEgg && mon.nickname !== null;
+  const secret = mon.isEgg && !showEggSpecies;
+  const showSpecies = mon.isEgg ? showEggSpecies : mon.nickname !== null;
   return (
     <li data-card="mon" className={MON_CARD}>
       <div className={SPLIT_ROW}>
@@ -100,7 +108,7 @@ export function PartyCard({ mon }: { mon: Pokemon }) {
         <div className={FACT}>
           <dt className={FACT_LABEL}>Ability</dt>
           <dd className={FACT_VALUE}>
-            {mon.ability ? refName(mon.ability) : "—"}
+            {mon.ability && !secret ? refName(mon.ability) : "—"}
           </dd>
         </div>
         <div className={FACT}>
@@ -124,6 +132,7 @@ function EmptySlot({ slot }: { slot: number }) {
 }
 
 export function PartyScreen({ party }: { party: Loaded<Party> }) {
+  const [showEggSpecies] = useShowEggSpecies();
   if (party.kind === "loading") {
     return (
       <section aria-labelledby="party-title">
@@ -159,7 +168,7 @@ export function PartyScreen({ party }: { party: Loaded<Party> }) {
             <EmptySlot key={index} slot={index + 1} />
           ) : (
             // biome-ignore lint/suspicious/noArrayIndexKey: slots are positional
-            <PartyCard key={index} mon={mon} />
+            <PartyCard key={index} mon={mon} showEggSpecies={showEggSpecies} />
           ),
         )}
       </ul>

@@ -15,7 +15,8 @@ import {
   trainerTitle,
   useShowUnrevealed,
 } from "./battle";
-import { orDash, refName } from "./display";
+import { cardTitle, orDash, refName, speciesName } from "./display";
+import { useShowEggSpecies } from "./eggs";
 import { HpBar } from "./PartyScreen";
 import {
   BODY_MUTED,
@@ -321,7 +322,15 @@ function BallIcon() {
 
 const TILE = "flex flex-col gap-1 rounded-[8px] border-2 bg-surface-2 p-2";
 
-function Tile({ mon, active }: { mon: OpponentMon; active: boolean }) {
+function Tile({
+  mon,
+  active,
+  showEggSpecies,
+}: {
+  mon: OpponentMon;
+  active: boolean;
+  showEggSpecies: boolean;
+}) {
   return (
     <li
       data-tile="shown"
@@ -336,7 +345,12 @@ function Tile({ mon, active }: { mon: OpponentMon; active: boolean }) {
         type={mon.types?.[0] ?? null}
         egg={mon.isEgg}
       />
-      <span className={`${HEADLINE} ${MON_TITLE}`}>{refName(mon.species)}</span>
+      <span className={`${HEADLINE} ${MON_TITLE}`}>
+        {mon.isEgg ? cardTitle(mon) : speciesName(mon)}
+      </span>
+      {mon.isEgg && showEggSpecies ? (
+        <span className={FOOTNOTE_MUTED}>{speciesName(mon)}</span>
+      ) : null}
       <span className={`${FOOTNOTE_MUTED} tabular-nums`}>
         Lv. {orDash(mon.level)}
       </span>
@@ -374,6 +388,7 @@ export function OpponentPartyView({
   overridden: boolean;
   onChange: (show: boolean) => void;
 }) {
+  const [showEggSpecies] = useShowEggSpecies();
   const activeSlots = new Set(
     battle.opponent.active.flatMap((b) =>
       b.partySlot === null ? [] : [b.partySlot],
@@ -409,6 +424,7 @@ export function OpponentPartyView({
               key={mon.partySlot}
               mon={mon}
               active={activeSlots.has(mon.partySlot)}
+              showEggSpecies={showEggSpecies}
             />
           ) : (
             <HiddenTile key={mon.partySlot} />
