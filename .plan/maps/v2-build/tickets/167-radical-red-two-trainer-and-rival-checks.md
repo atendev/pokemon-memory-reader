@@ -15,7 +15,7 @@ HITL. Both checks were deferred by the owner in [ticket 148](./148-verify-new-fo
 ## Done when
 
 - [x] Both trainer names in a two-trainer battle match the screen.
-- [x] The rival's name matches the screen. Checked 2026-12-31: trainer 331, class 81, "Green". The other two rival class IDs were not seen.
+- [x] The rival's name matches the screen. Checked 2026-12-31: trainer 331, class 81, "Green". A later battle also showed it (trainer 334, class 89). The champion class was not seen.
 - [x] A wrong value is fixed in the Radical Red profile. None was wrong.
 
 ## Answer
