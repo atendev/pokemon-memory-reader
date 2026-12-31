@@ -89,6 +89,14 @@ describe("Gen 1 player", () => {
     expect(value(run(rolling, player)).playTime.frames).toBe(59);
   });
 
+  test.each([
+    ["minutes", "wPlayTimeMinutes"],
+    ["seconds", "wPlayTimeSeconds"],
+  ] as const)("%s caught at 60 read as 59", (unit, symbol) => {
+    const rolling = changed((m) => put(m, symbol, [60]));
+    expect(value(run(rolling, player)).playTime[unit]).toBe(59);
+  });
+
   test("a map the town map doesn't know has no section", () => {
     const memory = changed((m) => put(m, "wCurMap", [255]));
     expect(value(run(memory, player)).location.section).toBeNull();
@@ -96,7 +104,7 @@ describe("Gen 1 player", () => {
 
   test.each([
     ["money", "wPlayerMoney", [0xab, 0, 0]],
-    ["play time", "wPlayTimeMinutes", [60]],
+    ["play time", "wPlayTimeMinutes", [61]],
   ] as const)("bad %s fails", (_, name, bytes) => {
     const memory = changed((m) => put(m, name, [...bytes]));
     expect(run(memory, player).ok).toBe(false);

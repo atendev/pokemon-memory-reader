@@ -3,7 +3,7 @@ import type { Profile } from "../../profile/schema";
 import { BADGE_NAMES } from "../../reference/badges";
 import type { Bytes } from "../bytes";
 import { NAME_LENGTH } from "../gb/mon";
-import { settledFrames } from "../play-time";
+import { settledTime } from "../play-time";
 import { type Region, region } from "../regions";
 import { fail, ok, type ResourceDecoder } from "../types";
 
@@ -61,9 +61,9 @@ export const gen1Player: ResourceDecoder<
   decode(slices, ctx) {
     const money = bcd(slices.money);
     if (money === null) return fail("money is not binary-coded decimal");
-    const minutes = slices.minutes.u8(0);
-    const seconds = slices.seconds.u8(0);
-    const frames = settledFrames(slices.frames.u8(0));
+    const minutes = settledTime(slices.minutes.u8(0));
+    const seconds = settledTime(slices.seconds.u8(0));
+    const frames = settledTime(slices.frames.u8(0));
     if (minutes > 59 || seconds > 59 || frames > 59)
       return fail(`play time ${minutes}:${seconds}:${frames} is out of range`);
     const badges = slices.badges.u8(0);
