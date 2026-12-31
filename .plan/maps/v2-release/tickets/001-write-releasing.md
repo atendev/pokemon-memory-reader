@@ -1,8 +1,8 @@
 ---
 type: task
 blocked_by: []
-claimed_by:
-claimed_at:
+claimed_by: claude-runner
+claimed_at: 2026-12-31T11:43:05Z
 ---
 
 # Write `RELEASING.md`
