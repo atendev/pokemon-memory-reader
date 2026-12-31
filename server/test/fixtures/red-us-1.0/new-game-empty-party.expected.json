@@ -1,0 +1,438 @@
+{
+  "resources": {
+    "party": {
+      "pokemon": []
+    },
+    "player": {
+      "name": "BCDE",
+      "trainerId": 5026,
+      "secretId": null,
+      "money": 3000,
+      "badges": [
+        {
+          "id": 0,
+          "name": "Boulder",
+          "obtained": false
+        },
+        {
+          "id": 1,
+          "name": "Cascade",
+          "obtained": false
+        },
+        {
+          "id": 2,
+          "name": "Thunder",
+          "obtained": false
+        },
+        {
+          "id": 3,
+          "name": "Rainbow",
+          "obtained": false
+        },
+        {
+          "id": 4,
+          "name": "Soul",
+          "obtained": false
+        },
+        {
+          "id": 5,
+          "name": "Marsh",
+          "obtained": false
+        },
+        {
+          "id": 6,
+          "name": "Volcano",
+          "obtained": false
+        },
+        {
+          "id": 7,
+          "name": "Earth",
+          "obtained": false
+        }
+      ],
+      "location": {
+        "mapGroup": null,
+        "mapNumber": 0,
+        "x": 9,
+        "y": 6,
+        "section": {
+          "id": 0,
+          "name": "PALLET TOWN"
+        }
+      },
+      "playTime": {
+        "hours": 0,
+        "minutes": 4,
+        "seconds": 19,
+        "frames": 0
+      }
+    },
+    "bag": {
+      "pockets": [
+        {
+          "id": "items",
+          "capacity": 20,
+          "items": []
+        }
+      ]
+    },
+    "boxes": {
+      "currentBox": 0,
+      "boxes": [
+        {
+          "index": 0,
+          "name": null,
+          "wallpaper": null,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 1,
+          "name": null,
+          "wallpaper": null,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 2,
+          "name": null,
+          "wallpaper": null,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 3,
+          "name": null,
+          "wallpaper": null,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 4,
+          "name": null,
+          "wallpaper": null,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 5,
+          "name": null,
+          "wallpaper": null,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 6,
+          "name": null,
+          "wallpaper": null,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 7,
+          "name": null,
+          "wallpaper": null,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 8,
+          "name": null,
+          "wallpaper": null,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 9,
+          "name": null,
+          "wallpaper": null,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 10,
+          "name": null,
+          "wallpaper": null,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 11,
+          "name": null,
+          "wallpaper": null,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        }
+      ]
+    },
+    "battle": {
+      "active": false,
+      "lastBattle": null
+    }
+  },
+  "verified": ["party.pokemon", "player.name", "player.money"]
+}

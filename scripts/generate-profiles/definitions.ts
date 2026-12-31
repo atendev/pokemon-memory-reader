@@ -445,6 +445,7 @@ const GEN1_ADDRESSES = [
  * and the Game Boy hardware database) and are still to be checked against the owner's ROMs.
  */
 function gen1(build: {
+  readonly fixture?: "full";
   readonly id: string;
   readonly name: string;
   readonly artVersion: "red-blue" | "yellow";
@@ -468,7 +469,7 @@ function gen1(build: {
     name: build.name,
     dataFormat: "gen1",
     artVersion: build.artVersion,
-    fixture: "none",
+    fixture: build.fixture ?? "none",
     source: {
       repo: build.repo,
       commit: pins.symbols,
@@ -564,6 +565,7 @@ const GEN2_ADDRESSES = [
  * owner's ROMs. Crystal 1.0 comes from Data Crystal and no ROM has confirmed it.
  */
 function gen2(build: {
+  readonly fixture?: "full";
   readonly id: string;
   readonly name: string;
   readonly artVersion: "gold" | "silver" | "crystal";
@@ -587,7 +589,7 @@ function gen2(build: {
     name: build.name,
     dataFormat: "gen2",
     artVersion: build.artVersion,
-    fixture: "none",
+    fixture: build.fixture ?? "none",
     source: {
       repo: pins.repo,
       commit: pins.symbols,
@@ -638,6 +640,7 @@ export const gbDefinitions: readonly GbProfileDefinition[] = [
   gen2({
     id: "crystal-us-1.1",
     name: "Pok\u00e9mon Crystal (US 1.1)",
+    fixture: "full",
     artVersion: "crystal",
     rom: "pokecrystal11.gbc",
     header: {
@@ -649,6 +652,7 @@ export const gbDefinitions: readonly GbProfileDefinition[] = [
   gen1({
     id: "red-us-1.0",
     name: "Pok\u00e9mon Red (US)",
+    fixture: "full",
     artVersion: "red-blue",
     repo: "pret/pokered",
     rom: "pokered.gbc",

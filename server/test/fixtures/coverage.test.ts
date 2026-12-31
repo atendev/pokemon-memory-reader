@@ -293,9 +293,11 @@ describe("the repo's fixtures", () => {
 
   test("the generated page changes when a flag, a fixture or the matrix does", async () => {
     const base = await repoCoverageDocWith({});
-    expect(await repoCoverageDocWith({ support: ALL_SUPPORTED })).not.toBe(
-      base,
-    );
+    expect(
+      await repoCoverageDocWith({
+        support: { ...ALL_SUPPORTED, gen1: false },
+      }),
+    ).not.toBe(base);
     expect(
       await repoCoverageDocWith({
         states: [

@@ -1,0 +1,1778 @@
+{
+  "resources": {
+    "party": {
+      "pokemon": [
+        {
+          "species": {
+            "id": 921,
+            "dex": null,
+            "name": null
+          },
+          "nickname": "♂♀/‘?!",
+          "ot": {
+            "name": "Aaa",
+            "id": 37001,
+            "secretId": 33533,
+            "gender": "male"
+          },
+          "isEgg": false,
+          "eggCycles": null,
+          "level": 15,
+          "experience": 2034,
+          "friendship": 101,
+          "types": null,
+          "hp": 39,
+          "maxHp": 39,
+          "stats": {
+            "hp": 39,
+            "atk": 23,
+            "def": 24,
+            "spa": 17,
+            "spd": 23,
+            "spe": 29
+          },
+          "ivs": {
+            "hp": 15,
+            "atk": 2,
+            "def": 25,
+            "spe": 18,
+            "spa": 7,
+            "spd": 30
+          },
+          "evs": {
+            "hp": 0,
+            "atk": 1,
+            "def": 0,
+            "spa": 1,
+            "spd": 0,
+            "spe": 4
+          },
+          "status": "none",
+          "ability": null,
+          "heldItem": null,
+          "nature": "jolly",
+          "ball": {
+            "id": 4,
+            "name": null
+          },
+          "pokerus": "none",
+          "moves": [
+            {
+              "id": 98,
+              "name": null,
+              "type": null,
+              "pp": 30,
+              "maxPp": null,
+              "ppUps": 0
+            },
+            {
+              "id": 75,
+              "name": null,
+              "type": null,
+              "pp": 25,
+              "maxPp": null,
+              "ppUps": 0
+            },
+            {
+              "id": 595,
+              "name": null,
+              "type": null,
+              "pp": 40,
+              "maxPp": null,
+              "ppUps": 0
+            },
+            {
+              "id": 44,
+              "name": null,
+              "type": null,
+              "pp": 25,
+              "maxPp": null,
+              "ppUps": 0
+            }
+          ],
+          "met": {
+            "location": {
+              "id": 157,
+              "name": null
+            },
+            "level": 5,
+            "game": "firered",
+            "timeOfDay": null
+          },
+          "personality": 1713082188,
+          "language": 2,
+          "shiny": false,
+          "gender": null,
+          "hiddenPower": {
+            "type": "bug",
+            "power": 67
+          }
+        },
+        {
+          "species": {
+            "id": 52,
+            "dex": null,
+            "name": null
+          },
+          "nickname": "Meowth",
+          "ot": {
+            "name": "Aaa",
+            "id": 37001,
+            "secretId": 33533,
+            "gender": "male"
+          },
+          "isEgg": false,
+          "eggCycles": null,
+          "level": 4,
+          "experience": 64,
+          "friendship": 52,
+          "types": null,
+          "hp": 7,
+          "maxHp": 17,
+          "stats": {
+            "hp": 17,
+            "atk": 9,
+            "def": 7,
+            "spa": 9,
+            "spd": 8,
+            "spe": 12
+          },
+          "ivs": {
+            "hp": 0,
+            "atk": 17,
+            "def": 27,
+            "spe": 18,
+            "spa": 28,
+            "spd": 2
+          },
+          "evs": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "status": "paralysis",
+          "ability": null,
+          "heldItem": null,
+          "nature": "lonely",
+          "ball": {
+            "id": 4,
+            "name": null
+          },
+          "pokerus": "none",
+          "moves": [
+            {
+              "id": 10,
+              "name": null,
+              "type": null,
+              "pp": 35,
+              "maxPp": null,
+              "ppUps": 0
+            },
+            {
+              "id": 45,
+              "name": null,
+              "type": null,
+              "pp": 13,
+              "maxPp": null,
+              "ppUps": 0
+            }
+          ],
+          "met": {
+            "location": {
+              "id": 101,
+              "name": null
+            },
+            "level": 4,
+            "game": "firered",
+            "timeOfDay": null
+          },
+          "personality": 3633549501,
+          "language": 2,
+          "shiny": false,
+          "gender": null,
+          "hiddenPower": {
+            "type": "flying",
+            "power": 57
+          }
+        },
+        {
+          "species": {
+            "id": 951,
+            "dex": null,
+            "name": null
+          },
+          "nickname": "Yungoos",
+          "ot": {
+            "name": "Aaa",
+            "id": 37001,
+            "secretId": 33533,
+            "gender": "male"
+          },
+          "isEgg": false,
+          "eggCycles": null,
+          "level": 3,
+          "experience": 27,
+          "friendship": 53,
+          "types": null,
+          "hp": 16,
+          "maxHp": 16,
+          "stats": {
+            "hp": 16,
+            "atk": 8,
+            "def": 7,
+            "spa": 6,
+            "spd": 7,
+            "spe": 8
+          },
+          "ivs": {
+            "hp": 6,
+            "atk": 12,
+            "def": 13,
+            "spe": 22,
+            "spa": 4,
+            "spd": 23
+          },
+          "evs": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "status": "none",
+          "ability": null,
+          "heldItem": null,
+          "nature": "modest",
+          "ball": {
+            "id": 4,
+            "name": null
+          },
+          "pokerus": "none",
+          "moves": [
+            {
+              "id": 33,
+              "name": null,
+              "type": null,
+              "pp": 35,
+              "maxPp": null,
+              "ppUps": 0
+            },
+            {
+              "id": 43,
+              "name": null,
+              "type": null,
+              "pp": 30,
+              "maxPp": null,
+              "ppUps": 0
+            }
+          ],
+          "met": {
+            "location": {
+              "id": 101,
+              "name": null
+            },
+            "level": 3,
+            "game": "firered",
+            "timeOfDay": null
+          },
+          "personality": 3084606440,
+          "language": 2,
+          "shiny": false,
+          "gender": null,
+          "hiddenPower": {
+            "type": "fire",
+            "power": 56
+          }
+        },
+        {
+          "species": {
+            "id": 1324,
+            "dex": null,
+            "name": null
+          },
+          "nickname": "Smoliv",
+          "ot": {
+            "name": "Aaa",
+            "id": 37001,
+            "secretId": 33533,
+            "gender": "male"
+          },
+          "isEgg": false,
+          "eggCycles": null,
+          "level": 2,
+          "experience": 9,
+          "friendship": 50,
+          "types": null,
+          "hp": 14,
+          "maxHp": 14,
+          "stats": {
+            "hp": 14,
+            "atk": 6,
+            "def": 5,
+            "spa": 7,
+            "spd": 7,
+            "spe": 6
+          },
+          "ivs": {
+            "hp": 18,
+            "atk": 14,
+            "def": 7,
+            "spe": 19,
+            "spa": 15,
+            "spd": 15
+          },
+          "evs": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "status": "none",
+          "ability": null,
+          "heldItem": null,
+          "nature": "lonely",
+          "ball": {
+            "id": 4,
+            "name": null
+          },
+          "pokerus": "none",
+          "moves": [
+            {
+              "id": 33,
+              "name": null,
+              "type": null,
+              "pp": 35,
+              "maxPp": null,
+              "ppUps": 0
+            },
+            {
+              "id": 230,
+              "name": null,
+              "type": null,
+              "pp": 20,
+              "maxPp": null,
+              "ppUps": 0
+            }
+          ],
+          "met": {
+            "location": {
+              "id": 101,
+              "name": null
+            },
+            "level": 2,
+            "game": "firered",
+            "timeOfDay": null
+          },
+          "personality": 756168501,
+          "language": 2,
+          "shiny": false,
+          "gender": null,
+          "hiddenPower": {
+            "type": "dragon",
+            "power": 70
+          }
+        },
+        {
+          "species": {
+            "id": 288,
+            "dex": null,
+            "name": null
+          },
+          "nickname": "Zigzagoon",
+          "ot": {
+            "name": "Aaa",
+            "id": 37001,
+            "secretId": 33533,
+            "gender": "male"
+          },
+          "isEgg": false,
+          "eggCycles": null,
+          "level": 2,
+          "experience": 8,
+          "friendship": 50,
+          "types": null,
+          "hp": 14,
+          "maxHp": 14,
+          "stats": {
+            "hp": 14,
+            "atk": 5,
+            "def": 6,
+            "spa": 6,
+            "spd": 7,
+            "spe": 7
+          },
+          "ivs": {
+            "hp": 29,
+            "atk": 16,
+            "def": 16,
+            "spe": 25,
+            "spa": 26,
+            "spd": 25
+          },
+          "evs": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "status": "none",
+          "ability": null,
+          "heldItem": {
+            "id": 13,
+            "name": null
+          },
+          "nature": "calm",
+          "ball": {
+            "id": 4,
+            "name": null
+          },
+          "pokerus": "none",
+          "moves": [
+            {
+              "id": 33,
+              "name": null,
+              "type": null,
+              "pp": 35,
+              "maxPp": null,
+              "ppUps": 0
+            },
+            {
+              "id": 45,
+              "name": null,
+              "type": null,
+              "pp": 15,
+              "maxPp": null,
+              "ppUps": 0
+            }
+          ],
+          "met": {
+            "location": {
+              "id": 101,
+              "name": null
+            },
+            "level": 2,
+            "game": "firered",
+            "timeOfDay": null
+          },
+          "personality": 1215630420,
+          "language": 2,
+          "shiny": false,
+          "gender": null,
+          "hiddenPower": {
+            "type": "water",
+            "power": 40
+          }
+        },
+        {
+          "species": {
+            "id": 16,
+            "dex": null,
+            "name": null
+          },
+          "nickname": "Pidgey",
+          "ot": {
+            "name": "Aaa",
+            "id": 37001,
+            "secretId": 33533,
+            "gender": "male"
+          },
+          "isEgg": false,
+          "eggCycles": null,
+          "level": 5,
+          "experience": 134,
+          "friendship": 50,
+          "types": null,
+          "hp": 20,
+          "maxHp": 20,
+          "stats": {
+            "hp": 20,
+            "atk": 9,
+            "def": 9,
+            "spa": 10,
+            "spd": 8,
+            "spe": 9
+          },
+          "ivs": {
+            "hp": 30,
+            "atk": 1,
+            "def": 9,
+            "spe": 20,
+            "spa": 31,
+            "spd": 4
+          },
+          "evs": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "status": "none",
+          "ability": null,
+          "heldItem": null,
+          "nature": "relaxed",
+          "ball": {
+            "id": 4,
+            "name": null
+          },
+          "pokerus": "none",
+          "moves": [
+            {
+              "id": 33,
+              "name": null,
+              "type": null,
+              "pp": 35,
+              "maxPp": null,
+              "ppUps": 0
+            },
+            {
+              "id": 297,
+              "name": null,
+              "type": null,
+              "pp": 5,
+              "maxPp": null,
+              "ppUps": 0
+            }
+          ],
+          "met": {
+            "location": {
+              "id": 101,
+              "name": null
+            },
+            "level": 5,
+            "game": "firered",
+            "timeOfDay": null
+          },
+          "personality": 94324607,
+          "language": 2,
+          "shiny": false,
+          "gender": null,
+          "hiddenPower": {
+            "type": "bug",
+            "power": 40
+          }
+        }
+      ]
+    },
+    "player": {
+      "name": "Aaa",
+      "trainerId": 37001,
+      "secretId": 33533,
+      "money": 2845,
+      "badges": [
+        {
+          "id": 0,
+          "name": null,
+          "obtained": false
+        },
+        {
+          "id": 1,
+          "name": null,
+          "obtained": false
+        },
+        {
+          "id": 2,
+          "name": null,
+          "obtained": false
+        },
+        {
+          "id": 3,
+          "name": null,
+          "obtained": false
+        },
+        {
+          "id": 4,
+          "name": null,
+          "obtained": false
+        },
+        {
+          "id": 5,
+          "name": null,
+          "obtained": false
+        },
+        {
+          "id": 6,
+          "name": null,
+          "obtained": false
+        },
+        {
+          "id": 7,
+          "name": null,
+          "obtained": false
+        }
+      ],
+      "location": {
+        "mapGroup": 1,
+        "mapNumber": 0,
+        "x": 18,
+        "y": 59,
+        "section": {
+          "id": 126,
+          "name": null
+        }
+      },
+      "playTime": {
+        "hours": 0,
+        "minutes": 5,
+        "seconds": 48,
+        "frames": 16
+      }
+    },
+    "bag": {
+      "pockets": [
+        {
+          "id": "items",
+          "capacity": 450,
+          "items": [
+            {
+              "item": {
+                "id": 110,
+                "name": null
+              },
+              "quantity": 1
+            },
+            {
+              "item": {
+                "id": 13,
+                "name": null
+              },
+              "quantity": 1
+            },
+            {
+              "item": {
+                "id": 68,
+                "name": null
+              },
+              "quantity": 91
+            }
+          ]
+        },
+        {
+          "id": "keyItems",
+          "capacity": 75,
+          "items": [
+            {
+              "item": {
+                "id": 361,
+                "name": null
+              },
+              "quantity": 1
+            },
+            {
+              "item": {
+                "id": 366,
+                "name": null
+              },
+              "quantity": 1
+            },
+            {
+              "item": {
+                "id": 365,
+                "name": null
+              },
+              "quantity": 1
+            }
+          ]
+        },
+        {
+          "id": "balls",
+          "capacity": 50,
+          "items": [
+            {
+              "item": {
+                "id": 4,
+                "name": null
+              },
+              "quantity": 6
+            }
+          ]
+        },
+        {
+          "id": "tmhm",
+          "capacity": 128,
+          "items": []
+        },
+        {
+          "id": "berries",
+          "capacity": 75,
+          "items": [
+            {
+              "item": {
+                "id": 139,
+                "name": null
+              },
+              "quantity": 10
+            }
+          ]
+        }
+      ]
+    },
+    "boxes": {
+      "currentBox": 0,
+      "boxes": [
+        {
+          "index": 0,
+          "name": "Box1",
+          "wallpaper": 0,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 1,
+          "name": "Box2",
+          "wallpaper": 1,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 2,
+          "name": "Box3",
+          "wallpaper": 0,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 3,
+          "name": "Box4",
+          "wallpaper": 1,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 4,
+          "name": "Box5",
+          "wallpaper": 4,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 5,
+          "name": "Box6",
+          "wallpaper": 5,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 6,
+          "name": "Box7",
+          "wallpaper": 4,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 7,
+          "name": "Box8",
+          "wallpaper": 5,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 8,
+          "name": "Box9",
+          "wallpaper": 8,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 9,
+          "name": "Box10",
+          "wallpaper": 9,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 10,
+          "name": "Box11",
+          "wallpaper": 8,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 11,
+          "name": "Box12",
+          "wallpaper": 9,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 12,
+          "name": "Box13",
+          "wallpaper": 12,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 13,
+          "name": "Box14",
+          "wallpaper": 13,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 14,
+          "name": "Box15",
+          "wallpaper": 12,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 15,
+          "name": "Box16",
+          "wallpaper": 13,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 16,
+          "name": "Box17",
+          "wallpaper": 0,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 17,
+          "name": "Box18",
+          "wallpaper": 1,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 18,
+          "name": "Box19",
+          "wallpaper": 0,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 19,
+          "name": "Box20",
+          "wallpaper": 1,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 20,
+          "name": "Box21",
+          "wallpaper": 4,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 21,
+          "name": "Box22",
+          "wallpaper": 5,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 22,
+          "name": "Box23",
+          "wallpaper": 4,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 23,
+          "name": "Box24",
+          "wallpaper": 5,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "index": 24,
+          "name": "Box25",
+          "wallpaper": 8,
+          "readable": true,
+          "corruptSlots": [],
+          "slots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        }
+      ]
+    },
+    "battle": {
+      "active": false,
+      "lastBattle": null
+    }
+  },
+  "verified": [
+    "party.pokemon[0].species.id",
+    "party.pokemon[0].level",
+    "party.pokemon[0].hp",
+    "party.pokemon[0].maxHp",
+    "party.pokemon[0].status",
+    "party.pokemon[0].moves[0].id",
+    "party.pokemon[0].moves[0].pp",
+    "party.pokemon[0].moves[0].ppUps",
+    "party.pokemon[0].moves[1].id",
+    "party.pokemon[0].moves[1].pp",
+    "party.pokemon[0].moves[1].ppUps",
+    "party.pokemon[0].moves[2].id",
+    "party.pokemon[0].moves[2].pp",
+    "party.pokemon[0].moves[2].ppUps",
+    "party.pokemon[0].moves[3].id",
+    "party.pokemon[0].moves[3].pp",
+    "party.pokemon[0].moves[3].ppUps",
+    "party.pokemon[1].species.id",
+    "party.pokemon[1].level",
+    "party.pokemon[1].hp",
+    "party.pokemon[1].maxHp",
+    "party.pokemon[1].status",
+    "party.pokemon[1].moves[0].id",
+    "party.pokemon[1].moves[0].pp",
+    "party.pokemon[1].moves[0].ppUps",
+    "party.pokemon[1].moves[1].id",
+    "party.pokemon[1].moves[1].pp",
+    "party.pokemon[1].moves[1].ppUps",
+    "party.pokemon[2].species.id",
+    "party.pokemon[2].level",
+    "party.pokemon[2].hp",
+    "party.pokemon[2].maxHp",
+    "party.pokemon[2].status",
+    "party.pokemon[2].moves[0].id",
+    "party.pokemon[2].moves[0].pp",
+    "party.pokemon[2].moves[0].ppUps",
+    "party.pokemon[2].moves[1].id",
+    "party.pokemon[2].moves[1].pp",
+    "party.pokemon[2].moves[1].ppUps",
+    "party.pokemon[3].species.id",
+    "party.pokemon[3].level",
+    "party.pokemon[3].hp",
+    "party.pokemon[3].maxHp",
+    "party.pokemon[3].status",
+    "party.pokemon[3].moves[0].id",
+    "party.pokemon[3].moves[0].pp",
+    "party.pokemon[3].moves[0].ppUps",
+    "party.pokemon[3].moves[1].id",
+    "party.pokemon[3].moves[1].pp",
+    "party.pokemon[3].moves[1].ppUps",
+    "party.pokemon[4].species.id",
+    "party.pokemon[4].level",
+    "party.pokemon[4].hp",
+    "party.pokemon[4].maxHp",
+    "party.pokemon[4].status",
+    "party.pokemon[4].moves[0].id",
+    "party.pokemon[4].moves[0].pp",
+    "party.pokemon[4].moves[0].ppUps",
+    "party.pokemon[4].moves[1].id",
+    "party.pokemon[4].moves[1].pp",
+    "party.pokemon[4].moves[1].ppUps",
+    "party.pokemon[5].species.id",
+    "party.pokemon[5].level",
+    "party.pokemon[5].hp",
+    "party.pokemon[5].maxHp",
+    "party.pokemon[5].status",
+    "party.pokemon[5].moves[0].id",
+    "party.pokemon[5].moves[0].pp",
+    "party.pokemon[5].moves[0].ppUps",
+    "party.pokemon[5].moves[1].id",
+    "party.pokemon[5].moves[1].pp",
+    "party.pokemon[5].moves[1].ppUps"
+  ]
+}
