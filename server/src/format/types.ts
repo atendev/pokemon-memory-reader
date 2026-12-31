@@ -113,7 +113,7 @@ export interface DecodeContext<P> {
 export type CharSet = "latin" | "kana";
 
 export interface Charmap {
-  /** Decodes up to the 0xFF terminator or `maxLength`. An unmapped byte gives U+FFFD. */
+  /** Decodes up to the game's terminator or `maxLength`. An unmapped byte gives U+FFFD. */
   decode(bytes: Bytes, maxLength?: number, set?: CharSet): string;
 }
 

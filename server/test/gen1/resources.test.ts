@@ -101,6 +101,11 @@ describe("Gen 1 player", () => {
     const memory = changed((m) => put(m, name, [...bytes]));
     expect(run(memory, player).ok).toBe(false);
   });
+
+  test("the zeroed memory at the title screen has an empty name", () => {
+    const memory = changed((m) => put(m, "wPlayerName", Array(11).fill(0)));
+    expect(value(run(memory, player)).name).toBe("");
+  });
 });
 
 describe("Gen 1 bag", () => {

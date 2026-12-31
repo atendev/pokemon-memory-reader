@@ -101,6 +101,17 @@ describe("Gen 2 player", () => {
     const late = changed((m) => put(m, "wGameTimeMinutes", [60]));
     expect(run(late, player).ok).toBe(false);
   });
+
+  test("the zeroed memory at the title screen has no player or box names", () => {
+    const memory = changed((m) => {
+      put(m, "wPlayerName", Array(11).fill(0));
+      put(m, "wBoxNames", Array(14 * 9).fill(0));
+    });
+    expect(value(run(memory, player)).name).toBe("");
+    expect(value(run(memory, boxes)).boxes.map((box) => box.name)).toEqual(
+      Array(14).fill(null),
+    );
+  });
 });
 
 describe("Gen 2 bag", () => {
