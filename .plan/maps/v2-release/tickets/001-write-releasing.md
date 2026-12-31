@@ -1,0 +1,23 @@
+---
+type: task
+blocked_by: []
+claimed_by:
+claimed_at:
+---
+
+# Write `RELEASING.md`
+
+## What to build
+
+`RELEASING.md` at the repo root, with the whole release order, owner-only steps marked, and every item under "`RELEASING.md` contents". Include what the two changelogs and the release workflows require.
+
+Implements: [Release order](../../npm-publish/tickets/004-release-order.md) (order and `RELEASING.md` contents).
+
+## Tests
+
+Documentation only. Check each command and file name in it against the repo.
+
+## Done when
+
+- [ ] Every item in the decision's contents list is in the file.
+- [ ] Every step only the owner can do is marked **Owner**.
