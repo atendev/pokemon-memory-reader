@@ -27,3 +27,6 @@
 | 164 BizHawk busy bridge | task | claude-sonnet-5-6 | medium | default | 1 | - | 8.6M | $2.35 |
 | 165 bridge live before busy | task | claude-sonnet-5-6 | medium | default | 1 | - | - | $1.09 |
 | 148 verify new formats | task | claude-sonnet-5-6 | medium | default | 2 | 1 handoff, waited on owner | 16.9M | $5.82 |
+| 166 egg species setting | task | claude-sonnet-5-6 | medium | default | 1 | - | 3.4M | $1.23 |
+| 169 title screen names | task | claude-sonnet-5-6 | medium | default | 1 | - | 3.3M | $1.17 |
+| 170 play time frame 60 | task | claude-sonnet-5-6 | medium | default | 1 | - | 2.3M | $0.87 |
