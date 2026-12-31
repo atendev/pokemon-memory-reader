@@ -21,3 +21,7 @@ Documentation only. Check each command and file name in it against the repo.
 
 - [ ] Every item in the decision's contents list is in the file.
 - [ ] Every step only the owner can do is marked **Owner**.
+
+## Answer
+
+`RELEASING.md` at the repo root holds the release order, the owner-only steps, the tag and changelog rules of both release workflows, a pre-tag check, the app and API checklists and the LGPL steps. Excluded: a RetroArch smoke check, since it has no bridge script. [Report](../assets/001-write-releasing-report.md).

@@ -18,6 +18,8 @@
 
 ## Decisions so far
 
+- [Write `RELEASING.md`](./tickets/001-write-releasing.md): `RELEASING.md` now holds the release order, owner steps and checklists. Follow it for every tag.
+
 ## Not yet specified
 
 ## Out of scope
