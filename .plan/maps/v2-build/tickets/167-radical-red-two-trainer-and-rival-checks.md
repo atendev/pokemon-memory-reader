@@ -1,8 +1,8 @@
 ---
 type: task
 blocked_by: [148]
-claimed_by:
-claimed_at:
+claimed_by: claude-sonnet-5-6
+claimed_at: 2026-12-31T08:57:49Z
 ---
 
 # Check Radical Red two-trainer and rival battles
