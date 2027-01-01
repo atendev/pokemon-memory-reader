@@ -3,6 +3,11 @@
   "version": "2.0.0-alpha.0",
   "description": "Types, Zod schemas and a client for the Pokemon Memory Reader API v2.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/atendev/pokemon-memory-reader.git",
+    "directory": "api"
+  },
   "type": "module",
   "sideEffects": false,
   "exports": {

@@ -18,3 +18,10 @@ test("the exports map points only at built files", () => {
 test("the published files are the build, the README and the license", () => {
   expect(pkg.files).toEqual(["dist", "README.md", "LICENSE"]);
 });
+
+// npm refuses a package with provenance unless this names the repository the workflow runs in.
+test("the package names its source repository", () => {
+  expect(pkg.repository.url).toBe(
+    "git+https://github.com/atendev/pokemon-memory-reader.git",
+  );
+});

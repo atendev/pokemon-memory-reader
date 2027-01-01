@@ -216,10 +216,7 @@ export function createSelector(deps: SelectorDeps): Selector {
     if (a.lastMiss !== undefined) {
       // RetroArch: a miss changes no state, and an answered probe leaves `disconnected` behind.
       const miss = a.lastMiss;
-      if (
-        connected(a) ||
-        (rec.usableAt !== null && (miss === null || miss.at < rec.usableAt))
-      )
+      if (connected(a) || (rec.usableAt !== null && miss === null))
         return { result: "usable", bridge: null, problem: null, checkedAt };
       if (miss !== null)
         return {

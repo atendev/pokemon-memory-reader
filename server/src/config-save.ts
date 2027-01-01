@@ -1,4 +1,5 @@
 import {
+  chmod,
   mkdir,
   readFile,
   realpath,
@@ -159,7 +160,8 @@ export async function saveSettings(
   const temp = `${target}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`;
   try {
     await mkdir(dirname(target), { recursive: true });
-    await writeFile(temp, `${JSON.stringify(next, null, 2)}\n`, { mode });
+    await writeFile(temp, `${JSON.stringify(next, null, 2)}\n`);
+    if (mode !== undefined) await chmod(temp, mode);
     await rename(temp, target);
   } catch (error) {
     await rm(temp, { force: true }).catch(() => {});

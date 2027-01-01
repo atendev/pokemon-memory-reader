@@ -224,20 +224,24 @@ test("a file with a byte order mark loads and can be saved", async () => {
   });
 });
 
-test("a save writes through a symlink and keeps the file's permissions", async () => {
-  const real = join(root, "dotfiles-config.json");
-  await writeFile(real, '{"port": 8000}');
-  await chmod(real, 0o600);
-  await symlink(real, paths().configFile);
-  const config = await load(null);
-  expect((await saveSettings(config, { pollHz: 30 })).ok).toBe(true);
-  expect((await lstat(paths().configFile)).isSymbolicLink()).toBe(true);
-  expect(JSON.parse(await readFile(real, "utf8"))).toEqual({
-    port: 8000,
-    pollHz: 30,
-  });
-  expect((await stat(real)).mode & 0o777).toBe(0o600);
-});
+// 0o600 is tighter than a new file gets, and 0o664 has a bit the usual umask takes away.
+test.each([0o600, 0o664])(
+  "a save writes through a symlink and keeps the file's permissions (%o)",
+  async (mode) => {
+    const real = join(root, "dotfiles-config.json");
+    await writeFile(real, '{"port": 8000}');
+    await chmod(real, mode);
+    await symlink(real, paths().configFile);
+    const config = await load(null);
+    expect((await saveSettings(config, { pollHz: 30 })).ok).toBe(true);
+    expect((await lstat(paths().configFile)).isSymbolicLink()).toBe(true);
+    expect(JSON.parse(await readFile(real, "utf8"))).toEqual({
+      port: 8000,
+      pollHz: 30,
+    });
+    expect((await stat(real)).mode & 0o777).toBe(mode);
+  },
+);
 
 test.each(["127.0.0,1", "http://127.0.0.1", "my pc", ""])(
   "the host %j is refused in the file and in a save",

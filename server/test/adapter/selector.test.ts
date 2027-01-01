@@ -132,6 +132,18 @@ test("discovery with neither stays disconnected and shows refused and no_reply",
   expect(selector.adapter.state.connection).toBe("disconnected");
 });
 
+test("RetroArch shows as gone once a probe misses, even when the wall clock was set back", () => {
+  const { clock, made, selector } = build();
+  made.mgba.answer();
+  clock.advance(60_000);
+  made.retroarch.push({ connection: "connected" });
+  made.retroarch.push({ connection: "disconnected" });
+  expect(results(selector).retroarch).toBe("usable");
+  clock.jumpWall(-3_600_000);
+  made.retroarch.lastMiss = { kind: "refused", at: clock.now() };
+  expect(results(selector).retroarch).toBe("refused");
+});
+
 test("a problem bridge shows in status while nothing is usable", () => {
   const { made, selector } = build();
   made.mgba.push({
