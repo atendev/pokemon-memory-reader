@@ -5,6 +5,7 @@ import {
   readFile,
   rename,
   rm,
+  stat,
   writeFile,
 } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -13,6 +14,7 @@ import { type Clock, systemClock } from "../clock";
 import type { DataPaths } from "../data-folder";
 import { type Log, silentLog } from "../log";
 import type { ProfileRegistry } from "../profile/registry";
+import { readCapped } from "../read-capped";
 import type { IconKey } from "./keys";
 import { DEFAULT_MAPS, type IconMaps, planIcon } from "./plan";
 import { isServablePng, MAX_ICON_BYTES } from "./png";
@@ -66,34 +68,15 @@ const absolute = (folder: string, path: string) =>
 const isMissingFile = (error: unknown) =>
   (error as { code?: string }).code === "ENOENT";
 
-/** Reads at most `max` bytes of a body, or null when it is longer. */
-async function readCapped(
-  response: Response,
-  max: number,
-): Promise<Png | null> {
-  const declared = Number(response.headers.get("content-length"));
-  if (declared > max) return null;
-  const reader = response.body?.getReader();
-  if (!reader) return new Uint8Array(0);
-  const chunks: Png[] = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.length;
-    if (total > max) {
-      await reader.cancel();
-      return null;
-    }
-    chunks.push(value);
-  }
-  const bytes = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.length;
-  }
-  return bytes;
+/**
+ * An icon file's bytes, or null when it can't be served. Its kind and size are checked before it is
+ * read, because a named pipe never answers and a symlink to a device never ends.
+ */
+async function readIcon(file: string): Promise<Png | null> {
+  const info = await stat(file);
+  if (!info.isFile() || info.size > MAX_ICON_BYTES) return null;
+  const bytes = await readFile(file);
+  return isServablePng(bytes) ? bytes : null;
 }
 
 /**
@@ -141,9 +124,9 @@ export function createIconService(options: IconServiceOptions): IconService {
 
   async function readPack(path: string): Promise<Png | null> {
     const file = absolute(paths.iconsFolder, path);
-    let bytes: Png;
+    let bytes: Png | null;
     try {
-      bytes = await readFile(file);
+      bytes = await readIcon(file);
     } catch (error) {
       if (!isMissingFile(error) && !warnedPackFiles.has(file)) {
         warnedPackFiles.add(file);
@@ -151,14 +134,13 @@ export function createIconService(options: IconServiceOptions): IconService {
       }
       return null;
     }
-    if (isServablePng(bytes)) return bytes;
-    if (!warnedPackFiles.has(file)) {
+    if (bytes === null && !warnedPackFiles.has(file)) {
       warnedPackFiles.add(file);
       log.warn(
         `icon pack file ${file} is not a PNG of 512 KB or less, so it is ignored`,
       );
     }
-    return null;
+    return bytes;
   }
 
   async function readCache(
@@ -166,15 +148,14 @@ export function createIconService(options: IconServiceOptions): IconService {
     path: string,
   ): Promise<Png | null> {
     const file = absolute(join(paths.iconCacheFolder, source.id), path);
-    let bytes: Png;
+    let bytes: Png | null;
     try {
-      bytes = await readFile(file);
+      bytes = await readIcon(file);
     } catch {
       return null;
     }
-    if (isServablePng(bytes)) return bytes;
-    await rm(file, { force: true }).catch(() => {});
-    return null;
+    if (bytes === null) await rm(file, { force: true }).catch(() => {});
+    return bytes;
   }
 
   async function writeCache(

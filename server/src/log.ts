@@ -1,3 +1,5 @@
+import type { Clock } from "./clock";
+
 export interface Log {
   debug(message: string, data?: object): void;
   info(message: string, data?: object): void;
@@ -43,5 +45,38 @@ export function consoleLog(debug: boolean): Log {
     info: (message, data) => write("info", message, data),
     warn: (message, data) => write("warn", message, data),
     error: (message, data) => write("error", message, data),
+  };
+}
+
+const REPEAT_INTERVAL_MS = 10_000;
+
+/**
+ * Drops a line that says the same as one from the last 10 s, so an emulator that keeps changing
+ * the game can't fill the log. Debug lines all pass.
+ */
+export function withoutRepeats(log: Log, clock: Clock): Log {
+  /** When each recent line was logged, oldest first. */
+  const recent = new Map<string, number>();
+  const isRepeat = (line: string): boolean => {
+    const now = clock.now();
+    for (const [old, at] of recent) {
+      if (now - at < REPEAT_INTERVAL_MS) break;
+      recent.delete(old);
+    }
+    if (recent.has(line)) return true;
+    recent.set(line, now);
+    return false;
+  };
+  const limited =
+    (level: "info" | "warn" | "error") =>
+    (message: string, data?: object): void => {
+      if (!isRepeat(`${level} ${message}${describe(data)}`))
+        log[level](message, data);
+    };
+  return {
+    debug: (message, data) => log.debug(message, data),
+    info: limited("info"),
+    warn: limited("warn"),
+    error: limited("error"),
   };
 }

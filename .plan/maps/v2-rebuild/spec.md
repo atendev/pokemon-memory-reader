@@ -826,7 +826,7 @@ Plain JSON checked by a Zod schema in `internal/`, with no `$schema` key. The sc
   - A refused save returns an error code. The viewer shows a banner naming the path and displays the current values read-only.
 - `POST /settings/icon-cache/clear` deletes every source folder under `icon-cache/`.
 - **Write guards** on `PUT /settings` and `POST /settings/icon-cache/clear`:
-  - the socket's peer address is loopback (never `X-Forwarded-For`)
+  - the socket's peer address is loopback or one of this machine's own addresses (never `X-Forwarded-For`). Bound to one LAN address, the server sees its own machine come from that address
   - `Content-Type` is `application/json`, which forces a CORS preflight the route never approves
   - `Host` is `localhost`, `127.0.0.1`, `[::1]` or the configured bind host, with the port
   - any `Origin` present equals the server's own origin

@@ -1,3 +1,4 @@
+import { networkInterfaces } from "node:os";
 import {
   INTERNAL_ERROR_STATUS,
   type InternalErrorBody,
@@ -37,10 +38,20 @@ export function peerAddress(c: Context): string | null {
   return server?.requestIP?.(c.req.raw)?.address ?? null;
 }
 
+const withoutMappedPrefix = (address: string) =>
+  address.startsWith("::ffff:") ? address.slice(7) : address;
+
 export function isLoopbackPeer(address: string | null): boolean {
   if (address === null) return false;
-  const bare = address.startsWith("::ffff:") ? address.slice(7) : address;
+  const bare = withoutMappedPrefix(address);
   return bare === "::1" || /^127(\.\d{1,3}){3}$/.test(bare);
+}
+
+/** Every address of this machine, read per request because joining a network changes them. */
+export function machineAddresses(): string[] {
+  return Object.values(networkInterfaces()).flatMap((entries) =>
+    (entries ?? []).map((entry) => entry.address),
+  );
 }
 
 const bracketed = (host: string) => (host.includes(":") ? `[${host}]` : host);
@@ -61,13 +72,21 @@ type Check =
   | { readonly ok: true }
   | { readonly ok: false; readonly message: string };
 
-function checkPeer(c: Context): Check {
-  return isLoopbackPeer(peerAddress(c))
-    ? { ok: true }
-    : {
-        ok: false,
-        message: "This route only answers requests from this machine.",
-      };
+const OTHER_MACHINE = "This route only answers requests from this machine.";
+
+/**
+ * A loopback peer or one of this machine's own addresses. Bound to one network address, the server
+ * sees its own machine's requests come from that address and never from loopback.
+ */
+function isOwnPeer(
+  address: string | null,
+  ownAddresses: () => readonly string[],
+): boolean {
+  if (address === null) return false;
+  return (
+    isLoopbackPeer(address) ||
+    ownAddresses().includes(withoutMappedPrefix(address))
+  );
 }
 
 function checkHost(c: Context, allowed: Set<string>): Check {
@@ -81,21 +100,28 @@ function checkHost(c: Context, allowed: Set<string>): Check {
  * A request from this machine to this server by one of its own names. A DNS-rebinding page passes
  * the peer check, and its `Host` is what gives it away.
  */
-export function checkLocal(c: Context, listening: () => Listening): Check {
-  const peer = checkPeer(c);
-  if (!peer.ok) return peer;
+export function checkLocal(
+  c: Context,
+  listening: () => Listening,
+  ownAddresses: () => readonly string[],
+): Check {
+  if (!isOwnPeer(peerAddress(c), ownAddresses))
+    return { ok: false, message: OTHER_MACHINE };
   const { host, port } = listening();
   return checkHost(c, hostValues([...LOOPBACK_HOSTS, bracketed(host)], port));
 }
 
 /**
- * The write guard (spec §9.5, amendment 021 item 3): a loopback peer, `Content-Type:
+ * The write guard (spec §9.5, amendment 021 item 3): a peer on this machine, `Content-Type:
  * application/json` (which forces a preflight no internal route approves), a `Host` on the
  * allowlist with the port, and any `Origin` equal to the server's own.
  */
-export function writeGuard(listening: () => Listening): MiddlewareHandler {
+export function writeGuard(
+  listening: () => Listening,
+  ownAddresses: () => readonly string[],
+): MiddlewareHandler {
   return async (c, next) => {
-    const local = checkLocal(c, listening);
+    const local = checkLocal(c, listening, ownAddresses);
     if (!local.ok) return internalError(c, "write_forbidden", local.message);
     const origin = c.req.header("Origin");
     if (
@@ -129,8 +155,8 @@ export function writeGuard(listening: () => Listening): MiddlewareHandler {
  */
 export function debugGuard(listening: () => Listening): MiddlewareHandler {
   return async (c, next) => {
-    const peer = checkPeer(c);
-    if (!peer.ok) return internalError(c, "write_forbidden", peer.message);
+    if (!isLoopbackPeer(peerAddress(c)))
+      return internalError(c, "write_forbidden", OTHER_MACHINE);
     const hostCheck = checkHost(
       c,
       hostValues(LOOPBACK_HOSTS, listening().port),

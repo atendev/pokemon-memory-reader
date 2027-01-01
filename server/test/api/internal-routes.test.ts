@@ -117,8 +117,6 @@ function iconService(mode: "online" | "local" | "off") {
 
 const RELEASE = {
   tag_name: "v2.1.0",
-  html_url:
-    "https://github.com/atendev/pokemon-memory-reader/releases/tag/v2.1.0",
   draft: false,
   prerelease: false,
 };
@@ -131,6 +129,7 @@ function updateChecker(enabled = true) {
     current: "2.0.0",
     enabled,
     feedUrl: "https://feed.test/releases",
+    releasesUrl: "https://github.com/atendev/pokemon-memory-reader/releases",
     fetch: (url) => {
       requests.push(url);
       return Promise.resolve(new Response(JSON.stringify([RELEASE])));
@@ -371,6 +370,39 @@ test("an IPv4-mapped loopback peer counts as loopback", async () => {
     requestIP: () => ({ address: "::ffff:127.0.0.1" }),
   });
   expect(response.status).toBe(200);
+});
+
+// Bound to one network address, a request from this machine comes from that address and never from loopback.
+test("bound to a network address, this machine's own address may write and see the paths, another device may not", async () => {
+  const app = createApp({
+    resources: idle,
+    config: await loadConfig(),
+    rawRead: () => Promise.resolve(okRead),
+    listening: () => ({ host: "192.168.1.5", port: PORT }),
+    ownAddresses: () => ["127.0.0.1", "192.168.1.5"],
+  });
+  const headers = { Host: `192.168.1.5:${PORT}` };
+  const from = (address: string) => ({ requestIP: () => ({ address }) });
+  const pathsFor = async (address: string) =>
+    settingsBody.parse(
+      await (await app.request("/settings", { headers }, from(address))).json(),
+    ).paths;
+  const writeFrom = async (address: string) =>
+    (await app.request("/settings", put({}, headers), from(address))).status;
+
+  for (const own of ["192.168.1.5", "::ffff:192.168.1.5"]) {
+    expect(await writeFrom(own)).toBe(200);
+    expect((await pathsFor(own))?.dataFolder).toBe(root);
+  }
+  expect(await writeFrom("192.168.1.20")).toBe(403);
+  expect(await pathsFor("192.168.1.20")).toBeNull();
+
+  const debug = await app.request(
+    "/debug/read?address=0x02024284&length=2",
+    { headers: { Host: HOST } },
+    from("192.168.1.5"),
+  );
+  expect(debug.status).toBe(403);
 });
 
 test("the Host check ignores case", async () => {
@@ -1093,7 +1125,7 @@ test("GET /update is an open read that answers the last check and never calls th
   const found = await ask();
   expect(found.latest).toEqual({
     version: "2.1.0",
-    url: RELEASE.html_url,
+    url: "https://github.com/atendev/pokemon-memory-reader/releases/tag/v2.1.0",
   });
   expect(found.checkedAt).not.toBeNull();
   expect(requests).toHaveLength(1);

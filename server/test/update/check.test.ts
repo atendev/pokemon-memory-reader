@@ -11,7 +11,6 @@ const page = (tag: string) =>
   `https://github.com/atendev/pokemon-memory-reader/releases/tag/${tag}`;
 const release = (tag: string, extra: Record<string, unknown> = {}) => ({
   tag_name: tag,
-  html_url: page(tag),
   draft: false,
   prerelease: tag.includes("-"),
   ...extra,
@@ -42,6 +41,7 @@ function make(
     current,
     enabled: options.enabled ?? true,
     feedUrl: "https://feed.test/releases",
+    releasesUrl: "https://github.com/atendev/pokemon-memory-reader/releases",
     fetch: feed.fetch,
     clock,
     log: options.log ?? { debug() {}, info() {}, warn() {}, error() {} },
@@ -88,6 +88,38 @@ test("a newer release is reported with its release page and printed once", async
     url: page("v2.1.0"),
   });
   expect(found).toEqual(["2.1.0"]);
+});
+
+test("the release page is this repo's, whatever address the feed names", async () => {
+  const feed = fakeFeed(() =>
+    json([release("v2.1.0", { html_url: "https://evil.example/\u001b[2J" })]),
+  );
+  const { checker } = make("2.0.0", feed);
+  await checker.checkNow();
+  expect(checker.state().latest?.url).toBe(page("v2.1.0"));
+});
+
+test("a feed over 16 MB is a failed check, and the rest of it is not read", async () => {
+  const megabyte = new Uint8Array(1024 * 1024).fill(0x20);
+  let sent = 0;
+  const feed = fakeFeed(
+    () =>
+      new Response(
+        new ReadableStream({
+          pull(controller) {
+            if (sent++ < 40) return controller.enqueue(megabyte);
+            controller.enqueue(
+              new TextEncoder().encode(JSON.stringify([release("v2.1.0")])),
+            );
+            controller.close();
+          },
+        }),
+      ),
+  );
+  const { checker } = make("2.0.0", feed);
+  await checker.checkNow();
+  expect(checker.state().checkedAt).toBeNull();
+  expect(sent).toBeLessThan(20);
 });
 
 test("the request is a plain GET of the feed that sends only the app version", async () => {
@@ -194,8 +226,7 @@ test("bad entries in a good list are skipped and the rest still count", async ()
     json([
       null,
       "v9.9.9",
-      { tag_name: 5, html_url: "x" },
-      { tag_name: "v8.0.0" },
+      { tag_name: 5 },
       release("vnext"),
       release("v2.1.0"),
     ]),

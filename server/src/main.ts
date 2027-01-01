@@ -33,6 +33,9 @@ import { APP_VERSION } from "./version";
 const UPDATE_FEED_URL =
   "https://api.github.com/repos/atendev/pokemon-memory-reader/releases?per_page=100";
 
+const RELEASES_URL =
+  "https://github.com/atendev/pokemon-memory-reader/releases";
+
 /** Spec §9.7: a graceful shutdown that takes longer than this logs the hung step and exits 1. */
 const SHUTDOWN_MS = 2000;
 
@@ -169,6 +172,7 @@ async function run(
     current: APP_VERSION,
     enabled: settings.updateCheck && updateAllowed,
     feedUrl: UPDATE_FEED_URL,
+    releasesUrl: RELEASES_URL,
     fetch: (url, init) => fetch(url, init),
     clock: systemClock,
     log,

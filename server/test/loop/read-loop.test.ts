@@ -255,6 +255,45 @@ describe("read loop", () => {
       code: "no_data",
     });
   });
+
+  test("a game that keeps changing logs each line once every 10 seconds", async () => {
+    const lines: string[] = [];
+    const adapter = new MemoryAdapter();
+    const clock = new ManualClock();
+    const loop = createReadLoop({
+      supported: ALL_SUPPORTED,
+      adapter,
+      registry,
+      pollHz: 20,
+      clock,
+      log: { ...silentLog, info: (m: string) => lines.push(m) },
+    });
+    open.push(loop);
+    const unknown = { ...GAME, crc32: "deadbeef", domains: {} };
+    const games = [unknown, { ...unknown, platform: "other" as const }];
+    const flood = async () => {
+      for (let i = 0; i < 10; i++) {
+        adapter.set({
+          ...CONNECTED,
+          game: games[i % 2] ?? null,
+          gameEpoch: adapter.state.gameEpoch + 1,
+        });
+        await flush();
+      }
+    };
+    const both = [
+      "ROM not identified (no_match)",
+      "ROM not identified (other_platform)",
+    ];
+    await flood();
+    expect(lines).toEqual(both);
+    clock.advance(9_999);
+    await flood();
+    expect(lines).toEqual(both);
+    clock.advance(1);
+    await flood();
+    expect(lines).toEqual([...both, ...both]);
+  });
 });
 
 const MON: BattleMonSpec = {

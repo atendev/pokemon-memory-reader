@@ -52,7 +52,7 @@ BizHawk also needs Mono and Lua 5.4 itself. See [BizHawk's install notes for Uni
 The program looks for a newer release when it starts and every 24 hours after that. The check is on by default. It runs once the server is already listening, so it never blocks or delays startup. If you're offline or GitHub refuses the request, it fails quietly.
 
 - **What it sends:** one request to GitHub for this project's release list, `https://api.github.com/repos/atendev/pokemon-memory-reader/releases?per_page=100`. The `User-Agent` header names the program and its version. No game data, settings or account details are sent. GitHub sees your IP address, as it does for any request.
-- **What it receives:** the public list of releases. The program reads each release's version tag, page address, and draft and prerelease flags.
+- **What it receives:** the public list of releases. The program reads each release's version tag, and its draft and prerelease flags.
 
 When there's a newer version, the program prints a line in its console and the viewer shows a banner that links to the release page. It never downloads or installs anything.
 
@@ -61,6 +61,15 @@ To turn the check off, open **Settings** in the viewer, clear **Look for a newer
 ```json
 { "updateCheck": false }
 ```
+
+### Who can read your game data
+
+The API has no password. It only reads the game's memory, so nobody can change your game through it.
+
+- **Websites:** while the program runs, any website open in a browser on your computer can read the game data. That includes your trainer name, both trainer IDs, party, bag, battle and PC boxes. This is on purpose, so that overlays hosted on another site work. To stop it, close the program.
+- **Other devices:** by default the program answers only your own computer. If you change **Program address** in **Settings**, or start the program with `--host`, everyone on that network can read the game data and open the viewer. Do this only on a network you trust.
+
+Settings can only be changed from the computer the program runs on.
 
 ## RetroArch and Game Boy PC boxes
 

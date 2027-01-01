@@ -53,7 +53,7 @@ import {
 } from "../identify/identify";
 import { baseKey, type PickKey, romKeys } from "../identify/pick-keys";
 import { noPickStore, type PickStore } from "../identify/pick-store";
-import type { Log } from "../log";
+import { type Log, withoutRepeats } from "../log";
 import type { ProfileRegistry } from "../profile/registry";
 import { type Profile, platformOf } from "../profile/schema";
 import { referenceData } from "../reference";
@@ -367,7 +367,8 @@ const sessionFor = (
  * batch, in their own request, and never count toward `stalled`.
  */
 export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
-  const { adapter, registry, clock, log } = deps;
+  const { adapter, registry, clock } = deps;
+  const log = withoutRepeats(deps.log, clock);
   const bind =
     deps.bind ??
     ((profile: Profile, tables?: GameTables) =>

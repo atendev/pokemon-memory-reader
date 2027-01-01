@@ -7,6 +7,7 @@ import {
   readFile,
   rm,
   stat,
+  truncate,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -313,6 +314,46 @@ test("off mode answers null even when the pack has the file, and a live change a
   settings.current = { mode: "local", baseUrl: null };
   expect((await service.get(pikachu))?.bytes).toEqual(A);
 });
+
+// Opening a named pipe waits for a writer that never comes, as reading a device waits for an end.
+test.skipIf(process.platform === "win32")(
+  "a named pipe in the pack or the cache is absent and never opened",
+  async () => {
+    const pipe = async (...path: string[]) => {
+      const file = join(...path);
+      await mkdir(dirname(file), { recursive: true });
+      expect(Bun.spawnSync(["mkfifo", file]).success).toBe(true);
+    };
+    const { log, warnings } = testLog();
+    const { service } = setup({
+      log,
+      upstream: fakeUpstream({ [UPSTREAM_25]: ok(A) }),
+    });
+    const answer = () =>
+      Promise.race([service.get(pikachu), Bun.sleep(1000).then(() => "hung")]);
+
+    await pipe(cacheFolder, DEFAULT_ID, UPSTREAM_25);
+    expect(await answer()).toMatchObject({ bytes: A });
+    await pipe(packFolder, "pokemon/emerald/25.png");
+    expect(await answer()).toMatchObject({ bytes: A });
+    expect(warnings).toHaveLength(1);
+  },
+);
+
+// Reading a terabyte fails for lack of memory, which gives another warning.
+test.skipIf(process.platform === "win32")(
+  "a pack file's size is checked before it is read",
+  async () => {
+    const { log, warnings } = testLog();
+    const { service } = setup({ log });
+    await inPack("pokemon/emerald/25.png", A);
+    await truncate(join(packFolder, "pokemon/emerald/25.png"), 2 ** 40);
+    expect(await service.get(pikachu)).toBeNull();
+    expect(warnings).toEqual([
+      expect.stringContaining("is not a PNG of 512 KB or less"),
+    ]);
+  },
+);
 
 test("a pack file that is not a PNG, or is over 512 KB, is absent and warns once", async () => {
   const { log, warnings } = testLog();

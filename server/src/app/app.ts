@@ -28,6 +28,7 @@ import {
   debugGuard,
   internalError,
   type Listening,
+  machineAddresses,
   writeGuard,
 } from "./guards";
 import { guardOf } from "./route-table";
@@ -92,11 +93,14 @@ export function createApp(deps: {
   };
   /** Where the server listens, for the Host checks. Defaults to the loopback host on port 7425. */
   readonly listening?: () => Listening;
+  /** This machine's addresses, whose requests count as local. Defaults to its network interfaces. */
+  readonly ownAddresses?: () => readonly string[];
 }): Hono {
   const { resources } = deps;
   const log = deps.log ?? silentLog;
   const listening =
     deps.listening ?? (() => ({ host: "127.0.0.1", port: 7425 }));
+  const ownAddresses = deps.ownAddresses ?? machineAddresses;
   const app = new Hono();
 
   // Read-only, no auth, open to any origin, including hosted HTTPS overlays that reach localhost (spec §7.1).
@@ -192,7 +196,7 @@ export function createApp(deps: {
     const guard = guardOf(method, path);
     const guards =
       guard === "write"
-        ? [writeGuard(listening)]
+        ? [writeGuard(listening, ownAddresses)]
         : guard === "debug"
           ? [debugGuard(listening)]
           : [];
@@ -203,7 +207,9 @@ export function createApp(deps: {
   if (config) {
     internalRoute("GET", "/settings", async (c) =>
       c.json(
-        await settingsBody(config, { local: checkLocal(c, listening).ok }),
+        await settingsBody(config, {
+          local: checkLocal(c, listening, ownAddresses).ok,
+        }),
       ),
     );
     internalRoute("PUT", "/settings", async (c) => {

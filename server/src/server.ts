@@ -58,6 +58,27 @@ export interface RunningServer {
   stop(): Promise<void>;
 }
 
+/**
+ * The viewer with a header that keeps other sites from showing it in a hidden frame, where they
+ * could trick the user into a click. Only a compiled build has `files`, so a run from source sends
+ * no such header.
+ */
+function withoutFraming(viewer: HTMLBundle): HTMLBundle {
+  if (!viewer.files) return viewer;
+  const files = viewer.files.map((file) =>
+    file.loader === "html"
+      ? {
+          ...file,
+          headers: {
+            ...file.headers,
+            "content-security-policy": "frame-ancestors 'none'",
+          },
+        }
+      : file,
+  );
+  return { ...viewer, files };
+}
+
 /** Wires the read loop to the HTTP app and starts listening. */
 export function startServer(options: ServerOptions): RunningServer {
   const log = options.log ?? silentLog;
@@ -96,7 +117,9 @@ export function startServer(options: ServerOptions): RunningServer {
   const server = Bun.serve({
     hostname: options.host ?? DEFAULT_HOST,
     port: options.port ?? DEFAULT_PORT,
-    ...(options.viewer ? { routes: { "/": options.viewer } } : {}),
+    ...(options.viewer
+      ? { routes: { "/": withoutFraming(options.viewer) } }
+      : {}),
     fetch: app.fetch,
   });
   return {

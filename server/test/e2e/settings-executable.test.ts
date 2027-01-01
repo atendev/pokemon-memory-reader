@@ -194,6 +194,15 @@ suite("the Settings and About screens on the compiled executable", () => {
     expect(body.adapters.map((a) => a.id)).toContain("mgba");
   }, 30_000);
 
+  test("forbids showing the viewer in a frame on another page", async () => {
+    await poll("/settings");
+    const response = await fetch(`${base}/`);
+    expect(response.headers.get("Content-Type")).toContain("text/html");
+    expect(response.headers.get("Content-Security-Policy")).toBe(
+      "frame-ancestors 'none'",
+    );
+  }, 30_000);
+
   test("serves a viewer that carries the Settings and About screens", async () => {
     const html = await (await fetch(`${base}/`)).text();
     const assets = [...html.matchAll(/(?:src|href)="([^"]+\.js)"/g)].map(

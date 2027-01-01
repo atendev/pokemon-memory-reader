@@ -2,6 +2,7 @@ import type { UpdateBody } from "@pokemon-memory-reader/internal/update";
 import type { Clock } from "../clock";
 import type { Config } from "../config";
 import type { Log } from "../log";
+import { readCapped } from "../read-capped";
 import { compareSemver, parseSemver, type Semver } from "./semver";
 
 /** Spec §9.8: a check at startup and then every 24 hours. */
@@ -9,6 +10,8 @@ export const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 /** Turning the setting on live schedules a check shortly after. */
 export const ENABLE_DELAY_MS = 5000;
 const REQUEST_TIMEOUT_MS = 10_000;
+/** Well above the longest answer GitHub gives for 100 releases, so only a broken feed reaches it. */
+const MAX_FEED_BYTES = 16 * 1024 * 1024;
 
 export interface UpdateChecker {
   /** What `GET /update` serves. Never calls GitHub. */
@@ -28,6 +31,8 @@ export interface UpdateCheckerDeps {
   readonly enabled: boolean;
   /** The release list URL, `https://api.github.com/repos/{owner}/{repo}/releases`. */
   readonly feedUrl: string;
+  /** The page that lists the releases, `https://github.com/{owner}/{repo}/releases`. */
+  readonly releasesUrl: string;
   readonly fetch: (url: string, init: RequestInit) => Promise<Response>;
   readonly clock: Clock;
   readonly log: Log;
@@ -38,7 +43,6 @@ export interface UpdateCheckerDeps {
 interface Candidate {
   readonly version: string;
   readonly parsed: Semver;
-  readonly url: string;
   /** GitHub's own flag or a prerelease part in the version. */
   readonly prerelease: boolean;
 }
@@ -49,11 +53,8 @@ function candidates(feed: unknown): Candidate[] | null {
   const found: Candidate[] = [];
   for (const entry of feed as unknown[]) {
     if (typeof entry !== "object" || entry === null) continue;
-    const { tag_name, html_url, draft, prerelease } = entry as Record<
-      string,
-      unknown
-    >;
-    if (typeof tag_name !== "string" || typeof html_url !== "string") continue;
+    const { tag_name, draft, prerelease } = entry as Record<string, unknown>;
+    if (typeof tag_name !== "string") continue;
     if (draft === true || !tag_name.startsWith("v")) continue;
     const version = tag_name.slice(1);
     const parsed = parseSemver(version);
@@ -61,7 +62,6 @@ function candidates(feed: unknown): Candidate[] | null {
       found.push({
         version,
         parsed,
-        url: html_url,
         prerelease: prerelease === true || parsed.pre.length > 0,
       });
   }
@@ -104,7 +104,9 @@ export function createUpdateChecker(deps: UpdateCheckerDeps): UpdateChecker {
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
       if (!response.ok) throw new Error(`the feed answered ${response.status}`);
-      const found = candidates(await response.json());
+      const body = await readCapped(response, MAX_FEED_BYTES);
+      if (body === null) throw new Error("the feed is over 16 MB");
+      const found = candidates(JSON.parse(new TextDecoder().decode(body)));
       if (found === null) throw new Error("the feed is not a release list");
       if (mine !== epoch || closed) return;
       const eligible = found.filter(
@@ -117,7 +119,11 @@ export function createUpdateChecker(deps: UpdateCheckerDeps): UpdateChecker {
       );
       latest =
         newest !== null && compareSemver(newest.parsed, current) > 0
-          ? { version: newest.version, url: newest.url }
+          ? {
+              version: newest.version,
+              // Built here, so the link never leads where the feed's answer says.
+              url: `${deps.releasesUrl}/tag/v${newest.version}`,
+            }
           : null;
       checkedAt = new Date(clock.now()).toISOString();
       if (latest !== null && announced !== latest.version) {
