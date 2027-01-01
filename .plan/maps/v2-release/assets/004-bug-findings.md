@@ -35,7 +35,7 @@ Six fresh `sonnet` reviewers went through the code on 2027-01-01, one per area. 
 | E4 | When reading a trainer's data fails once, it isn't tried again until the battle changes | minor | fixed |
 | E5 | Changing a manual pick for Radical Red reads the name tables while another read runs, and one of them fails | minor | fixed |
 | E6 | Red to Crystal: a soft reset during a battle reports it as won | serious | fixed: `unknown` |
-| E7 | Setting the computer's clock back keeps old boxes fresh and delays reads until it catches up | note | fixed: intervals use a clock that can't jump. One is left, the 2 s before a log warning about a battle that fails validation |
+| E7 | Setting the computer's clock back keeps old boxes fresh and delays reads until it catches up | note | fixed: intervals use a clock that can't jump. What is left is the 2 s before a log warning about a battle that fails validation |
 | E8 | An unexpected error while loading a profile leaves the game half identified, or retries every tick | note | fixed: one log line, and the ROM stays unidentified |
 | F1 | `--anonymize` on a Gen 1 recording leaves the owner's name and ID in box 1, while the file says it is anonymized. No committed file is marked anonymized | serious | fixed, and a rewrite that names a region no decoder has now stops the tool |
 | F2 | A Gen 1 or Gen 2 hack profile shows the wrong icons | minor | fixed |
@@ -43,6 +43,7 @@ Six fresh `sonnet` reviewers went through the code on 2027-01-01, one per area. 
 | F4 | Gold, Silver and Crystal: Max Elixer shows the Elixer icon | minor | fixed in the generator and its output |
 | F5 | `fixture:approve` accepts a made-up owner name in `lastBattle.opponentParty` as checked | minor | fixed |
 | F6 | `fixture:capture --append` refuses once a Gen 3 game has moved its save data | note | declined by the user |
+| F7 | `api/package.json` has no `repository`, so npm would refuse the release workflow's publish: [trusted publishing](https://docs.npmjs.com/trusted-publishers) needs it to match the GitHub repository. Found by the runner while closing a gap in the coverage | serious | fixed |
 | S1 | From the security review: with host `0.0.0.0` the program prints `http://0.0.0.0:7425` and not one address per network, and the viewer opened from one of them can't save settings | minor | fixed, for `::` too |
 
 ## Declined, with the reason
@@ -61,7 +62,8 @@ Six fresh `sonnet` reviewers went through the code on 2027-01-01, one per area. 
 | C | `profile/*.ts`, `identify`, `reference`, and every profile and data file by script |
 | D | `main.ts` and every other file directly in `server/src`, `app/app.ts`, `app/route-table.ts`, `app/stream.ts`, `update`, `internal/src` |
 | E | `loop`, `resource`, `adapter/memory.ts`, `adapter/types.ts`, `adapter/selector.ts`, `adapter/retroarch/adapter.ts` |
-| F | `api/src`, `api/scripts`, `fixture`, `icons` |
+| F | `api/src`, `api/scripts`, `api/package.json`, `api/README.md`, both `api/tsconfig` files, `fixture`, `icons` |
+| Runner, after the council asked | `api/CHANGELOG.md`, `api/release-notes.md`, `api/LICENSE`, `internal/package.json`, `internal/tsconfig.json`, and `api/package.json` again |
 | Security review | `app/guards.ts`, `adapter/bridge`, `adapter/retroarch` |
 
 Large data files (`gen1-en.json`, `gen2-en.json`, `gen3-en.json`, `icon-maps.json` and 18 of the 19 profiles for area C) were checked by script, not read line by line.
