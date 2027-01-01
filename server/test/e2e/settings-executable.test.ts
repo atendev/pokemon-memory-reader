@@ -214,6 +214,7 @@ suite("the Settings and About screens on the compiled executable", () => {
         assets.map(async (path) => (await fetch(`${base}${path}`)).text()),
       )
     ).join("\n");
+    expect(code).toContain("the viewer doesn't run inside another page");
     expect(code).toContain("Program address");
     expect(code).toContain("Emulator connection");
     expect(code).toContain("Save changes");

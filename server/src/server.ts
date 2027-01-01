@@ -61,7 +61,7 @@ export interface RunningServer {
 /**
  * The viewer with a header that keeps other sites from showing it in a hidden frame, where they
  * could trick the user into a click. Only a compiled build has `files`, so a run from source sends
- * no such header.
+ * no such header and relies on the viewer's own check.
  */
 function withoutFraming(viewer: HTMLBundle): HTMLBundle {
   if (!viewer.files) return viewer;
