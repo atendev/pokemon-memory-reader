@@ -1,8 +1,8 @@
 ---
 type: task
 blocked_by: [001, 004]
-claimed_by:
-claimed_at:
+claimed_by: claude (atendev)
+claimed_at: 2027-01-01T11:18:05Z
 ---
 
 # Release the app beta
