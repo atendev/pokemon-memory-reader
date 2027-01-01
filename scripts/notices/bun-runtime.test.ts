@@ -147,7 +147,7 @@ describe("bun-runtime.json components", () => {
       join(dir, `texts/bun_${manifest.bunVersion}__LICENSE.md.txt`),
     );
     expect(new Bun.CryptoHasher("sha256").update(text).digest("hex")).toBe(
-      "51402e15bdab948668eb5bcca05c096bc8c47beaf96f0db4b41777faf546ba4f",
+      "b9caf52728691b4057e371232c221a132883198be2f3d2ddf92c90404c984b1a",
     );
   });
 

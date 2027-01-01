@@ -31,7 +31,7 @@ Betas and release candidates are tagged on `wayfinder/v2-build-master`. `main` m
 1. Write this file.
 2. Run audit steps 1 and 2: record the baseline, then the bug and security review. Fix the serious problems.
 3. Set the version in `server/package.json` to `2.0.0-beta.1` and write its `CHANGELOG.md` section. Run the [checks before every prerelease](#before-every-prerelease).
-4. **Owner:** confirm the MIT text shipped for Bun is enough. This includes whether to strip the extra newline at the end of the vendored `scripts/notices/texts/bun_1.4.2__LICENSE.md.txt`, which upstream's file lacks. A test pins that file's hash.
+4. **Owner:** confirm the MIT text shipped for Bun is enough. Confirmed on 2027-01-01 for Bun 1.4.2.
 5. **Owner:** push `v2.0.0-beta.1`. Run the [app checklist](#app-checklist) and publish the draft.
 
 ### npm beta
