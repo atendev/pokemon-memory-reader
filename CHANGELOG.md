@@ -10,7 +10,7 @@ The first beta of version 2, which is a rewrite. The Lua script from 1.x is now 
 
 - **Emulators:** mGBA, BizHawk and RetroArch. The program finds the running one by itself.
 - **Viewer:** a page on your own computer that shows your party, the current battle, your PC boxes, and your trainer and bag.
-- **Battles:** both sides' active Pokémon, the turn, and the result. The viewer hides what the game hasn't shown you about the opponent, unless you ask to see it.
+- **Battles:** both sides' active Pokémon, the turn, and the result. The viewer hides the opponent's Pokémon you haven't seen yet, unless you ask to see them. Once one is out, its held item and moves are shown.
 - **PC boxes:** every box, with a few limits in RetroArch listed below.
 - **API:** `/status`, `/party`, `/player`, `/bag`, `/battle` and `/boxes` under `http://127.0.0.1:7425/api/v2`. `/events` sends changes as they happen.
 - **Sprites:** downloaded when first needed and kept on your computer. You can use [your own images](https://github.com/atendev/pokemon-memory-reader/blob/v2.0.0-beta.1/docs/icon-packs.md) instead.
@@ -36,3 +36,4 @@ Only the US versions are supported.
 - In RetroArch, the Gambatte and SameBoy cores can't show every PC box. See [which boxes each core can read](https://github.com/atendev/pokemon-memory-reader/blob/v2.0.0-beta.1/README.md#retroarch-and-game-boy-pc-boxes).
 - In a Ruby, Sapphire, Emerald, FireRed or LeafGreen link battle, the player who joins sees no battle.
 - In Gold, Silver and Crystal, the rival has no name in the later fights.
+- In the Game Boy games, if you start the program after a wild Ditto has used Transform, it shows your own Pokémon's moves, DVs and shininess as the Ditto's.
