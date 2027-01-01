@@ -236,6 +236,39 @@ describe("the full schema rejects malformed profiles", () => {
     expect(profileFull.safeParse(bad).success).toBe(false);
   });
 
+  test.each([
+    [
+      "a pointer",
+      { stride: 4, nameOffset: 4, name: { kind: "pointer", maxLength: 32 } },
+    ],
+    [
+      "a narrow pointer",
+      { stride: 2, name: { kind: "pointer", maxLength: 32 } },
+    ],
+    [
+      "an inline name",
+      { stride: 8, nameOffset: 4, name: { kind: "inline", length: 8 } },
+    ],
+  ])("%s past the stride is refused", (_, changes) => {
+    const parsed = profileFull.safeParse({
+      ...cfruClone(),
+      id: "x-hack",
+      kind: "hack",
+      name: "X",
+      dataFormat: "cfru",
+      nameTables: {
+        species: "vanilla",
+        moves: "vanilla",
+        items: "vanilla",
+        abilities: "vanilla",
+        locations: { base: "0x083f1cac", count: 10, ...changes },
+      },
+      speciesData: { info: "vanilla", dex: "vanilla", exp: "vanilla" },
+      moveData: "vanilla",
+    });
+    expect(parsed.error?.message).toContain("must fit inside the stride");
+  });
+
   test("only the locations table takes a firstId", () => {
     const table = {
       base: "0x083f1cac",

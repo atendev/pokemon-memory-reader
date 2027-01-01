@@ -109,11 +109,27 @@ function tables<A extends z.ZodType, H extends z.ZodType>(addr: A, header: H) {
         name,
       })
       .strict();
-  const inlineTable = z.union([nameTable(inline), z.literal("vanilla")]);
+  const nameFits = (table: {
+    stride: number;
+    nameOffset: number;
+    name: z.infer<typeof inline> | z.infer<typeof pointer>;
+  }) =>
+    table.nameOffset + (table.name.kind === "inline" ? table.name.length : 4) <=
+    table.stride;
+  const pastStride = {
+    message:
+      "nameOffset plus the name (4 bytes for a pointer) must fit inside the stride",
+    path: ["stride"],
+  };
+  const inlineTable = z.union([
+    nameTable(inline).refine(nameFits, pastStride),
+    z.literal("vanilla"),
+  ]);
   // Location IDs are one byte, and met locations from 0xfd up are special values (amendment 154).
   const locationTable = z.union([
     nameTable(z.union([inline, pointer]))
       .extend({ firstId: z.int().min(0).default(0) })
+      .refine(nameFits, pastStride)
       .refine((table) => table.firstId + table.count <= 0xfd, {
         message: "firstId + count must not pass 0xfd",
         path: ["count"],

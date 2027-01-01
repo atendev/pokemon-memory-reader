@@ -94,7 +94,7 @@ interface Seen {
  */
 export function createSelector(deps: SelectorDeps): Selector {
   const { clock, log } = deps;
-  const startedAt = clock.now();
+  const startedAt = clock.monotonic();
   const adapters = new Map<AdapterId, ManagedAdapter>();
   const records = new Map<AdapterId, Seen>();
   const unsubscribe = new Map<AdapterId, () => void>();
@@ -251,7 +251,7 @@ export function createSelector(deps: SelectorDeps): Selector {
 
   function evaluate(): void {
     if (closed || live !== null || busy === "switch" || pin !== "auto") return;
-    const waiting = clock.now() - startedAt < SETTLE_MS;
+    const waiting = clock.monotonic() - startedAt < SETTLE_MS;
     let blocked = false;
     for (const a of ordered()) {
       const result = probeOf(a.id).result;
@@ -352,8 +352,17 @@ export function createSelector(deps: SelectorDeps): Selector {
 
   function applyPin(): void {
     if (pin === "auto") {
+      // Only a pin can leave a dead adapter live, and nothing else would drop it.
+      const dead = live !== null && !connected(live) ? live : null;
+      if (dead !== null) {
+        live = null;
+        epoch += 1;
+        underlying = 0;
+        dead.setMode("probe");
+      }
       for (const id of ADAPTER_PRIORITY) attach(id);
       evaluate();
+      refreshFacade();
       return;
     }
     const target = attach(pin);

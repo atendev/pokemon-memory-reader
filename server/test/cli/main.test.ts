@@ -1,8 +1,10 @@
 import { expect, test } from "bun:test";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { networkAddresses } from "../../src/app/addresses";
+import radicalRed from "../../src/profile/builtin/radical-red-4.1.json";
 import { APP_VERSION } from "../../src/version";
 
 const MAIN = join(import.meta.dir, "../../src/main.ts");
@@ -313,3 +315,73 @@ test("a wildcard mGBA host in config.json starts on loopback with a warning, and
   );
   await rm(dataDir, { recursive: true, force: true });
 }, 30_000);
+
+test("bound to every address, it prints one this machine can open and one per network address", async () => {
+  const dataDir = await mkdtemp(join(tmpdir(), "pmr-main-"));
+  const port = await freePort();
+  const { child, out } = await startWith([
+    "--host",
+    "0.0.0.0",
+    "--port",
+    String(port),
+    "--data-dir",
+    dataDir,
+  ]);
+  try {
+    expect(out).toContain(`Viewer: http://127.0.0.1:${port}\n`);
+    expect(out).not.toContain("http://0.0.0.0");
+    for (const address of networkAddresses())
+      expect(out).toContain(`On your network: http://${address}:${port}\n`);
+  } finally {
+    child.kill("SIGKILL");
+    await child.exited;
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
+test("a host this machine doesn't have exits 1 and says how to fix it", async () => {
+  const dataDir = await mkdtemp(join(tmpdir(), "pmr-main-"));
+  const configFile = join(dataDir, "config.json");
+  // 192.0.2.0/24 is reserved for documentation, so no machine has it.
+  await writeFile(configFile, JSON.stringify({ host: "192.0.2.1" }));
+  try {
+    const { stderr, code } = await run(["--no-browser", "--data-dir", dataDir]);
+    expect(code).toBe(1);
+    expect(stderr).toContain("192.0.2.1");
+    expect(stderr).toContain(configFile);
+    expect(stderr).toContain("--host 127.0.0.1");
+  } finally {
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
+test("a hack profile in the profiles folder is loaded, and a broken one is only a warning", async () => {
+  const dataDir = await mkdtemp(join(tmpdir(), "pmr-main-"));
+  await mkdir(join(dataDir, "profiles"));
+  await writeFile(
+    join(dataDir, "profiles", "my-hack.json"),
+    JSON.stringify({
+      ...radicalRed,
+      id: "my-hack-1.0",
+      name: "My Hack",
+      identify: { crc32: ["0badf00d"] },
+    }),
+  );
+  await writeFile(join(dataDir, "profiles", "broken.json"), "{ nope");
+  const { child, out } = await startWith([
+    "--port",
+    String(await freePort()),
+    "--data-dir",
+    dataDir,
+  ]);
+  try {
+    expect(out).toMatch(/^Profiles: .*\bmy-hack-1\.0\b/m);
+  } finally {
+    child.kill("SIGKILL");
+    await child.exited;
+    await rm(dataDir, { recursive: true, force: true });
+  }
+  expect(await new Response(child.stderr).text()).toContain(
+    join(dataDir, "profiles", "broken.json"),
+  );
+});

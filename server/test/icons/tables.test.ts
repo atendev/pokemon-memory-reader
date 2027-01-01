@@ -133,3 +133,8 @@ test("the coverage list is deterministic, unique and offline", () => {
   ).toBe(false);
   for (const path of paths) expect(path).toMatch(/^[a-z0-9/.-]+\.png$/);
 });
+
+test("Gold, Silver and Crystal item 21 is Max Elixir", () => {
+  for (const art of ["gold", "silver", "crystal"] as const)
+    expect(ITEM_SLUGS[art][21]).toBe("max-elixir");
+});

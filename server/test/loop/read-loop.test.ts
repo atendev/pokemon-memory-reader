@@ -296,6 +296,52 @@ describe("read loop", () => {
   });
 });
 
+describe("intervals and the wall clock", () => {
+  test("a wall clock set back doesn't stretch the demand window", async () => {
+    const { adapter, clock, loop } = setup();
+    await flush();
+    await loop.get("party");
+    clock.jumpWall(-60_000);
+    for (let i = 0; i < 110; i++) {
+      clock.advance(50);
+      await flush();
+    }
+    const lapsed = adapter.partyReads;
+    clock.advance(500);
+    await flush();
+    expect(adapter.partyReads).toBe(lapsed);
+  });
+});
+
+describe("a profile that can't be used", () => {
+  test("leaves the ROM unidentified with one error and no retry", async () => {
+    const adapter = new MemoryAdapter();
+    const clock = new ManualClock();
+    const errors: string[] = [];
+    let binds = 0;
+    const loop = createReadLoop({
+      adapter,
+      registry,
+      pollHz: 20,
+      clock,
+      log: { ...silentLog, error: (message) => void errors.push(message) },
+      bind: () => {
+        binds += 1;
+        throw new Error("bad layout");
+      },
+    });
+    open.push(loop);
+    await flush();
+    for (let i = 0; i < 10; i++) {
+      clock.advance(50);
+      await flush();
+    }
+    expect(loop.status().state).toBe("unidentified");
+    expect(binds).toBe(1);
+    expect(errors).toEqual(["profile emerald-us-1.0 could not be loaded"]);
+  });
+});
+
 const MON: BattleMonSpec = {
   species: 277,
   level: 5,
@@ -534,7 +580,19 @@ describe("the battle resource in the loop", () => {
   });
 
   test("a game change resets battleId and lastBattle", async () => {
-    const { adapter, clock, loop } = setup();
+    const twoRoms = loadProfiles({
+      builtin: [
+        {
+          ...emerald,
+          identify: {
+            ...emerald.identify,
+            crc32: [...emerald.identify.crc32, "00000001"],
+          },
+        },
+      ],
+      user: [],
+    }).registry;
+    const { adapter, clock, loop } = setup(20, undefined, twoRoms);
     await flush();
     writeBattle(adapter.memory, {
       typeFlags: 0,
@@ -550,9 +608,80 @@ describe("the battle resource in the loop", () => {
     });
 
     adapter.memory = emeraldMemory([TREECKO]);
-    adapter.set({ ...CONNECTED, gameEpoch: 2 });
+    adapter.set({
+      ...CONNECTED,
+      game: { ...GAME, crc32: "00000001" },
+      gameEpoch: 2,
+    });
     await flush();
     expect(await battle(loop)).toEqual({ active: false, lastBattle: null });
+  });
+
+  const WILD = {
+    typeFlags: 0,
+    battlers: [MON, FOE],
+    partyIndexes: [0, 0],
+    enemyParty: [FOE_MON],
+  };
+  const reconnect = async (adapter: MemoryAdapter) => {
+    adapter.set({
+      ...CONNECTED,
+      connection: "disconnected",
+      game: null,
+      gameEpoch: 2,
+    });
+    await flush();
+    adapter.set({ ...CONNECTED, gameEpoch: 3 });
+    await flush();
+  };
+
+  test("a reconnect to the same game keeps battleId and lastBattle", async () => {
+    const { adapter, clock, loop } = setup();
+    await flush();
+    writeBattle(adapter.memory, WILD);
+    await tick(clock);
+    endBattle(adapter.memory, 1);
+    await tick(clock);
+
+    await reconnect(adapter);
+    expect(await battle(loop)).toMatchObject({
+      active: false,
+      lastBattle: { battleId: 1 },
+    });
+    writeBattle(adapter.memory, WILD);
+    await tick(clock);
+    expect(await battle(loop)).toMatchObject({ active: true, battleId: 2 });
+  });
+
+  test("a reconnect mid-battle keeps the battle, also while its frame fails validation", async () => {
+    const { adapter, clock, loop } = setup();
+    await flush();
+    writeBattle(adapter.memory, WILD);
+    await tick(clock);
+
+    writeBattle(adapter.memory, {
+      ...WILD,
+      battlers: [MON, { ...FOE, species: 0 }],
+    });
+    await reconnect(adapter);
+    expect(await battle(loop)).toMatchObject({ active: true, battleId: 1 });
+  });
+
+  test("a failed trainer ROM read is tried again while the battle bytes stay the same", async () => {
+    const { adapter, clock, loop } = setup();
+    await flush();
+    writeBattle(adapter.memory, { ...WILD, typeFlags: TRAINER });
+    new DataView(adapter.memory.ewram.buffer).setUint16(0x38bca, 1, true);
+    const romReads = () =>
+      adapter.reads.filter((r) =>
+        r.some((x) => x.domain === "rom" && x.offset >= 0x400),
+      ).length;
+    await tick(clock, 3);
+    expect(await battle(loop)).toMatchObject({ active: true });
+    const first = romReads();
+    expect(first).toBeGreaterThan(0);
+    await tick(clock, 110);
+    expect(romReads()).toBe(first + 1);
   });
 
   test("GET /api/v2/battle serves the value from the loop", async () => {
@@ -830,6 +959,24 @@ describe("the player resource in the loop", () => {
       blocks: { one: 0x2d000, two: 0x31000 },
     });
     await tick(clock, 3);
+    expect(await loop.get("player")).toMatchObject({
+      ok: true,
+      value: { money: 777 },
+    });
+  });
+
+  test("a cold GET after the save block moved reads it at its new address", async () => {
+    const { adapter, clock, loop } = setup();
+    await flush();
+    writePlayer(adapter.memory, SCENE);
+    expect(await loop.get("player")).toMatchObject({ ok: true });
+    clock.advance(6000);
+    await flush();
+    writePlayer(adapter.memory, {
+      ...SCENE,
+      money: 777,
+      blocks: { one: 0x2d000, two: 0x31000 },
+    });
     expect(await loop.get("player")).toMatchObject({
       ok: true,
       value: { money: 777 },

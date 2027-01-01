@@ -137,6 +137,8 @@ export function createStreamHub(deps: {
       const beat = (): void => {
         if (closed) return;
         if (sink.writable()) sink.write(": heartbeat\n\n");
+        // A quiet stream has no events to notice a stuck client, so the heartbeat starts its count.
+        flush();
         cancelBeat = clock.setTimeout(beat, HEARTBEAT_MS);
       };
       const entry = { topics, push, close };

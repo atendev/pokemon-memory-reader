@@ -104,9 +104,14 @@ export function resolveConfig(
   let fileSettings = file.settings;
   let applied: Settings = { ...fileSettings, ...overrides };
   const listeners = new Set<LiveListener>();
+  /** The keys the file sets, now that saves may have added some. */
+  const inFile = new Set<string>(file.present);
 
+  // A flag over a key the file doesn't set leaves nothing waiting: `fileSettings` only holds the default there.
   const pending = () =>
-    STARTUP_KEYS.filter((key) => !sameValue(fileSettings[key], applied[key]));
+    STARTUP_KEYS.filter(
+      (key) => inFile.has(key) && !sameValue(fileSettings[key], applied[key]),
+    );
 
   return {
     paths,
@@ -115,12 +120,15 @@ export function resolveConfig(
     applied: () => applied,
     sourceOf(key) {
       if (key in overrides) return "flag";
-      return file.present.has(key) ? "file" : "default";
+      // A saved startup key isn't in use yet, so its value still has the source it started with.
+      const startup = (STARTUP_KEYS as readonly string[]).includes(key);
+      return (startup ? file.present : inFile).has(key) ? "file" : "default";
     },
     pending,
     saved: () => fileSettings,
     change(patch) {
       fileSettings = mergeSettings(fileSettings, patch);
+      for (const key of Object.keys(patch)) inFile.add(key);
       const before = applied;
       applied = {
         ...applied,

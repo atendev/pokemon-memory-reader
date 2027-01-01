@@ -213,14 +213,22 @@ function battler(
   };
 }
 
-/** A wild mon has no party record, so it is built from the battle struct (spec §7.8). */
+/**
+ * A wild mon has no party record, so it is built from the battle struct (spec §7.8). After
+ * Transform the struct's species, types and DVs are the player's, and `ownSpecies` is the mon's.
+ */
 function wildMon(
   side: Side,
+  ownSpecies: number,
   nickname: Bytes,
   ctx: DecodeContext<unknown>,
 ): OpponentMonFrame {
   const { mon } = side;
-  const id = mon.u8(BATTLE_MON.species);
+  // A catch attempt sets the bit too, and leaves the struct's own species.
+  const transformed =
+    (side.status5 & TRANSFORMED) !== 0 &&
+    mon.u8(BATTLE_MON.species) !== ownSpecies;
+  const id = transformed ? ownSpecies : mon.u8(BATTLE_MON.species);
   const info = ctx.speciesData.info(id);
   const ivs = dvs(mon.u16be(BATTLE_MON.dvs));
   return {
@@ -232,10 +240,14 @@ function wildMon(
     level: mon.u8(BATTLE_MON.level),
     experience: null,
     friendship: null,
-    types: battleTypes(mon),
+    types: !transformed
+      ? battleTypes(mon)
+      : info
+        ? types(info.types, typeOf)
+        : null,
     hp: mon.u16be(BATTLE_MON.hp),
     maxHp: mon.u16be(BATTLE_MON.maxHp),
-    stats: stats(mon),
+    stats: transformed ? null : stats(mon),
     ivs,
     evs: null,
     status: battleStatus(side),
@@ -249,8 +261,8 @@ function wildMon(
     personality: null,
     language: null,
     shiny: isShiny(ivs),
-    gender: info ? gender(info.genderRatio, ivs) : null,
-    hiddenPower: hiddenPower(ivs),
+    gender: info && !transformed ? gender(info.genderRatio, ivs) : null,
+    hiddenPower: transformed ? null : hiddenPower(ivs),
     partySlot: 0,
     trainer: null,
   };
@@ -377,7 +389,7 @@ function decodeFrame(
 
   const party = isTrainer
     ? trainerParty(slices, size, opponent, ctx)
-    : ok([wildMon(enemy, slices.enemyNick, ctx)]);
+    : ok([wildMon(enemy, slices.enemySpecies.u8(0), slices.enemyNick, ctx)]);
   if (!party.ok) return party;
 
   const conditions = ({ screens, status4 }: Side) => ({
@@ -402,6 +414,7 @@ function decodeFrame(
       party: party.value,
       trainers: isTrainer ? [trainer(slices, ctx)] : [],
     },
+    wildTransformed: !isTrainer && (enemy.status5 & TRANSFORMED) !== 0,
     field: {
       weather: WEATHER[slices.weather.u8(0)] ?? "none",
       terrain: null,
@@ -424,7 +437,14 @@ const result: ResourceDecoder<Profile<"gen2">, ResultRegions, ClearTick> = {
     enemyMon: region(addresses.wEnemyMon, BATTLE_MON.size),
   }),
   decode: ({ result, enemyMon }) =>
-    ok(gbClear(result.u8(0), enemyMon.u16be(BATTLE_MON.hp), "ran")),
+    ok(
+      gbClear(
+        result.u8(0),
+        enemyMon.u8(BATTLE_MON.species),
+        enemyMon.u16be(BATTLE_MON.hp),
+        "ran",
+      ),
+    ),
 };
 
 const frame: ResourceDecoder<Profile<"gen2">, FrameRegions, BattleTick> = {

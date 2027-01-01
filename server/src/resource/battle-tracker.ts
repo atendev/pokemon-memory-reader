@@ -56,6 +56,8 @@ export interface BattleFrame {
   readonly field: BattleField;
   /** False for the Gen 3 battle kinds that spec §7.8 lists as having no table-derived fields, so every such `Trainer` field stays null. */
   readonly tableDerived?: false;
+  /** The wild mon's battle struct holds the player's values after Transform, so its party entry is only as good as what the game left alone. */
+  readonly wildTransformed?: boolean;
   /** Why the active mons may still be the last battle's. It holds back a battle's first frame only, since the two can differ for a moment later on. */
   readonly stale?: string | undefined;
 }
@@ -136,9 +138,33 @@ function revealedSlots(
   return next;
 }
 
+/**
+ * A transformed wild mon's party entry stays the one read before it transformed, with its current HP
+ * and status (spec §7.8). Species, level and max HP survive Transform, so they tell whether the held
+ * entry is the same mon: a missed battle end could otherwise hand it to the next one.
+ */
+function opponentParty(
+  previous: ActiveBattle | null,
+  frame: BattleFrame,
+): readonly OpponentMonFrame[] {
+  const held = previous?.kind === "wild" ? previous.opponent.party[0] : null;
+  const [mon] = frame.opponent.party;
+  if (
+    !frame.wildTransformed ||
+    !held ||
+    !mon ||
+    held.species.id !== mon.species.id ||
+    held.level !== mon.level ||
+    held.maxHp !== mon.maxHp
+  )
+    return frame.opponent.party;
+  return [{ ...held, hp: mon.hp, status: mon.status }];
+}
+
 function activeValue(
   battleId: number,
   frame: BattleFrame,
+  party: readonly OpponentMonFrame[],
   revealed: ReadonlySet<number>,
 ): ActiveBattle {
   return {
@@ -154,7 +180,7 @@ function activeValue(
     },
     opponent: {
       active: [...frame.opponent.active],
-      party: frame.opponent.party.map(
+      party: party.map(
         (mon): OpponentMon => ({
           ...mon,
           revealed: frame.kind === "wild" || revealed.has(mon.partySlot),
@@ -249,7 +275,8 @@ export const battleTracker: Tracker<BattleTick, Battle, BattleTrackerState> = {
         state.active === null ? new Set() : state.revealed,
         frame,
       );
-      const active = activeValue(battleId, frame, revealed);
+      const party = opponentParty(state.active, frame);
+      const active = activeValue(battleId, frame, party, revealed);
       return {
         state: {
           ...state,

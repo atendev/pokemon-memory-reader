@@ -484,3 +484,17 @@ describe("charmap", () => {
     ).toBe("AB");
   });
 });
+
+test("max PP takes 20% of the base PP for each PP Up", () => {
+  const result = gen3Party.decode(
+    {
+      count: new Bytes(Uint8Array.of(1)),
+      party: new Bytes(
+        partyBytes([encodeMon({ ...treecko, ppBonuses: 0b0011 })]),
+      ),
+    },
+    { ...ctx, moveData: { move: () => ({ typeId: 0, basePp: 8 }) } },
+  );
+  if (!result.ok) throw new Error(result.reason);
+  expect(result.value.pokemon[0]?.moves[0]?.maxPp).toBe(12);
+});

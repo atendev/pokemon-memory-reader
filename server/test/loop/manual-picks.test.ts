@@ -13,6 +13,8 @@ import { openPickStore, type PickStore } from "../../src/identify/pick-store";
 import { silentLog } from "../../src/log";
 import { createReadLoop } from "../../src/loop/read-loop";
 import emerald from "../../src/profile/builtin/emerald-us-1.0.json";
+import firered from "../../src/profile/builtin/firered-us-1.0.json";
+import radicalRed from "../../src/profile/builtin/radical-red-4.1.json";
 import { loadProfiles } from "../../src/profile/registry";
 import { ManualClock } from "../bridge/manual-clock";
 import { emeraldMemory, serve, TREECKO } from "../support/emerald-memory";
@@ -211,6 +213,155 @@ describe("manual picks through the loop", () => {
     await loop.pick({ profileId: "emerald-us-1.0", scope: "base" });
     expect(store.lookup(["crc32:deadbeef"])).toBeNull();
     expect(store.lookup(["base:emerald-us-1.0"])).not.toBeNull();
+  });
+
+  const two = loadProfiles({
+    builtin: [emerald, { ...emerald, id: "other", name: "Other" }],
+    user: [],
+  }).registry;
+  const pickOther = { profileId: "other", scope: "rom" } as const;
+
+  /** A store that loads another ROM while the change it names is being written. */
+  const swapping = (
+    real: PickStore,
+    rom: () => Rom,
+    armed: () => boolean,
+    saved: boolean,
+  ): PickStore => {
+    const swap = () => {
+      if (armed() && rom().state.game?.crc32 === "deadbeef")
+        rom().load(game({ crc32: "bbbbbbbb" }));
+    };
+    return {
+      lookup: (keys) => real.lookup(keys),
+      save: async (keys, id) => {
+        const ok = saved && (await real.save(keys, id));
+        swap();
+        return ok;
+      },
+      forget: async (keys) => {
+        const ok = await real.forget(keys);
+        swap();
+        return ok;
+      },
+    };
+  };
+
+  test("a ROM change while a changed pick is written doesn't save it under the new ROM", async () => {
+    const real = await openPickStore(file, silentLog);
+    let armed = false;
+    let rom: Rom;
+    const made = await setup(
+      game(),
+      swapping(
+        real,
+        () => rom,
+        () => armed,
+        true,
+      ),
+      0,
+      two,
+    );
+    rom = made.adapter;
+    await made.loop.pick(pickEmerald);
+    armed = true;
+    await made.loop.pick(pickOther);
+    await flush();
+    expect(real.lookup(["crc32:bbbbbbbb"])).toBeNull();
+    expect(real.lookup(["crc32:deadbeef"])?.profileId).toBe("other");
+  });
+
+  test("a pick that can't be saved isn't applied to a ROM loaded meanwhile", async () => {
+    const real = await openPickStore(file, silentLog);
+    let rom: Rom;
+    const made = await setup(
+      game(),
+      swapping(
+        real,
+        () => rom,
+        () => true,
+        false,
+      ),
+    );
+    rom = made.adapter;
+    expect(await made.loop.pick(pickEmerald)).toMatchObject({
+      ok: false,
+      code: "no_rom",
+    });
+    await flush();
+    expect(made.loop.status().state).toBe("unidentified");
+  });
+
+  test("a ROM pick over a base pick keeps the base pick for other ROMs", async () => {
+    const real = await openPickStore(file, silentLog);
+    await real.save(["base:emerald-us-1.0"], "emerald-us-1.0");
+    const { loop } = await setup(game(), real, 0, two);
+    expect(loop.status().game).toMatchObject({ profileId: "emerald-us-1.0" });
+    await loop.pick(pickOther);
+    expect(loop.status().game).toMatchObject({ profileId: "other" });
+    expect(real.lookup(["base:emerald-us-1.0"])).not.toBeNull();
+  });
+
+  test("a changed pick that can't be saved doesn't forget the old entry", async () => {
+    const real = await openPickStore(file, silentLog);
+    await real.save(["crc32:deadbeef"], "emerald-us-1.0");
+    const { loop } = await setup(game(), {
+      lookup: (keys) => real.lookup(keys),
+      save: () => Promise.resolve(false),
+      forget: (keys) => real.forget(keys),
+    });
+    await loop.pick({ profileId: "emerald-us-1.0", scope: "base" });
+    expect(real.lookup(["crc32:deadbeef"])).not.toBeNull();
+  });
+
+  test("a repeated pick of a profile with ROM tables never overlaps a tick's read", async () => {
+    const hack = loadProfiles({
+      builtin: [emerald, firered, radicalRed],
+      user: [],
+    }).registry;
+    const adapter = new Rom(
+      game({ domains: { rom: 0x2000000, ewram: 0x40000, iwram: 0x8000 } }),
+    );
+    const serveNow = adapter.read.bind(adapter);
+    let busy = false;
+    let hold: Promise<void> | null = null;
+    let overlaps = 0;
+    adapter.read = async (ranges) => {
+      if (busy) {
+        overlaps += 1;
+        throw new Error("one read at a time");
+      }
+      busy = true;
+      if (ranges.some((r) => r.domain === "rom" && r.length > 1000)) await hold;
+      busy = false;
+      return serveNow(ranges);
+    };
+    const clock = new ManualClock();
+    const loop = createReadLoop({
+      supported: ALL_SUPPORTED,
+      adapter,
+      registry: hack,
+      pollHz: 20,
+      clock,
+      log: silentLog,
+    });
+    open.push(loop);
+    await flush();
+    const pickHack = { profileId: "radical-red-4.1", scope: "rom" } as const;
+    await loop.pick(pickHack);
+    await flush();
+
+    let release = () => {};
+    hold = new Promise((resolve) => {
+      release = resolve;
+    });
+    const again = loop.pick(pickHack);
+    await flush();
+    clock.advance(50);
+    await flush();
+    release();
+    expect(await again).toMatchObject({ ok: true });
+    expect(overlaps).toBe(0);
   });
 
   describe("refusals", () => {

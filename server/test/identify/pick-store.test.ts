@@ -141,3 +141,26 @@ test("the no-file store finds nothing and saves nothing", async () => {
   expect(await noPickStore.save(["sha1:aa"], "p")).toBe(false);
   expect(await noPickStore.forget(["sha1:aa"])).toBe(false);
 });
+
+test("two saves at once both reach the file", async () => {
+  const store = await openPickStore(path, silentLog);
+  await Promise.all([
+    store.save(["sha1:aa"], "p"),
+    store.save(["sha1:bb"], "q"),
+  ]);
+  const again = await openPickStore(path, silentLog);
+  expect(again.lookup(["sha1:aa"])?.profileId).toBe("p");
+  expect(again.lookup(["sha1:bb"])?.profileId).toBe("q");
+});
+
+test("a second malformed file keeps the first one's .bad copy", async () => {
+  await writeFile(path, "first");
+  await openPickStore(path, silentLog);
+  await writeFile(path, "second");
+  await openPickStore(path, silentLog);
+  await writeFile(path, "third");
+  await openPickStore(path, silentLog);
+  expect(await readFile(`${path}.bad`, "utf8")).toBe("first");
+  expect(await readFile(`${path}.bad.2`, "utf8")).toBe("second");
+  expect(await readFile(`${path}.bad.3`, "utf8")).toBe("third");
+});

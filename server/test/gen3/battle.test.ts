@@ -624,3 +624,18 @@ describe("the first frames of a battle, before gBattleMons is copied", () => {
     });
   });
 });
+
+test("max PP takes 20% of the base PP for each PP Up", () => {
+  const memory = emeraldMemory([TREECKO]);
+  writeBattle(memory, {
+    typeFlags: 0,
+    battlers: [{ ...player, ppBonuses: 0b0011 }, wild],
+    partyIndexes: [0, 0],
+    enemyParty: [wildMon],
+  });
+  const tick = gen3Battle.frame.decode(
+    slicesOf(memory, gen3Battle.frame.regions(profile)),
+    { ...ctx, moveData: { move: () => ({ typeId: 0, basePp: 8 }) } },
+  );
+  expect(setFrame(tick).player.active[0]?.moves[0]?.maxPp).toBe(12);
+});

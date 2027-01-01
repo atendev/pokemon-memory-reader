@@ -31,6 +31,7 @@ import {
   decodeBoxMon,
   decodePartyMon,
   type MonRules,
+  maxPp,
   ref,
   speciesTypes,
   status,
@@ -300,7 +301,7 @@ function decodeBattler(
       maxPp:
         base === undefined
           ? null
-          : base + Math.floor(base / 5) * Bytes.bits(ppBonuses, slot * 2, 2),
+          : maxPp(base, Bytes.bits(ppBonuses, slot * 2, 2)),
     });
   }
 

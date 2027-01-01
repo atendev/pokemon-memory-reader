@@ -1,6 +1,6 @@
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import type { Log } from "./log";
 
 /** Folders the program creates under the data folder at startup (spec §9.1). */
@@ -12,6 +12,10 @@ export interface DataFolderInput {
   readonly home?: string;
 }
 
+/** An `XDG_*` folder. Its standard says to ignore a relative one. */
+const xdgFolder = (value: string | undefined): string | null =>
+  value !== undefined && isAbsolute(value) ? value : null;
+
 /** The default data folder per OS (spec §9.1). `--data-dir` and `PMR_DATA_DIR` are applied before this. */
 export function defaultDataFolder({
   platform,
@@ -21,7 +25,7 @@ export function defaultDataFolder({
   switch (platform) {
     case "win32":
       return join(
-        env.APPDATA ?? join(home, "AppData", "Roaming"),
+        env.APPDATA || join(home, "AppData", "Roaming"),
         "pokemon-memory-reader",
       );
     case "darwin":
@@ -33,7 +37,7 @@ export function defaultDataFolder({
       );
     default:
       return join(
-        env.XDG_DATA_HOME || join(home, ".local", "share"),
+        xdgFolder(env.XDG_DATA_HOME) ?? join(home, ".local", "share"),
         "pokemon-memory-reader",
       );
   }
@@ -65,7 +69,7 @@ export function resolvePaths(input: PathsInput): DataPaths {
   const configFolder =
     override === null && platform !== "win32" && platform !== "darwin"
       ? join(
-          env.XDG_CONFIG_HOME || join(home, ".config"),
+          xdgFolder(env.XDG_CONFIG_HOME) ?? join(home, ".config"),
           "pokemon-memory-reader",
         )
       : dataFolder;
@@ -83,6 +87,10 @@ export async function ensureDataFolder(root: string): Promise<void> {
   await mkdir(root, { recursive: true });
   for (const name of DATA_SUBFOLDERS)
     await mkdir(join(root, name), { recursive: true });
+  // Creating folders that exist succeeds even where nothing can be written.
+  const probe = join(root, `.write-test.${process.pid}`);
+  await writeFile(probe, "");
+  await rm(probe);
 }
 
 /**

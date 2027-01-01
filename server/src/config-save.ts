@@ -1,4 +1,12 @@
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  readFile,
+  realpath,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import { dirname } from "node:path";
 import {
   CONFIG_VERSION,
@@ -8,6 +16,7 @@ import {
   type SettingsPatch,
 } from "@pokemon-memory-reader/internal/config";
 import type { InternalErrorCode } from "@pokemon-memory-reader/internal/errors";
+import { parseJsonFile } from "@pokemon-memory-reader/internal/json-file";
 import { z } from "zod";
 import type { ChangeResult, Config } from "./config";
 
@@ -110,11 +119,14 @@ export async function saveSettings(
     return { ok: true, change: config.change(patch) };
 
   let current: Json = { configVersion: CONFIG_VERSION };
+  // A rename replaces a symlink, such as one into a dotfiles folder, so the file behind it is the one written.
+  let target = path;
+  let mode: number | undefined;
   try {
     const text = await readFile(path, "utf8");
     let parsed: unknown;
     try {
-      parsed = JSON.parse(text);
+      parsed = parseJsonFile(text);
     } catch {
       parsed = undefined;
     }
@@ -132,6 +144,8 @@ export async function saveSettings(
         message: `Saving is turned off because ${path} has a newer configVersion than this build. Fix or remove the file and restart.`,
       };
     current = parsed;
+    target = await realpath(path);
+    mode = (await stat(target)).mode;
   } catch (error) {
     if ((error as { code?: string }).code !== "ENOENT")
       return {
@@ -142,11 +156,11 @@ export async function saveSettings(
   }
 
   const next = deepMerge(current, patch as Json);
-  const temp = `${path}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`;
+  const temp = `${target}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`;
   try {
-    await mkdir(dirname(path), { recursive: true });
-    await writeFile(temp, `${JSON.stringify(next, null, 2)}\n`);
-    await rename(temp, path);
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(temp, `${JSON.stringify(next, null, 2)}\n`, { mode });
+    await rename(temp, target);
   } catch (error) {
     await rm(temp, { force: true }).catch(() => {});
     return {

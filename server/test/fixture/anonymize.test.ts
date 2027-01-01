@@ -8,8 +8,16 @@ import {
   readSecure,
   STORAGE,
 } from "../../src/format/gen3/structs";
+import { builtinProfiles } from "../../src/profile/builtin/index";
+import { loadProfiles } from "../../src/profile/registry";
+import type { Profile } from "../../src/profile/schema";
 import { encodeMon } from "../gen3/encode";
 import { TREECKO } from "../support/emerald-memory";
+
+const emerald = loadProfiles({
+  builtin: builtinProfiles,
+  user: [],
+}).registry.get("emerald-us-1.0") as Profile;
 
 const TID = 12345;
 const SID = 54321;
@@ -43,7 +51,7 @@ function run(...declared: Declared[]): void {
     ...d,
     at: { domain: "ewram" as const, offset: 0x10000 * i },
   }));
-  anonymize("gen3", {
+  anonymize(emerald, {
     regions: placed.map(({ at, bytes }) => ({ ...at, bytes })),
     located: placed.map(({ part, name, at, bytes }) => ({
       part,

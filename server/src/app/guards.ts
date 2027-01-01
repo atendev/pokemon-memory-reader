@@ -1,10 +1,10 @@
-import { networkInterfaces } from "node:os";
 import {
   INTERNAL_ERROR_STATUS,
   type InternalErrorBody,
   type InternalErrorCode,
 } from "@pokemon-memory-reader/internal/errors";
 import type { Context, MiddlewareHandler } from "hono";
+import { bracketed, isWildcard } from "./addresses";
 
 /** Every route outside `/api/v2` belongs to one class (amendment 021, item 3). */
 export type GuardClass = "open" | "write" | "debug" | "static";
@@ -46,15 +46,6 @@ export function isLoopbackPeer(address: string | null): boolean {
   const bare = withoutMappedPrefix(address);
   return bare === "::1" || /^127(\.\d{1,3}){3}$/.test(bare);
 }
-
-/** Every address of this machine, read per request because joining a network changes them. */
-export function machineAddresses(): string[] {
-  return Object.values(networkInterfaces()).flatMap((entries) =>
-    (entries ?? []).map((entry) => entry.address),
-  );
-}
-
-const bracketed = (host: string) => (host.includes(":") ? `[${host}]` : host);
 
 const LOOPBACK_HOSTS = ["localhost", "127.0.0.1", "[::1]"] as const;
 
@@ -108,7 +99,12 @@ export function checkLocal(
   if (!isOwnPeer(peerAddress(c), ownAddresses))
     return { ok: false, message: OTHER_MACHINE };
   const { host, port } = listening();
-  return checkHost(c, hostValues([...LOOPBACK_HOSTS, bracketed(host)], port));
+  // Bound to every address, the server answers to each of them and not to the wildcard itself.
+  const bound = isWildcard(host) ? ownAddresses() : [host];
+  return checkHost(
+    c,
+    hostValues([...LOOPBACK_HOSTS, ...bound.map(bracketed)], port),
+  );
 }
 
 /**

@@ -269,7 +269,7 @@ A game profile is one JSON file per ROM revision. One Zod schema checks every pr
 ### 5.2 Loading
 
 - Built-in profiles are embedded in the executable at build.
-- The program also reads `<data folder>/profiles/` (§9.1). A user profile with the same ID replaces the built-in one. The program creates the empty folder at startup so the viewer can show its path.
+- The program also reads `<data folder>/profiles/` (§9.1). Every `.json` file in it is read at startup, and one that can't be used is a warning. A user profile with the same ID replaces the built-in one. The program creates the empty folder at startup so the viewer can show its path.
 - A profile whose data format isn't `supported` loads, and its resources return `503 unsupported` (§12.8).
 - A profile with `fixture: "none"` loads normally, and the program logs one warning per session naming the profile ID and saying it has no fixture.
 
@@ -790,7 +790,7 @@ Plain JSON checked by a Zod schema in `internal/`, with no `$schema` key. The sc
 
 - `port` and `host` defaults come from `DEFAULT_PORT` and `DEFAULT_HOST` in the API package. `localhost` is avoided because some systems resolve it to `::1` first while the server binds IPv4. Overlay docs use `http://127.0.0.1:7425`. Before `2.0.0-rc.1`, `RELEASING.md` checks that 7425 is not IANA-assigned. If it is, the implementer picks the nearest unassigned port in 7400-7499 and updates [Config file](./tickets/019-config-file.md). The default is frozen from `2.0.0-rc.1` through all of 2.x.
 - `adapter` is exactly one of `"auto"`, `"mgba"`, `"retroarch"`, `"bizhawk"`. A pinned adapter turns probing off.
-- `adapters` holds each endpoint, so the emulator can run on another machine. Ports are integers 1-65535, and hosts are non-empty strings. `adapters.mgba.host` and `adapters.bizhawk.host` are also the bridge's bind address: IP literals only, no wildcards, and a change needs a bridge reload (§4.1). The schema has no cross-field port checks. A clash shows as a failed connection or a port-in-use error naming the host and port.
+- `adapters` holds each endpoint, so the emulator can run on another machine. Ports are integers 1-65535, and hosts hold only the characters of an IP address or a host name. `adapters.mgba.host` and `adapters.bizhawk.host` are also the bridge's bind address: IP literals only, no wildcards, and a change needs a bridge reload (§4.1). The schema has no cross-field port checks. A clash shows as a failed connection or a port-in-use error naming the host and port.
 - `pollHz`: an out-of-range integer is clamped to 5-60 with a warning, and a non-integer or non-number falls back to 20 with a warning.
 - `icons`: see §11.9.
 - No log-level setting (`--debug` only) and no profiles-folder setting.
@@ -819,7 +819,7 @@ Plain JSON checked by a Zod schema in `internal/`, with no `$schema` key. The sc
 ### 9.5 `/settings` routes
 
 - `GET /settings` and `PUT /settings` sit outside `/api/v2`, carry no stability promise and are not in the API package. Their contract lives in `internal/`.
-- `GET` returns each setting's applied value plus its `source` (`"flag"`, `"file"` or `"default"`) and `restartRequired`, and `pending` when the file holds a different value waiting for a restart. It also returns the icon pack path and the icon cache path and size.
+- `GET` returns each setting's applied value plus its `source` (`"flag"`, `"file"` or `"default"`) and `restartRequired`, and `pending` when the file holds a different value waiting for a restart. A flag over a key the file doesn't set leaves nothing pending. It also returns the icon pack path and the icon cache path and size.
 - `PUT` takes a partial patch of known keys, checked by the same schema. It can never change `configVersion` or the data folder.
   - The file is created on the first save.
   - Each save re-reads the file, applies the patch, keeps unknown keys, writes a temp file with a per-process unique name in the same folder, and renames it over the original. Instances sharing a folder never clobber each other's unrelated keys, and the last writer wins on the same key. A rare lost update between overlapping saves is accepted, with no lock file.
@@ -828,7 +828,7 @@ Plain JSON checked by a Zod schema in `internal/`, with no `$schema` key. The sc
 - **Write guards** on `PUT /settings` and `POST /settings/icon-cache/clear`:
   - the socket's peer address is loopback or one of this machine's own addresses (never `X-Forwarded-For`). Bound to one LAN address, the server sees its own machine come from that address
   - `Content-Type` is `application/json`, which forces a CORS preflight the route never approves
-  - `Host` is `localhost`, `127.0.0.1`, `[::1]` or the configured bind host, with the port
+  - `Host` is `localhost`, `127.0.0.1`, `[::1]` or the configured bind host, with the port. Bound to `0.0.0.0` or `::`, any of this machine's own addresses counts as the bind host
   - any `Origin` present equals the server's own origin
 - LAN clients can read `/settings` but not write it. Each rejection path has a test. These guards close CSRF and DNS-rebinding attacks and stop LAN clients from changing the bind address or adapter endpoints.
 
@@ -842,7 +842,7 @@ Plain JSON checked by a Zod schema in `internal/`, with no `$schema` key. The sc
 ### 9.7 Console, startup failures and shutdown
 
 - **Startup output.** The version line, the data folder path, the config file path (with "not created yet, using defaults" when missing), then the viewer URL.
-- **LAN warning.** When `host` is not loopback, the program warns that the API and viewer are reachable by anyone on the network and that settings stay writable only from this machine. With `0.0.0.0` it prints one URL per non-internal IPv4 interface.
+- **LAN warning.** When `host` is not loopback, the program warns that the API and viewer are reachable by anyone on the network and that settings stay writable only from this machine. With `0.0.0.0` or `::` the viewer URL uses this machine's loopback address, which the browser opens, and an `On your network:` line follows for each non-internal IPv4 interface.
 - `--debug` adds detail.
 - **Port in use.** The program prints an error naming the port and suggesting `--port`, noting that a second emulator needs its own port, then exits 1. It never falls back to another port.
 - **Windows console.** After a fatal startup error, when stdin and stdout are both TTYs, the program prints "Press Enter to close" and waits, then exits with the same code. With no TTY it exits at once. A server test checks that a port conflict exits 1 with no TTY and doesn't wait.

@@ -248,7 +248,7 @@ async function capture(request: Request, deps: CaptureDeps): Promise<void> {
   let fixture: FixtureFile;
   try {
     const memory = await captureMemory(source.adapter, profile);
-    if (request.anonymize) anonymize(profile.dataFormat, memory);
+    if (request.anonymize) anonymize(profile, memory);
     fixture = buildFixture(
       {
         profileId: profile.id,
@@ -328,7 +328,7 @@ async function appendCapture(
   let meta: Omit<SequenceFile, "frames">;
   try {
     const memory = await captureMemory(source.adapter, profile);
-    if (request.anonymize) anonymize(profile.dataFormat, memory);
+    if (request.anonymize) anonymize(profile, memory);
     regions = memory.regions;
     meta = {
       profileId: profile.id,

@@ -1,4 +1,5 @@
 import { DEFAULT_HOST, DEFAULT_PORT } from "@pokemon-memory-reader/api/client";
+import { HOST_PATTERN } from "@pokemon-memory-reader/internal/config";
 
 /** A flag the user didn't pass is null, so the config file's value (then the default) applies (spec §9.3). */
 export interface Options {
@@ -73,8 +74,11 @@ export function parseArgs(argv: readonly string[]): Command {
       }
       case "--host": {
         const text = value();
-        if (text === null)
-          return { kind: "error", message: "--host needs an address" };
+        if (text === null || !HOST_PATTERN.test(text))
+          return {
+            kind: "error",
+            message: `--host needs an IP address or a host name, got ${text || "nothing"}`,
+          };
         host = text;
         break;
       }

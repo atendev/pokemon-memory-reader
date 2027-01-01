@@ -187,3 +187,14 @@ test("the checked-in tables have the right shape", () => {
       expect(slug).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
     }
 });
+
+test("a hack uses the dex table of its own data format", () => {
+  // Internal species 1 is Rhydon in Gen 1, and 277 is past the Gen 2 table.
+  const redHack = as({ ...gen1, id: "red-hack", kind: "hack" });
+  expect(planIcon(redHack, pokemon(1))).toEqual({
+    pack: ["hack/red-hack/pokemon/1.png", "pokemon/red-blue/112.png"],
+    upstream: "pokemon/versions/generation-i/red-blue/transparent/112.png",
+  });
+  const crystalHack = as({ ...gen2, id: "crystal-hack", kind: "hack" });
+  expect(planIcon(crystalHack, pokemon(277))?.upstream).toBeNull();
+});

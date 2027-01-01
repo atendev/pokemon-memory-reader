@@ -9,7 +9,8 @@ import {
   PLAYER,
   STORAGE,
 } from "../format/gen3/structs";
-import type { DataFormatId } from "../profile/schema";
+import { declaredRegions } from "../format/registry";
+import type { DataFormatId, Profile } from "../profile/schema";
 import type { Capture, Located } from "./capture";
 import type { RecordedRegion } from "./file";
 
@@ -146,9 +147,6 @@ function gbRewrites(
       gbName(view, BOX.otNames + slot * NAME_LENGTH);
     }
   };
-  /** The saved boxes' region names count from 1 in Gen 1 and from 0 in Gen 2. */
-  const [boxCount, first] =
-    format === "gen1" ? [gen1.BOX.count, 1] : [gen2.BOX.count, 0];
   return {
     "player.name": (view) => gbName(view, 0),
     "player.id": (view) => view.setUint16(0, OWNER_ID),
@@ -159,10 +157,7 @@ function gbRewrites(
     "battle.enemyParty": mons,
     "boxes.current": box,
     ...Object.fromEntries(
-      Array.from({ length: boxCount }, (_, i) => [
-        `boxes.box${i + first}`,
-        box,
-      ]),
+      Array.from({ length: BOX.count }, (_, i) => [`boxes.box${i}`, box]),
     ),
   };
 }
@@ -253,13 +248,29 @@ function rewritesFor(format: DataFormatId, capture: Capture): Rewrites {
   }
 }
 
+/** A rewrite under a name no decoder declares would never run, and leave the owner in the file. */
+function assertDeclared(profile: Profile, rewrites: Rewrites): void {
+  const { main, boxes } = declaredRegions(profile);
+  const parts = [...main, ...boxes];
+  for (const key of Object.keys(rewrites)) {
+    const [part, name] = key.split(".") as [string, string];
+    if (part === "boxes" && !profile.features.boxes) continue;
+    const regions = parts.find((p) => p.part === part)?.regions;
+    if (!regions || !(name in regions))
+      throw new Error(
+        `The anonymizer rewrites ${key}, which ${profile.id} doesn't declare`,
+      );
+  }
+}
+
 /**
  * Overwrites the player name, OT names and trainer IDs of a capture, in place (spec §12.4). Which
  * Pokémon are the player's own stays true. The same
  * memory always comes out the same, so a sequence only patches what changed in the game.
  */
-export function anonymize(format: DataFormatId, capture: Capture): void {
-  const rewrites = rewritesFor(format, capture);
+export function anonymize(profile: Profile, capture: Capture): void {
+  const rewrites = rewritesFor(profile.dataFormat, capture);
+  assertDeclared(profile, rewrites);
   const seen = new Set<string>();
   for (const region of capture.located) {
     const rewrite = rewrites[`${region.part}.${region.name}`];

@@ -23,12 +23,12 @@ import type {
 } from "../loop/read-loop";
 import { settingsBody } from "../settings-body";
 import type { UpdateChecker } from "../update/check";
+import { machineAddresses } from "./addresses";
 import {
   checkLocal,
   debugGuard,
   internalError,
   type Listening,
-  machineAddresses,
   writeGuard,
 } from "./guards";
 import { guardOf } from "./route-table";

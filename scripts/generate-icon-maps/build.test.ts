@@ -120,3 +120,17 @@ test("a Gen 3 item name in one game gets no icon for another", () => {
   expect(items.emerald).toEqual({ 15: "tm01" });
   expect(items["firered-leafgreen"]).toEqual({});
 });
+
+test("Gen 2 item 21 is Max Elixir, whatever PokeAPI lists there", () => {
+  const pokeapi = readPokeApi(
+    {
+      ...files,
+      items: `${files.items}\n7,elixir,27`,
+      item_game_indices: `${files.item_game_indices}\n7,2,21`,
+    },
+    new Set([...sprites, "elixir", "max-elixir"]),
+  );
+  expect(buildIconMaps(input({ pokeapi })).items.crystal[21]).toBe(
+    "max-elixir",
+  );
+});

@@ -50,6 +50,8 @@ test.each([
   [["--port", "80x"], "--port needs"],
   [["--port", "--debug"], "--port needs"],
   [["--host"], "--host needs"],
+  [["--host", ""], "--host needs"],
+  [["--host", "127.0.0,1"], "--host needs"],
   [["--data-dir"], "--data-dir needs"],
   [["--data-dir", ""], "--data-dir needs"],
   [["--nope"], "unknown option --nope"],

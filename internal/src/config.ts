@@ -1,6 +1,7 @@
 import { DEFAULT_HOST, DEFAULT_PORT } from "@pokemon-memory-reader/api/client";
 import { z } from "zod";
 import { hostRejection } from "../../bridges/src/host";
+import { parseJsonFile } from "./json-file";
 
 /** The `configVersion` this build writes and understands (spec §9.2). */
 export const CONFIG_VERSION = 1;
@@ -9,7 +10,11 @@ export const MAX_POLL_HZ = 60;
 export const DEFAULT_POLL_HZ = 20;
 
 const port = z.number().int().min(1).max(65535);
-const host = z.string().min(1);
+/** The characters of an IP address or a host name. A typo caught here can't stop the next start. */
+export const HOST_PATTERN = /^[\w.:%-]+$/;
+const host = z
+  .string()
+  .regex(HOST_PATTERN, "must be an IP address or a host name");
 const endpoint = z.object({ host, port });
 
 const BRIDGE_HOST_REASON = {
@@ -226,7 +231,7 @@ export function missingConfig(): ParsedConfig {
 export function parseConfigText(text: string): ParsedConfig {
   let raw: unknown;
   try {
-    raw = JSON.parse(text);
+    raw = parseJsonFile(text);
   } catch (error) {
     return refusedConfig(
       "malformed",

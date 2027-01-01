@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdtemp, readFile, rm, stat, utimes } from "node:fs/promises";
+import {
+  chmod,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  utimes,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -50,6 +58,36 @@ test("ensureDataFolder creates the root and its subfolders, and can run twice", 
   await ensureDataFolder(target);
   for (const name of DATA_SUBFOLDERS)
     expect((await stat(join(target, name))).isDirectory()).toBe(true);
+  expect((await readdir(target)).sort()).toEqual([...DATA_SUBFOLDERS].sort());
+});
+
+// Root writes anywhere, and Windows has no such mode.
+test.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
+  "ensureDataFolder fails on a read-only folder that already has its subfolders",
+  async () => {
+    await ensureDataFolder(root);
+    await chmod(root, 0o555);
+    try {
+      await expect(ensureDataFolder(root)).rejects.toThrow();
+    } finally {
+      await chmod(root, 0o755);
+    }
+  },
+);
+
+test("an empty APPDATA and a relative XDG folder fall back to the default", () => {
+  const home = "/home/ash";
+  expect(
+    defaultDataFolder({ platform: "win32", env: { APPDATA: "" }, home }),
+  ).toBe(join(home, "AppData", "Roaming", "pokemon-memory-reader"));
+  const relative = { XDG_DATA_HOME: "data", XDG_CONFIG_HOME: "config" };
+  const paths = resolvePaths({ platform: "linux", env: relative, home });
+  expect(paths.dataFolder).toBe(
+    join(home, ".local", "share", "pokemon-memory-reader"),
+  );
+  expect(paths.configFile).toBe(
+    join(home, ".config", "pokemon-memory-reader", "config.json"),
+  );
 });
 
 test("installBridges writes the file, and rewrites only when the content changed", async () => {

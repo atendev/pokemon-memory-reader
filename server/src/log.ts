@@ -58,7 +58,7 @@ export function withoutRepeats(log: Log, clock: Clock): Log {
   /** When each recent line was logged, oldest first. */
   const recent = new Map<string, number>();
   const isRepeat = (line: string): boolean => {
-    const now = clock.now();
+    const now = clock.monotonic();
     for (const [old, at] of recent) {
       if (now - at < REPEAT_INTERVAL_MS) break;
       recent.delete(old);

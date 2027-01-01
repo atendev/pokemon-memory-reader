@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  lstat,
+  mkdtemp,
+  readFile,
+  rm,
+  stat,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DEFAULT_SETTINGS } from "@pokemon-memory-reader/internal/config";
@@ -8,7 +17,7 @@ import {
   readConfigFile,
   resolveConfig,
 } from "../../src/config";
-import { saveSettings } from "../../src/config-save";
+import { checkPatch, saveSettings } from "../../src/config-save";
 import { resolvePaths } from "../../src/data-folder";
 import { silentLog } from "../../src/log";
 
@@ -177,3 +186,73 @@ test("a file holding a wildcard mGBA host loads on loopback, warns and still all
   expect(file.pollHz).toBe(15);
   expect(file.adapters.mgba.host).toBe("0.0.0.0");
 });
+
+test("a flag is not waiting for a restart when the file says nothing about its key", async () => {
+  const config = await load(null, {
+    port: 9000,
+    host: "0.0.0.0",
+    openBrowser: false,
+  });
+  expect(config.pending()).toEqual([]);
+});
+
+test("a value saved under a flag waits for a restart", async () => {
+  const config = await load(null, {
+    port: 9000,
+    host: null,
+    openBrowser: null,
+  });
+  expect(config.change({ port: 8100 }).pending).toEqual(["port"]);
+});
+
+test("a saved live setting reports the file as its source", async () => {
+  const config = await load(null);
+  config.change({ pollHz: 30, port: 8100 });
+  expect(config.sourceOf("pollHz")).toBe("file");
+  // The port in use is still the default. The saved one waits for a restart.
+  expect(config.sourceOf("port")).toBe("default");
+});
+
+test("a file with a byte order mark loads and can be saved", async () => {
+  const config = await load('\uFEFF{"port": 8000, "theme": "dark"}');
+  expect(config.applied().port).toBe(8000);
+  expect((await saveSettings(config, { pollHz: 30 })).ok).toBe(true);
+  expect(JSON.parse(await readFile(paths().configFile, "utf8"))).toEqual({
+    port: 8000,
+    theme: "dark",
+    pollHz: 30,
+  });
+});
+
+test("a save writes through a symlink and keeps the file's permissions", async () => {
+  const real = join(root, "dotfiles-config.json");
+  await writeFile(real, '{"port": 8000}');
+  await chmod(real, 0o600);
+  await symlink(real, paths().configFile);
+  const config = await load(null);
+  expect((await saveSettings(config, { pollHz: 30 })).ok).toBe(true);
+  expect((await lstat(paths().configFile)).isSymbolicLink()).toBe(true);
+  expect(JSON.parse(await readFile(real, "utf8"))).toEqual({
+    port: 8000,
+    pollHz: 30,
+  });
+  expect((await stat(real)).mode & 0o777).toBe(0o600);
+});
+
+test.each(["127.0.0,1", "http://127.0.0.1", "my pc", ""])(
+  "the host %j is refused in the file and in a save",
+  async (host) => {
+    const config = await load(JSON.stringify({ host }));
+    expect(config.applied().host).toBe("127.0.0.1");
+    expect(config.file.issues[0]?.message).toContain("host is invalid");
+    expect(checkPatch({ host }).ok).toBe(false);
+  },
+);
+
+test.each(["localhost", "::1", "fe80::1%eth0", "0.0.0.0", "my-pc.local"])(
+  "the host %j is accepted",
+  async (host) => {
+    expect((await load(JSON.stringify({ host }))).applied().host).toBe(host);
+    expect(checkPatch({ host }).ok).toBe(true);
+  },
+);

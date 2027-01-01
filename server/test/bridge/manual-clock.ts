@@ -5,8 +5,19 @@ export class ManualClock implements Clock {
   #now = 0;
   #timers: { at: number; run: () => void; live: boolean }[] = [];
 
+  #wallOffset = 0;
+
   now(): number {
+    return this.#now + this.#wallOffset;
+  }
+
+  monotonic(): number {
     return this.#now;
+  }
+
+  /** A wall-clock correction: `now` moves, timers and `monotonic` don't. */
+  jumpWall(ms: number): void {
+    this.#wallOffset += ms;
   }
 
   setTimeout(callback: () => void, ms: number): () => void {

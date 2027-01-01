@@ -108,6 +108,7 @@ function fakeClock() {
   let now = 1_000_000;
   const clock: Clock = {
     now: () => now,
+    monotonic: () => now,
     setTimeout: () => () => {},
   };
   return {
@@ -726,3 +727,47 @@ test("a clear waits for a cache write already under way", async () => {
   await pending;
   expect(await cacheFiles()).toEqual([]);
 });
+
+/** Five requests on a source that hasn't answered yet, so the fifth waits for a fetch slot. */
+const fiveQueued = async () => {
+  const gate = Promise.withResolvers<void>();
+  const ids = [1, 2, 3, 4, 5];
+  const upstream = fakeUpstream(
+    Object.fromEntries(
+      ids.map((id) => [
+        `pokemon/versions/generation-iii/emerald/${id}.png`,
+        () => gate.promise.then(() => ok(A)),
+      ]),
+    ),
+  );
+  const { service, settings } = setup({ upstream });
+  const all = ids.map((id) => service.get({ ...pikachu, id }));
+  await Bun.sleep(20);
+  expect(upstream.calls.length).toBe(4);
+  return { gate, upstream, service, settings, all };
+};
+
+test("a queued download makes no request once the source has backed off", async () => {
+  const { gate, upstream, all } = await fiveQueued();
+  gate.reject(new Error("offline"));
+  expect(await Promise.all(all)).toEqual([null, null, null, null, null]);
+  expect(upstream.calls.length).toBe(4);
+});
+
+test.each(["local", "off"] as const)(
+  "a queued download makes no request after the mode changes to %s, and frees its slot",
+  async (mode) => {
+    const { gate, upstream, service, settings, all } = await fiveQueued();
+    settings.current = { mode, baseUrl: null };
+    gate.resolve();
+    // Which of the five waits depends on how fast each one's cache lookup is.
+    const results = await Promise.all(all);
+    expect(results.filter((r) => r === null).length).toBe(1);
+    expect(upstream.calls.length).toBe(4);
+    settings.current = { mode: "online", baseUrl: null };
+    await Promise.all(
+      [6, 7, 8, 9].map((id) => service.get({ ...pikachu, id })),
+    );
+    expect(upstream.calls.length).toBe(8);
+  },
+);

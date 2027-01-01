@@ -10,7 +10,7 @@ import {
 } from "../../src/resource/battle-tracker";
 import { serve } from "../support/emerald-memory";
 import { ALL_SUPPORTED } from "../support/supported";
-import { boxBytes, CYNDAQUIL } from "./encode";
+import { battleMon, boxBytes, CYNDAQUIL } from "./encode";
 import {
   crystal,
   crystalMemory,
@@ -379,10 +379,64 @@ describe("Gen 2 battle", () => {
     const first = battleTracker.step(battleTracker.initial(), tick(memory), 0);
     put(memory, "wBattleMode", [0]);
     put(memory, "wBattleResult", [stored]);
-    const enemy = new Uint8Array(0x12);
-    enemy[0x11] = hp;
+    const enemy = battleMon(RATTATA);
+    new DataView(enemy.buffer).setUint16(0x10, hp);
     put(memory, "wEnemyMon", [...enemy]);
     const last = battleTracker.step(first.state, ending(memory), 1000);
     expect(last.value).toMatchObject({ lastBattle: { outcome, kind: "wild" } });
+  });
+
+  test.each([
+    ["wild", writeWildBattle],
+    ["trainer", writeTrainerBattle],
+  ] as const)("a soft reset in a %s battle is not a win", (_, write) => {
+    const memory = changed(write);
+    const first = battleTracker.step(battleTracker.initial(), tick(memory), 0);
+    put(memory, "wBattleMode", [0]);
+    put(memory, "wBattleResult", [0]);
+    put(memory, "wEnemyMon", [...new Uint8Array(32)]);
+    const last = battleTracker.step(first.state, ending(memory), 1000);
+    expect(last.value).toMatchObject({ lastBattle: { outcome: "unknown" } });
+  });
+
+  /** The wild mon after Transform: the player's species, types, moves, stats and DVs. */
+  const transform = (memory: Memory, hp: number) => {
+    const copy = battleMon({ ...CYNDAQUIL, dvs: 0xaaaa });
+    new DataView(copy.buffer).setUint16(0x10, hp);
+    put(memory, "wEnemyMon", [...copy]);
+    put(memory, "wEnemySubStatus5", [0x08]);
+  };
+  const wildParty = (step: { value: unknown }) => {
+    const parsed = Battle.parse(step.value);
+    if (!parsed.active) throw new Error("not active");
+    return parsed.opponent.party;
+  };
+
+  test("a transformed wild mon keeps its own record in the party", () => {
+    const memory = changed(writeWildBattle);
+    const first = battleTracker.step(battleTracker.initial(), tick(memory), 0);
+    const [before] = wildParty(first);
+    transform(memory, 7);
+    const second = battleTracker.step(first.state, tick(memory), 100);
+    const third = battleTracker.step(second.state, tick(memory), 200);
+    expect(wildParty(third)).toEqual([{ ...before, hp: 7 } as never]);
+    put(memory, "wBattleMode", [0]);
+    const last = battleTracker.step(third.state, ending(memory), 1000);
+    expect(last.value).toMatchObject({
+      lastBattle: { opponentParty: [{ species: { name: "RATTATA" }, hp: 7 }] },
+    });
+  });
+
+  test("a mon already transformed on attach keeps its own species", () => {
+    const memory = changed(writeWildBattle);
+    transform(memory, 7);
+    const step = battleTracker.step(battleTracker.initial(), tick(memory), 0);
+    expect(wildParty(step)[0]).toMatchObject({
+      species: { name: "RATTATA" },
+      types: ["normal"],
+      stats: null,
+      gender: null,
+      hiddenPower: null,
+    });
   });
 });

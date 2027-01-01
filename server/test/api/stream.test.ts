@@ -232,6 +232,9 @@ describe("slow clients", () => {
     client.drain();
     clock.advance(5000);
     expect(sink.closed).toBe(false);
+    // The second heartbeat went out meanwhile, and the client takes it too.
+    drain(1);
+    client.drain();
 
     src.emit("party", 2);
     clock.advance(SLOW_CLIENT_MS - 1);
@@ -271,6 +274,17 @@ describe("heartbeat", () => {
     hub.open(["party"], sink);
     clock.advance(HEARTBEAT_MS);
     expect(written).toEqual([]);
+  });
+
+  test("a stuck client on a quiet stream is closed without waiting for an event", async () => {
+    const { hub, sink, written, clock } = setup(1);
+    hub.open(["party"], sink);
+    clock.advance(HEARTBEAT_MS);
+    expect(written).toEqual([": heartbeat\n\n"]);
+    clock.advance(SLOW_CLIENT_MS - 1);
+    expect(sink.closed).toBe(false);
+    clock.advance(1);
+    expect(sink.closed).toBe(true);
   });
 });
 

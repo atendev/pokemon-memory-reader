@@ -125,6 +125,14 @@ const RENAMED: Readonly<Record<string, string>> = {
   ITEMFINDER: "dowsing-machine",
 };
 
+/**
+ * Indices where PokeAPI lists the wrong item, by generation. Gen 2's 21 is MAX ELIXER (pret
+ * `constants/item_constants.asm`), and PokeAPI gives it the plain Elixir.
+ */
+const CORRECTED: Readonly<Record<number, Readonly<Record<number, string>>>> = {
+  2: { 21: "max-elixir" },
+};
+
 /** PokeAPI items by normalised English name and by slug, for the names that no `game_index` settles. */
 function byName(data: PokeApiData): Map<string, string[]> {
   const out = new Map<string, string[]>();
@@ -178,6 +186,7 @@ function itemTable(
       const wanted = nameIndex.get(normalize(name)) ?? [];
       if (wanted.length === 1) slug = wanted[0];
     }
+    slug = CORRECTED[generation]?.[id] ?? slug;
     if (slug !== undefined && data.itemSprites.has(slug)) out[id] = slug;
   }
   return Object.fromEntries(

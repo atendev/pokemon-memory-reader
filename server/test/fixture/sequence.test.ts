@@ -322,6 +322,22 @@ describe("fixture:capture --append", () => {
       expect(snapshot()).toEqual(before);
     });
 
+    // Gen 3 moves its save blocks in memory, and a sequence only patches frame 0's addresses.
+    test("when the game moved a save block since frame 0", async () => {
+      const movedTo = (address: number) => {
+        const memory = frame0();
+        // `gPokemonStoragePtr` at 0x03005d94.
+        new DataView(memory.iwram.buffer).setUint32(0x5d94, address, true);
+        return memory;
+      };
+      expect(await fx.capture(movedTo(0x02029000), "walk", "--append")).toBe(0);
+      const before = snapshot();
+      fx.lines.length = 0;
+      expect(await fx.capture(movedTo(0x02029010), "walk", "--append")).toBe(1);
+      expect(fx.lines.join("\n")).toContain("declared regions differ");
+      expect(snapshot()).toEqual(before);
+    });
+
     test("when an approved sequence golden exists", async () => {
       await threeFrames();
       writeFileSync(fx.path("walk.sequence.expected.json"), "{}\n");

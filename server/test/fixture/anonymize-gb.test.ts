@@ -96,6 +96,7 @@ function ownedRed() {
   put(memory, "wPartyMons", party.mons);
   put(memory, "wPartyMonOT", party.otNames);
   put(memory, "wBoxCount", boxBytes([own]));
+  put(memory, "sBox1", boxBytes([own]));
   put(memory, "sBox12", boxBytes([own]));
   return memory;
 }
@@ -143,6 +144,7 @@ describe("fixture capture --anonymize on Gen 1 and Gen 2", () => {
     expect(mon.ot.name).toBe("ANON");
     expect(mon.ot.id).toBe(resources.player.trainerId);
     expect(mon.nickname).toBe("BLAZE");
+    expect(resources.boxes.boxes[0].slots[0].ot).toEqual(mon.ot);
     expect(resources.boxes.boxes[1].slots[0].ot).toEqual(mon.ot);
     expect(resources.boxes.boxes[11].slots[0].ot).toEqual(mon.ot);
     expect(resources.battle.opponent.party).toHaveLength(2);

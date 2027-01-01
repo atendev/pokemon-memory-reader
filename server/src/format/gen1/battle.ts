@@ -192,15 +192,26 @@ function battler(
   };
 }
 
-/** A wild mon has no party record, so it is built from the battle struct (spec §7.8). */
+/**
+ * A wild mon has no party record, so it is built from the battle struct (spec §7.8). After
+ * Transform the struct's species and types are the player's, and `ownSpecies` is the mon's.
+ */
 function wildMon(
   { mon, status3 }: Side,
+  ownSpecies: number,
   nickname: Bytes,
   ctx: DecodeContext<unknown>,
 ): OpponentMonFrame {
+  // A catch attempt sets the bit too, and leaves the struct's own species.
+  const transformed =
+    (status3 & STATUS3.transformed) !== 0 &&
+    mon.u8(BATTLE_MON.species) !== ownSpecies;
   const ivs = dvs(mon.u16be(BATTLE_MON.dvs));
   return {
-    species: species(mon.u8(BATTLE_MON.species), ctx),
+    species: species(
+      transformed ? ownSpecies : mon.u8(BATTLE_MON.species),
+      ctx,
+    ),
     nickname: ctx.charmap.decode(nickname),
     ot: null,
     isEgg: false,
@@ -208,10 +219,10 @@ function wildMon(
     level: mon.u8(BATTLE_MON.level),
     experience: null,
     friendship: null,
-    types: battleTypes(mon),
+    types: transformed ? null : battleTypes(mon),
     hp: mon.u16be(BATTLE_MON.hp),
     maxHp: mon.u16be(BATTLE_MON.maxHp),
-    stats: stats(mon),
+    stats: transformed ? null : stats(mon),
     ivs,
     evs: null,
     status: battleStatus(mon, status3),
@@ -327,7 +338,7 @@ function decodeFrame(
 
   const party = isTrainer
     ? trainerParty(slices, size, opponent, ctx)
-    : ok([wildMon(enemy, slices.enemyNick, ctx)]);
+    : ok([wildMon(enemy, slices.enemySpecies.u8(0), slices.enemyNick, ctx)]);
   if (!party.ok) return party;
 
   const trainers: Trainer[] = isTrainer
@@ -361,6 +372,7 @@ function decodeFrame(
       partner: null,
     },
     opponent: { active: [opponent], party: party.value, trainers },
+    wildTransformed: !isTrainer && (enemy.status3 & STATUS3.transformed) !== 0,
     field: {
       weather: null,
       terrain: null,
@@ -386,7 +398,14 @@ const result: ResourceDecoder<Profile<"gen1">, ResultRegions, ClearTick> = {
     enemyMon: region(addresses.wEnemyMon, BATTLE_MON.size),
   }),
   decode: ({ result, enemyMon }) =>
-    ok(gbClear(result.u8(0), enemyMon.u16be(BATTLE_MON.hp), "unknown")),
+    ok(
+      gbClear(
+        result.u8(0),
+        enemyMon.u8(BATTLE_MON.species),
+        enemyMon.u16be(BATTLE_MON.hp),
+        "unknown",
+      ),
+    ),
 };
 
 const frame: ResourceDecoder<Profile<"gen1">, FrameRegions, BattleTick> = {

@@ -53,6 +53,11 @@ import {
 } from "../identify/identify";
 import { baseKey, type PickKey, romKeys } from "../identify/pick-keys";
 import { noPickStore, type PickStore } from "../identify/pick-store";
+import {
+  type GameIdentity,
+  gameIdentity,
+  sameGame,
+} from "../identify/same-game";
 import { type Log, withoutRepeats } from "../log";
 import type { ProfileRegistry } from "../profile/registry";
 import { type Profile, platformOf } from "../profile/schema";
@@ -313,8 +318,6 @@ interface Session {
   readonly emitted: Map<Decoded, unknown>;
   readonly stall: StallTracker;
   boxes: BoxState;
-  /** The battle tracker's state. A new session starts it over, so a game change resets `battleId` and `lastBattle` (spec §7.8). */
-  battle: BattleTrackerState;
   /** True from the cycle that read the in-battle flag set until one reads it clear, so the frame is read while a battle runs (spec §8.2). */
   battleOn: boolean;
   /** The trainer-table ROM regions read so far, by name (`classNames`, `money`, `trainer:<id>`). The ROM doesn't change under a loaded game. */
@@ -352,7 +355,6 @@ const sessionFor = (
     startedAt: -Infinity,
     triggered: null,
   },
-  battle: battleTracker.initial(),
   battleOn: false,
   rom: new Map(),
   romRetryAt: new Map(),
@@ -407,6 +409,15 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
   /** Subscribers per topic. It belongs to the loop, not the session, so a game change keeps the demand (spec §8.2). */
   const retained = new Map<Decoded, number>();
 
+  /**
+   * The battle tracker's state and the game it belongs to. It outlives a session, so a reconnect
+   * to the same game keeps `battleId` and `lastBattle`, and only another game resets them (spec §7.8).
+   */
+  let tracked: { game: GameIdentity | null; battle: BattleTrackerState } = {
+    game: null,
+    battle: battleTracker.initial(),
+  };
+
   let session = newSession();
   let slot: Promise<unknown> = Promise.resolve();
   let cancelTick: (() => void) | null = null;
@@ -431,7 +442,7 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
     startedAt: number,
     kind: ReadOutcome["kind"],
   ): void {
-    const now = clock.now();
+    const now = clock.monotonic();
     if (kind === "data") current.stall.good(now);
     else if (kind === "timeout") current.stall.timeout(startedAt, now);
     else current.stall.failed(startedAt, now);
@@ -473,7 +484,7 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
   const notedRead =
     (current: Session) =>
     async (ranges: Parameters<Adapter["read"]>[0]): Promise<ReadOutcome> => {
-      const started = clock.now();
+      const started = clock.monotonic();
       const outcome = await read(ranges);
       note(current, started, outcome.kind);
       return outcome;
@@ -486,6 +497,7 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
    */
   async function adopt(
     current: Session,
+    game: NonNullable<Adapter["state"]["game"]>,
     found: Identification,
     stale: () => boolean,
   ): Promise<boolean> {
@@ -497,20 +509,41 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
     }
     const { profile } = found;
     let tables: GameTables | null = null;
-    const reference = referenceData(profile.dataFormat, profile.language);
-    if (reference && declaresRomTables(profile)) {
-      tables =
-        adapter.state.game?.domains.rom === undefined
-          ? missingRomTables(profile, reference)
-          : await runJob(
-              romTablesJob(profile, reference, log),
-              notedRead(current),
-            );
-      if (tables === null || stale()) return false;
+    let bound: BoundGame;
+    try {
+      const reference = referenceData(profile.dataFormat, profile.language);
+      if (reference && declaresRomTables(profile)) {
+        tables =
+          game.domains.rom === undefined
+            ? missingRomTables(profile, reference)
+            : await runJob(
+                romTablesJob(profile, reference, log),
+                notedRead(current),
+              );
+        if (tables === null || stale()) return false;
+      }
+      bound = bind(profile, tables ?? undefined);
+    } catch (error) {
+      // A profile can be a user's own file. The ROM stays unidentified, so the ticks don't retry it.
+      log.error(`profile ${profile.id} could not be loaded`, { error });
+      current.identification = {
+        kind: "unidentified",
+        reason: "no_match",
+        header: found.header,
+      };
+      return true;
     }
     current.identification = found;
     current.tables = tables;
-    current.bound = bind(profile, tables ?? undefined);
+    current.bound = bound;
+    const identity = gameIdentity(game, profile, found.header);
+    tracked = {
+      game: identity,
+      battle:
+        tracked.game !== null && sameGame(tracked.game, identity)
+          ? { ...tracked.battle, failingSince: null }
+          : battleTracker.initial(),
+    };
     return true;
   }
 
@@ -522,8 +555,11 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
       if (current !== session) return;
       const found = await findIdentity(current, game);
       if (current !== session || found === null) return;
-      if (!(await adopt(current, found, () => current !== session))) return;
+      if (!(await adopt(current, game, found, () => current !== session)))
+        return;
       announceStatus();
+      // `adopt` gave up on the profile and has logged why.
+      if (current.identification?.kind !== found.kind) return;
       if (found.kind === "unidentified")
         log.info(`ROM not identified (${found.reason})`);
       else if (found.match === "exact" && found.signature === "mismatch")
@@ -548,7 +584,7 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
     platform: Platform,
     wanted: Regions,
   ): Promise<void> {
-    const now = clock.now();
+    const now = clock.monotonic();
     const missing = Object.entries(wanted).filter(
       ([name]) =>
         !current.rom.has(name) && now >= (current.romRetryAt.get(name) ?? 0),
@@ -608,6 +644,9 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
       const wanted = trainers.rom(tick.frame.value);
       await readTrainerRom(current, platform, wanted);
       if (current !== session) return false;
+      // The bytes aren't remembered while a region is missing, so an unchanged frame comes back here to retry it.
+      if (Object.keys(wanted).some((name) => !current.rom.has(name)))
+        current.raw.delete("battle");
       tick = {
         flag: "set",
         frame: {
@@ -620,10 +659,19 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
         },
       };
     }
-    const step = battleTracker.step(current.battle, tick, clock.now());
-    current.battle = step.state;
+    const step = battleTracker.step(tracked.battle, tick, clock.now());
+    tracked.battle = step.state;
     for (const warning of step.warnings) log.warn(warning);
-    if (step.value !== null) publish(current, "battle", step.value);
+    // A failing read holds the last value, which a session that has none yet takes from the tracker.
+    const value =
+      step.value ??
+      (current.values.battle === undefined
+        ? (step.state.active ?? {
+            active: false as const,
+            lastBattle: step.state.lastBattle,
+          })
+        : null);
+    if (value !== null) publish(current, "battle", value);
     return false;
   }
 
@@ -633,7 +681,7 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
     platform: Platform,
     parts: readonly Part[],
   ): Promise<void> {
-    const started = clock.now();
+    const started = clock.monotonic();
     const result = await runJob(
       readBatch(
         parts.map(({ part }) => part.regions),
@@ -683,6 +731,7 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
   function cycle(
     current: Session,
     topics: readonly MainTopic[],
+    cold = false,
   ): Promise<void> {
     return exclusive(async () => {
       const bound = current.bound;
@@ -709,6 +758,8 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
       });
       const battle = bound.battle;
       const platform = game.platform;
+      // A cold read knows no pointer, so it sends the pointer words first (spec §8.5).
+      if (cold) current.pointers.clear();
       let frameNeeded = false;
       let tick: BattleProbe | null = null;
       let extras: BattleExtras | null = null;
@@ -729,7 +780,7 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
                   return !(tick.flag === "set" && !("frame" in tick));
                 },
                 // While the frame fails validation, every tick runs the tracker, which times the warning (spec §8.6).
-                canSkip: () => current.battle.failingSince === null,
+                canSkip: () => tracked.battle.failingSince === null,
               },
               ...(battle.result
                 ? [
@@ -785,7 +836,8 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
 
   const isDemanded = (current: Session, topic: Decoded): boolean =>
     retained.has(topic) ||
-    clock.now() - (current.demandedAt.get(topic) ?? -Infinity) <= DEMAND_MS;
+    clock.monotonic() - (current.demandedAt.get(topic) ?? -Infinity) <=
+      DEMAND_MS;
 
   const demanded = (current: Session): MainTopic[] =>
     DECODED.filter((topic) => isDemanded(current, topic));
@@ -812,7 +864,7 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
       if (current !== session || bound === undefined) return;
       if (game === null || game.platform === "other") return;
       const state = current.boxes;
-      const now = clock.now();
+      const now = clock.monotonic();
       // A forced read waits out the interval too, so a read that failed fast (a moved pointer)
       // isn't retried by every GET inside the second (spec §8.3).
       if (
@@ -845,7 +897,7 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
       }
       const hash = hashOf(sliced.slices);
       if (hash === state.hash) {
-        state.readAt = clock.now();
+        state.readAt = clock.monotonic();
         return;
       }
       try {
@@ -879,12 +931,12 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
 
   const isFresh = (state: BoxState): boolean =>
     state.value !== undefined &&
-    clock.now() - state.readAt <= BOXES_MIN_INTERVAL_MS;
+    clock.monotonic() - state.readAt <= BOXES_MIN_INTERVAL_MS;
 
   /** Caches a box value whose bytes changed. */
   function keepBoxes(current: Session, hash: string, value: Boxes): void {
     const state = current.boxes;
-    state.readAt = clock.now();
+    state.readAt = clock.monotonic();
     if (hash === state.hash) return;
     state.hash = hash;
     // Stage two: different bytes can still decode to the value already served (spec §8.6).
@@ -901,7 +953,7 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
    */
   async function freshBoxes(current: Session): Promise<Boxes | undefined> {
     const state = current.boxes;
-    current.demandedAt.set("boxes", clock.now());
+    current.demandedAt.set("boxes", clock.monotonic());
     if (!isFresh(state)) {
       state.triggered ??= readBoxes(current, true).finally(() => {
         state.triggered = null;
@@ -933,13 +985,13 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
 
   function tick(): void {
     if (closed) return;
-    const started = clock.now();
+    const started = clock.monotonic();
     void work()
       .catch((error) => log.error("tick failed", { error }))
       .finally(() => {
         if (closed) return;
         // A cycle that overruns skips the missed ticks and never queues (spec §8.1).
-        const wait = Math.max(0, intervalMs - (clock.now() - started));
+        const wait = Math.max(0, intervalMs - (clock.monotonic() - started));
         cancelTick = clock.setTimeout(tick, wait);
       });
   }
@@ -993,7 +1045,7 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
         }
         retained.delete(topic);
         // The warm window runs from the last subscriber's leaving (spec §8.2).
-        session.demandedAt.set(topic, clock.now());
+        session.demandedAt.set(topic, clock.monotonic());
       }
     };
   }
@@ -1033,7 +1085,7 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
     }
 
     const warm = isDemanded(current, wanted);
-    current.demandedAt.set(wanted, clock.now());
+    current.demandedAt.set(wanted, clock.monotonic());
     // The flag read keeps `battle` current, so only a missing value needs a cold cycle.
     if (
       (!warm && wanted !== "battle") ||
@@ -1044,7 +1096,7 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
       if (run === undefined) {
         delete current.values[wanted];
         current.raw.delete(wanted);
-        run = cycle(current, [wanted]).finally(() => {
+        run = cycle(current, [wanted], true).finally(() => {
           current.cold.delete(wanted);
         });
         current.cold.set(wanted, run);
@@ -1153,18 +1205,20 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
     const old = session;
     const game = adapter.state.game;
     if (game === null || !old.usable) return false;
-    const found = await exclusive(async () =>
-      old === session ? findIdentity(old, game, sessionPick) : null,
-    );
-    if (old !== session || found === null) return false;
-    const fresh = newSession();
-    fresh.sessionPick = sessionPick;
-    await adopt(fresh, found, () => old !== session);
-    if (old !== session) return false;
-    // A table read that timed out leaves `fresh` unidentified, and the next tick identifies it with the pick.
-    session = fresh;
-    announceStatus();
-    return true;
+    // One slot task: the ROM table reads never overlap a tick, and no tick runs before the swap.
+    return exclusive(async () => {
+      if (old !== session) return false;
+      const found = await findIdentity(old, game, sessionPick);
+      if (old !== session || found === null) return false;
+      const fresh = newSession();
+      fresh.sessionPick = sessionPick;
+      await adopt(fresh, game, found, () => old !== session);
+      if (old !== session) return false;
+      // A table read that timed out leaves `fresh` unidentified, and the next tick identifies it with the pick.
+      session = fresh;
+      announceStatus();
+      return true;
+    });
   }
 
   /** The keys the ROM loaded now is saved under, from the signals the emulator and the header give. */
@@ -1207,14 +1261,23 @@ export function createReadLoop(deps: ReadLoopDeps): ReadLoop {
         "A base-game pick needs a hash, a matching header and a passing signature.",
       );
 
-    // A changed pick replaces the one that applied, so the old entry can't win the lookup.
     const applied: AppliedPick | undefined =
       found.kind === "identified" ? found.pick : undefined;
-    if (applied) await picks.forget(applied.keys);
+    // Before the first await, so a ROM change during a write can't move the pick to another ROM.
     const keys =
       scope === "base" ? [baseKey(profileId)] : keysOfLoaded(current);
     const saved = keys.length > 0 && (await picks.save(keys, profileId));
+    // A changed pick replaces the one that applied, so the old entry can't win the lookup. A ROM
+    // pick already wins over a base one, which other ROMs of that base game still need. The old
+    // entry goes only once the new one is saved.
+    const replaced =
+      applied && !(applied.scope === "base" && scope === "rom")
+        ? applied.keys.filter((key) => !keys.includes(key))
+        : [];
+    if (saved && replaced.length > 0) await picks.forget(replaced);
     const sessionPick = saved ? null : { profileId, scope };
+    if (!saved && current !== session)
+      return fail("no_rom", "The game changed before the pick applied.");
     if (!(await reidentify(sessionPick)))
       return fail("no_rom", "The game changed before the pick applied.");
     return {

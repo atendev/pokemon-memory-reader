@@ -141,6 +141,10 @@ export function speciesTypes(
   return types.every((type) => type !== null) ? types : null;
 }
 
+/** pokeemerald's `CalculatePPWithBonus`. Each PP Up adds 20% of the base, rounded down once over all of them. */
+export const maxPp = (basePp: number, ppUps: number): number =>
+  basePp + Math.floor((basePp * 20 * ppUps) / 100);
+
 /**
  * Turns stored fields into a `Pokemon`. The fields only a party Pokémon stores (`hp`, `maxHp`,
  * `stats`, `status`) are null, and `level` is computed from experience and the growth rate.
@@ -184,7 +188,7 @@ export function buildMon(
       name: ctx.names.moves(id),
       type: data ? rules.typeOf(data.typeId) : null,
       pp: fields.pp === null ? null : (fields.pp[slot] ?? 0),
-      maxPp: data ? data.basePp + Math.floor(data.basePp / 5) * ppUps : null,
+      maxPp: data ? maxPp(data.basePp, ppUps) : null,
       ppUps,
     });
   }

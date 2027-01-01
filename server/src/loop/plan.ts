@@ -29,6 +29,10 @@ export class PointerCache {
   set(pointer: PointerAddress, value: number): void {
     this.#values.set(wordKey(pointer), value);
   }
+
+  clear(): void {
+    this.#values.clear();
+  }
 }
 
 export interface PlanOptions {

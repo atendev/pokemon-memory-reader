@@ -352,6 +352,7 @@ export const ANONYMIZED_FIELDS: readonly RomField[] = [
   ...ot("party.pokemon[*]"),
   ...ot("boxes.boxes[*].slots[*]"),
   ...ot("battle.opponent.party[*]"),
+  ...ot("battle.lastBattle.opponentParty[*]"),
 ].map((path) => ({ path, from: "the anonymizer" }));
 
 export const PLAIN_ANONYMIZED_RULES = compileRules(ANONYMIZED_FIELDS);

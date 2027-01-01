@@ -140,7 +140,7 @@ export function createBridgeAdapter(
     level: "warn" | "error" = "warn",
     fields: Record<string, unknown> = {},
   ): void {
-    const now = clock.now();
+    const now = clock.monotonic();
     const last = lastErrorLog.get(code);
     if (last !== undefined && now - last < ERROR_LOG_INTERVAL_MS) return;
     lastErrorLog.set(code, now);
@@ -467,8 +467,8 @@ export function createBridgeAdapter(
             romName: game.romName,
             domains: game.domains,
           };
-    if (clock.now() - lastGameLog >= GAME_LOG_INTERVAL_MS) {
-      lastGameLog = clock.now();
+    if (clock.monotonic() - lastGameLog >= GAME_LOG_INTERVAL_MS) {
+      lastGameLog = clock.monotonic();
       log.info("game message", {
         romName: game?.romName ?? null,
         crc32: game?.crc32 ?? null,

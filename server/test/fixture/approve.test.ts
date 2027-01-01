@@ -130,6 +130,34 @@ describe("fixture:approve on a plain fixture", () => {
       ).toBe(0);
     });
 
+    test("when a path names the last battle's copy of an anonymized OT", async () => {
+      await plainDraft("--anonymize");
+      const draft = JSON.parse(
+        readFileSync(fx.path("state.expected.draft.json"), "utf8"),
+      );
+      draft.resources.battle = {
+        active: false,
+        lastBattle: {
+          opponentParty: [{ ot: { name: "ANON", id: 10000, secretId: 1 } }],
+        },
+      };
+      writeFileSync(
+        fx.path("state.expected.draft.json"),
+        JSON.stringify(draft),
+      );
+      const before = snapshot();
+      for (const field of ["name", "id", "secretId"])
+        expect(
+          await approve(
+            "state",
+            "--verified",
+            `battle.lastBattle.opponentParty[0].ot.${field}`,
+          ),
+        ).toBe(1);
+      expect(text()).toContain("anonymizer");
+      expect(snapshot()).toEqual(before);
+    });
+
     test("when there is no draft, or the draft has no fixture beside it", async () => {
       expect(await approve("state", "--verified", "")).toBe(1);
       expect(text()).toContain("No draft");

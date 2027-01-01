@@ -6,6 +6,7 @@ import { createBridgeAdapter } from "./adapter/bridge/adapter";
 import { PROTOCOL } from "./adapter/bridge/constants";
 import { createRetroArchAdapter } from "./adapter/retroarch/adapter";
 import { createSelector } from "./adapter/selector";
+import { viewerUrls } from "./app/addresses";
 import {
   BRIDGE_LABELS,
   BRIDGE_NAMES,
@@ -25,6 +26,7 @@ import { consoleLog } from "./log";
 import { loadNotices } from "./notices";
 import { builtinProfiles } from "./profile/builtin";
 import { loadStartupProfiles } from "./profile/startup";
+import { readUserProfiles } from "./profile/user-files";
 import { startServer } from "./server";
 import { createUpdateChecker, followUpdateSetting } from "./update/check";
 import { APP_VERSION } from "./version";
@@ -112,7 +114,10 @@ async function run(
   const settings = config.applied();
 
   const profiles = loadStartupProfiles(
-    { builtin: builtinProfiles, user: [] },
+    {
+      builtin: builtinProfiles,
+      user: await readUserProfiles(paths.profilesFolder, log),
+    },
     log,
   );
   if (!profiles.ok) {
@@ -225,20 +230,23 @@ async function run(
         `Port ${settings.port} on ${settings.host} is already in use. Pass --port <n> to pick another. A second emulator needs its own port.`,
       );
     } else {
-      console.error(`Cannot start the server: ${(error as Error).message}`);
+      console.error(
+        `Cannot listen on ${settings.host}, port ${settings.port}: ${(error as Error).message}. If this machine doesn't have that address, fix "host" in ${paths.configFile} or pass --host 127.0.0.1.`,
+      );
     }
     update.close();
     await selector.close();
     return exitAfterFatal(1);
   }
 
-  const url = `http://${server.host.includes(":") ? `[${server.host}]` : server.host}:${server.port}`;
+  const { local: url, network } = viewerUrls(server.host, server.port);
   if (!isLoopback(settings.host)) {
     console.warn(
       "Warning: the API and viewer are reachable by anyone on this network. Settings stay writable only from this machine.",
     );
   }
   console.log(`Viewer: ${url}`);
+  for (const address of network) console.log(`On your network: ${address}`);
   for (const name of BRIDGE_NAMES) {
     if (bridges[name] === undefined) continue;
     console.log(

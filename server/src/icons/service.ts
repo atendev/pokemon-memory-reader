@@ -178,6 +178,9 @@ export function createIconService(options: IconServiceOptions): IconService {
   const send = (url: string) =>
     doFetch(url, { signal: AbortSignal.timeout(timeoutMs) });
 
+  const backingOff = (source: IconSource) =>
+    (backoffUntil.get(source.id) ?? 0) > clock.monotonic();
+
   async function download(
     source: IconSource,
     path: string,
@@ -186,6 +189,9 @@ export function createIconService(options: IconServiceOptions): IconService {
     const started = generation;
     await acquire();
     try {
+      // Both may have changed while this download waited for its slot.
+      if (options.settings().mode !== "online" || backingOff(source))
+        return null;
       let response: Response;
       try {
         response = await send(upstreamUrl(source, path));
@@ -196,7 +202,7 @@ export function createIconService(options: IconServiceOptions): IconService {
           response = await send(second);
         }
       } catch (error) {
-        backoffUntil.set(source.id, clock.now() + BACKOFF_MS);
+        backoffUntil.set(source.id, clock.monotonic() + BACKOFF_MS);
         log.warn(
           `icon source ${source.id} is unreachable, so it is skipped for 60 s`,
           { error },
@@ -205,7 +211,7 @@ export function createIconService(options: IconServiceOptions): IconService {
       }
       if (response.status === 429 || response.status >= 500) {
         await response.body?.cancel();
-        backoffUntil.set(source.id, clock.now() + BACKOFF_MS);
+        backoffUntil.set(source.id, clock.monotonic() + BACKOFF_MS);
         log.warn(
           `icon source ${source.id} answered ${response.status}, so it is skipped for 60 s`,
         );
@@ -220,7 +226,7 @@ export function createIconService(options: IconServiceOptions): IconService {
       try {
         bytes = await readCapped(response, MAX_ICON_BYTES);
       } catch (error) {
-        backoffUntil.set(source.id, clock.now() + BACKOFF_MS);
+        backoffUntil.set(source.id, clock.monotonic() + BACKOFF_MS);
         log.warn(`icon source ${source.id} dropped a response`, { error });
         return null;
       }
@@ -250,8 +256,7 @@ export function createIconService(options: IconServiceOptions): IconService {
   ): Promise<Png | null> {
     const memory = `${source.id}/${path}`;
     if (missing.has(memory)) return Promise.resolve(null);
-    if ((backoffUntil.get(source.id) ?? 0) > clock.now())
-      return Promise.resolve(null);
+    if (backingOff(source)) return Promise.resolve(null);
     const shared = inFlight.get(memory);
     if (shared) return shared;
     const started: Promise<Png | null> = download(source, path, memory).finally(

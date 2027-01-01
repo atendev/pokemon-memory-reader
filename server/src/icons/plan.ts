@@ -21,13 +21,13 @@ export interface IconMaps {
 
 export const DEFAULT_MAPS: IconMaps = {
   dex(profile, speciesId) {
-    // A hack's species table is its own, so only the vanilla IDs borrow the vanilla Gen 3 dex (spec §11.9).
+    if (profile.dataFormat === "gen1") return GEN1_DEX[speciesId] ?? null;
+    if (profile.dataFormat === "gen2") return GEN2_DEX[speciesId] ?? null;
+    // A Gen 3 hack's species table is its own, so only the vanilla IDs borrow the vanilla dex (spec §11.9).
     if (profile.kind === "hack")
       return isVanillaSpecies(speciesId)
         ? (referenceData("gen3", "en")?.speciesData.dex(speciesId) ?? null)
         : null;
-    if (profile.dataFormat === "gen1") return GEN1_DEX[speciesId] ?? null;
-    if (profile.dataFormat === "gen2") return GEN2_DEX[speciesId] ?? null;
     return (
       referenceData(profile.dataFormat, profile.language)?.speciesData.dex(
         speciesId,

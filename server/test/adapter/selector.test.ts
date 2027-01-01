@@ -263,6 +263,16 @@ test("a live adapter that drops with no problem reads disconnected with no probl
   expect(selector.list().live).toBeNull();
 });
 
+test("unpinning from an adapter that isn't answering goes live on one that is", () => {
+  const { selector, latest } = buildLive("retroarch");
+  selector.setPin("auto");
+  expect(selector.list().live).toBeNull();
+  latest("retroarch").lastMiss = { kind: "no_reply", at: 0 };
+  latest("mgba").answer();
+  expect(selector.list().live).toBe("mgba");
+  expect(selector.adapter.state.connection).toBe("connected");
+});
+
 /** Builds a fresh adapter on every create, so a rebuild shows as a second instance. */
 function buildLive(
   pin: AdapterId | "auto" = "auto",

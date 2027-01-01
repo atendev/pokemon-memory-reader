@@ -1,5 +1,7 @@
+import { existsSync } from "node:fs";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
+import { parseJsonFile } from "@pokemon-memory-reader/internal/json-file";
 import { z } from "zod";
 import type { Log } from "../log";
 import type { PickKey } from "./pick-keys";
@@ -40,9 +42,11 @@ export async function openPickStore(
   log: Log,
 ): Promise<PickStore> {
   const quarantine = async (why: string): Promise<void> => {
-    log.warn(`${path} ${why}, so it is renamed to ${path}.bad`);
-    await rename(path, `${path}.bad`).catch((error) =>
-      log.error(`could not rename ${path} to ${path}.bad`, { error }),
+    let bad = `${path}.bad`;
+    for (let n = 2; existsSync(bad); n++) bad = `${path}.bad.${n}`;
+    log.warn(`${path} ${why}, so it is renamed to ${bad}`);
+    await rename(path, bad).catch((error) =>
+      log.error(`could not rename ${path} to ${bad}`, { error }),
     );
   };
 
@@ -57,7 +61,7 @@ export async function openPickStore(
     }
     let json: unknown;
     try {
-      json = JSON.parse(text);
+      json = parseJsonFile(text);
     } catch {
       await quarantine("is not valid JSON");
       return {};
@@ -120,6 +124,17 @@ export async function openPickStore(
     }
   }
 
+  /** Each write starts from the file the one before it left, so two at once don't drop a pick. */
+  let last: Promise<unknown> = Promise.resolve();
+  const inTurn = (
+    keys: readonly PickKey[],
+    profileId: string | null,
+  ): Promise<boolean> => {
+    const next = last.then(() => write(keys, profileId));
+    last = next;
+    return next;
+  };
+
   return {
     lookup(keys) {
       for (const key of keys) {
@@ -128,8 +143,8 @@ export async function openPickStore(
       }
       return null;
     },
-    save: (keys, profileId) => write(keys, profileId),
-    forget: (keys) => write(keys, null),
+    save: (keys, profileId) => inTurn(keys, profileId),
+    forget: (keys) => inTurn(keys, null),
   };
 }
 

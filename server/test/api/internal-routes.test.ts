@@ -405,6 +405,36 @@ test("bound to a network address, this machine's own address may write and see t
   expect(debug.status).toBe(403);
 });
 
+test("bound to every address, this machine may write through any of its own, and no other name", async () => {
+  const config = await loadConfig();
+  const ownAddresses = () => ["127.0.0.1", "192.168.1.5", "fd00::5"];
+  const statusFor = async (bind: string, host: string) => {
+    const app = createApp({
+      resources: idle,
+      config,
+      listening: () => ({ host: bind, port: PORT }),
+      ownAddresses,
+    });
+    const headers = {
+      Host: `${host}:${PORT}`,
+      Origin: `http://${host}:${PORT}`,
+    };
+    return (
+      await app.request("/settings", put({}, headers), {
+        requestIP: () => ({ address: "192.168.1.5" }),
+      })
+    ).status;
+  };
+  for (const bind of ["0.0.0.0", "::"]) {
+    expect(await statusFor(bind, "192.168.1.5")).toBe(200);
+    expect(await statusFor(bind, "[fd00::5]")).toBe(200);
+    expect(await statusFor(bind, "192.168.1.20")).toBe(403);
+    expect(await statusFor(bind, "evil.example")).toBe(403);
+  }
+  // Bound to one address, the others don't name this server.
+  expect(await statusFor("127.0.0.1", "192.168.1.5")).toBe(403);
+});
+
 test("the Host check ignores case", async () => {
   const app = await everything();
   const response = await app.request(

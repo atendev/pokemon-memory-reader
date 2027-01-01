@@ -12,8 +12,15 @@ import { PARTY_MON, PLAYER } from "../../src/format/gen3/structs";
 import firered from "../../src/profile/builtin/firered-us-1.0.json";
 import radicalRed from "../../src/profile/builtin/radical-red-4.1.json";
 import { loadProfiles } from "../../src/profile/registry";
+import type { Profile } from "../../src/profile/schema";
 import { boxMon, partyMon } from "../cfru/encode";
 import { encodeText } from "../gen3/encode";
+
+/** Radical Red ships with boxes off, and the box runs are part of what is rewritten. */
+const profile = loadProfiles({
+  builtin: [firered, { ...radicalRed, features: { boxes: true } }],
+  user: [],
+}).registry.get("radical-red-4.1") as Profile<"cfru">;
 
 /** The OT ID and name `cfru/encode` gives every record. */
 const OWNER = { id: 0x1a85_3039, name: "RED" };
@@ -44,7 +51,7 @@ describe("anonymize cfru", () => {
     party.set(before);
     const at = { domain: "ewram" as const, offset: 0 };
 
-    anonymize("cfru", {
+    anonymize(profile, {
       regions: [{ ...at, bytes: party }],
       located: [{ part: "party", name: "party", at, length: party.length }],
     });
@@ -57,13 +64,7 @@ describe("anonymize cfru", () => {
   });
 
   test("rewrites the last record of every box run", () => {
-    const boxed = { ...radicalRed, features: { boxes: true } };
-    const profile = loadProfiles({
-      builtin: [firered, boxed],
-      user: [],
-    }).registry.get("radical-red-4.1");
-    if (profile?.dataFormat !== "cfru" || !cfruDecoder.boxes)
-      throw new Error("Radical Red boxes missing");
+    if (!cfruDecoder.boxes) throw new Error("CFRU boxes missing");
 
     const record = boxMon({ species: 1 });
     // Boxes 1-19 sit after the current box word in `gPokemonStorage`; the other runs are records only.
@@ -84,7 +85,7 @@ describe("anonymize cfru", () => {
       },
     );
 
-    anonymize("cfru", {
+    anonymize(profile, {
       regions: placed.map(({ at, bytes }) => ({ ...at, bytes })),
       located: placed.map(({ name, at, bytes }) => ({
         part: "boxes",
