@@ -1,8 +1,8 @@
 ---
 type: task
 blocked_by: [003]
-claimed_by:
-claimed_at:
+claimed_by: claude (atendev)
+claimed_at: 2027-01-01T10:14:45Z
 ---
 
 # Bug review of the rest of the code
