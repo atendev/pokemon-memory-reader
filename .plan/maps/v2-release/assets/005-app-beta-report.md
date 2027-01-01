@@ -16,8 +16,9 @@
 
 | Item | Result |
 | --- | --- |
-| Smoke jobs | all six pass on 5e978e7 (Release run 53131195654, cancelled in its draft job by the next push). The run on the final commit is in the ticket |
+| Smoke jobs | all six pass on f7d2c61, and the dry run's draft job succeeds (Release run 53131825863) |
 | "Check the draft's LGPL assets" | runs on a real tag only |
+| `check-icon-map` | passes: all 5,058 paths resolve |
 | Changelog section | written; the release text builds without `--dry-run` |
 | Tier 2 and no-fixture lists | reviewed in the built text. They match `docs/coverage.md` |
 | SmartScreen, quarantine, antivirus, best-effort and Rosetta notes | present |
