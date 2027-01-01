@@ -13,6 +13,8 @@ A fresh reviewer goes area by area through everything the security review did no
 
 Implements: [Audit plan](../../npm-publish/tickets/002-audit-plan.md) (scope and order step 2).
 
+Found by [Security review of web, network and emulator connections](./003-security-review.md), to fix here: with host `0.0.0.0` the program prints one address, `http://0.0.0.0:7425`, but spec §9.7 wants one per network address. The `Host` check in `server/src/app/guards.ts` must then accept those addresses too, or the viewer opened from one of them can't save settings.
+
 ## Tests
 
 A failing test first for each fixed problem that can be tested.

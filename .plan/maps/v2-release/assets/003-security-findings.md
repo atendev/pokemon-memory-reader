@@ -11,7 +11,7 @@ Two fresh `sonnet` reviewers went through the code on 2026-12-31, one for the we
 | W1 | A DNS-rebinding page could read the folder paths, OS user name included, from `GET /settings`: only the peer address was checked, not `Host` | minor | fixed |
 | W2 | An icon pack file is read whole before its size is checked, so a symlink to `/dev/zero` uses up memory (over 1.5 GB in the test) and a named pipe never answers. The cache read does the same | minor | fixed: the kind and size are checked before the read |
 | W3 | Any website open in the browser can read `/api/v2` while the program runs: trainer name, trainer IDs with `secretId`, party | minor, a decision (spec §7.1) | the user keeps it; the README says who can read the data |
-| W4 | The viewer can be put in a hidden frame on another site, which could trick the user into a click | note | fixed in the compiled program with `frame-ancestors 'none'`. A run from source sends no such header |
+| W4 | The viewer can be put in a hidden frame on another site, which could trick the user into a click | note | fixed: the viewer stops before drawing when it is inside another page, and the compiled program also sends `frame-ancestors 'none'` |
 | W5 | No limit on open `/api/v2/events` streams. 2,000 that don't read used about 550 MB | note | declined by the user |
 | W6 | The update check prints and serves `html_url` from GitHub's answer unchecked, and reads an answer of any size | note | fixed: the link is built from this repo's address, and the answer stops at 16 MB |
 | W7 | Bound to one network address, the program refuses settings writes from its own machine too, because that peer isn't loopback. The startup warning says the opposite. Confirmed in a network namespace | minor, a bug in a decision (spec §9.5) | fixed: this machine's own addresses count as local, as the user approved. Spec §9.5 now says so. The debug route still answers loopback only |
@@ -45,5 +45,5 @@ Two fresh `sonnet` reviewers went through the code on 2026-12-31, one for the we
 ## Not checked
 
 - Windows and macOS behaviour, and real emulators.
-- DNS rebinding, framing and private network access in a real browser. The first was tested with a forged `Host`, the second by reading the header.
+- DNS rebinding and private network access in a real browser. The first was tested with a forged `Host`. Framing was tested in headless Chromium, from source.
 - UDP packets with a forged source address.

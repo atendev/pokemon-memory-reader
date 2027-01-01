@@ -17,7 +17,8 @@ Every problem found and its result is in [Security review findings](./003-securi
 | Icon files that never end | read in pieces; check first | check the kind and size before reading | runner |
 | The release link in the update check | check GitHub's address; build our own | build it from this repo's address and the version | runner |
 | Size limit for the update check's answer | 1 MB; 16 MB | 16 MB, well above what 100 releases take | runner |
-| Showing the viewer in a frame on another site | a header; a script in the page | a header, in the compiled program only. Bun gives no way to add it when run from source | runner |
+| Showing the viewer in a frame on another site | a header only, which leaves runs from source open; a check in the page too | both. The viewer is outside the audit, but two lines there close the gap | user |
+| Strict code quality review on this change | now; leave it to [Run the strict code review](../tickets/011-strict-review.md) | leave it to that ticket | user |
 
 ## Checks
 
@@ -26,13 +27,14 @@ Every problem found and its result is in [Security review findings](./003-securi
 - `server/test/e2e` on a fresh compiled build: 15 pass.
 - The compiled program, bound to this machine's network address, let the same machine save settings.
 - Each fix had a test that failed first, except the README text.
-- Not checked: Windows, macOS, real emulators, and framing in a real browser.
+- In headless Chromium, the viewer run from source drew inside another page before the fix and not after. Opened directly, it still works.
+- Not checked: Windows, macOS, real emulators and OBS.
 
 ## Audit
 
 Council, one seat (claude, `claude-opus-5-6`). Gemini was skipped because its weekly quota was used up, GPT because 17 Copilot credits remained.
 
 - Round 1: disapproved, 6. The read loop still logged a line per game change (blocking), the frame header is missing from source runs (minor), and spec §9.5 still said loopback only (minor).
-- Round 2: approved, 8. One minor problem left: the user has to accept that source runs send no frame header.
+- Round 2: approved, 8. One minor problem left: source runs had no frame protection. Fixed afterwards with the check in the page, which got no further round because it was minor.
 
 Skipped gate: `tdd`'s question about which interfaces to test, since the tests use existing ones.
