@@ -23,3 +23,7 @@ A failing test first for each fixed problem that can be tested.
 
 - [ ] Every file in `server/src`, `internal/` and `api/` was covered by this or the security review.
 - [ ] Every finding is fixed, or declined by the user with a reason.
+
+## Answer
+
+Six fresh reviewers went through everything the security review did not, and found 37 problems with the one it handed over. 33 are fixed and the user declined four. The most serious: hack profiles in the data folder were never loaded, a reconnect reset the battle count, a soft reset during a Game Boy battle counted as a win, and the npm package lacked the `repository` field that npm's trusted publishing requires. With host `0.0.0.0` or `::` the program prints one address per network, and this machine can save settings through each. Each problem and its result is in [Bug review findings](../assets/004-bug-findings.md). Excluded, with the reasons there: the rival's name in later Gen 2 rival battles, Gen 3 link battles for the joining player, the real DVs of a wild Ditto that had already transformed when the program started, and recording a Gen 3 sequence across a moved save block.
