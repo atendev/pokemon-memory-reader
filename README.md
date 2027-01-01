@@ -1,6 +1,17 @@
 # Pokemon Memory Reader
 
-Version 2 is a rewrite in progress and doesn't run yet. It will be one executable that reads Pokémon game memory from mGBA, BizHawk and RetroArch, serves it over a local HTTP API, and shows it in a built-in viewer.
+One program that reads Pokémon game memory from mGBA, BizHawk and RetroArch while you play, serves it over a local HTTP API, and shows it in a built-in viewer. Version 2 is a rewrite and is in beta.
+
+## Getting started
+
+1. Download the archive for your system from the [releases page](https://github.com/atendev/pokemon-memory-reader/releases), unpack it and start the program. Windows and macOS [warn about it the first time](#running-a-downloaded-build). The viewer opens in your browser.
+2. Connect your emulator:
+   - **mGBA:** open **Tools > Scripting**, choose **File > Load script** and pick `mgba.lua`.
+   - **BizHawk:** open **Tools > Lua Console**, choose **Script > Open Script** and pick `bizhawk.lua`. On Linux, [install LuaSocket first](#bizhawk-on-linux).
+   - **RetroArch:** turn on **Settings > Network > Network Commands**. If you can't see it, turn on **Settings > User Interface > Show Advanced Settings** first. RetroArch needs no script.
+3. Load a game. The viewer shows your party.
+
+The viewer has download buttons for both scripts. The program also keeps a copy of each in the `bridges` folder of its data folder, whose path it prints when it starts.
 
 ## Looking for v1?
 
